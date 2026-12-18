@@ -1,5 +1,5 @@
 import { BUILD_TARGET } from 'src/config'
-import { feedUrl, readFeed } from './endpoints'
+import { buildPublishers, feedUrl, readFeed } from './endpoints'
 
 export const fetchText = async (
   url: string,
@@ -39,6 +39,7 @@ export const loadSource = (source: string, tag = '', range = 'daily', signal?: A
   const url = feedUrl(source, tag, range)
   const direct =
     BUILD_TARGET === 'extension' ||
+    Object.hasOwn(buildPublishers, source) ||
     ['devto', 'sentry', 'datadog', 'freecodecamp', 'thisweekinreact'].includes(source)
   const request = direct ? url : '/__feeds?' + new URLSearchParams({ source, tag, range })
   return fetchText(url, request, signal)
@@ -56,6 +57,11 @@ export const customFeedUrl = (input: string) => {
   }
   url.hash = ''
   return url
+}
+
+// Only the extension build requests access to a user-supplied feed host.
+declare const chrome: {
+  permissions: { request(options: { origins: string[] }): Promise<boolean> }
 }
 
 export const requestFeedAccess = async (url: URL) => {

@@ -1,16 +1,14 @@
 import { BsRssFill } from 'react-icons/bs'
-import { MdAccessTime } from 'react-icons/md'
-import { relativeTime } from 'src/utils/relativeTime'
-import { CardItemWithActions, CardLink, CardMetaItem } from 'src/components/Elements'
+import { CardItemWithActions, CardLink, CardMetaItem, PostTime } from 'src/components/Elements'
 import { cardsByName } from 'src/config/supportedCards'
 import { PaceBadge } from 'src/features/cards/components/PaceBadge'
-import { ProjectDescription } from 'src/features/cards/components/ProjectDescription'
+import { ProjectDescription, ProjectImage } from 'src/features/cards/components/ProjectDescription'
 import { RepoStats } from 'src/features/cards/components/githubCard/RepoStats'
-import { useUserPreferences } from 'src/stores/preferences'
+import { useCompactMode } from 'src/stores/preferences'
 import type { FeedItemData } from 'src/types'
 
 export function FeedItem({ item, className }: { item: FeedItemData; className?: string }) {
-  const compact = useUserPreferences((state) => state.listingMode === 'compact')
+  const compact = useCompactMode()
   const { source, rssLabel, description, image_url: image, published_at: date } = item
   const card = rssLabel === undefined ? cardsByName.get(source) : undefined
   const isRepo = 'stars_count' in item
@@ -26,7 +24,7 @@ export function FeedItem({ item, className }: { item: FeedItemData; className?: 
       <CardItemWithActions
         item={item}
         rssSource={rssLabel === undefined ? undefined : source}
-        containerClassName="h-full"
+        containerClassName="flex h-full flex-col"
         metadata={
           <>
             <CardMetaItem className="inline-flex min-w-0 items-center gap-1">
@@ -36,36 +34,22 @@ export function FeedItem({ item, className }: { item: FeedItemData; className?: 
               <span className="truncate">{rssLabel ?? card?.label ?? source}</span>
             </CardMetaItem>
             {!compact && isRepo && <RepoStats item={item} />}
-            {!compact && !isRepo && !!date && (
-              <CardMetaItem noWrap title={new Date(date).toUTCString()} icon={<MdAccessTime />}>
-                {relativeTime(date)}
-              </CardMetaItem>
-            )}
+            {!compact && !isRepo && !!date && <PostTime timestamp={date} />}
           </>
         }>
-        <CardLink link={item.url} className="items-start justify-between gap-3">
-          <span className="min-w-0">
+        <div className="flow-root flex-1">
+          <CardLink link={item.url} className="block!">
+            {image && !compact && <ProjectImage src={image} />}
             {item.title}
             {host && (
-              <span className="mt-1 block text-xs font-normal text-text-secondary">{host}</span>
+              <span className="mt-1 block text-xs font-normal tracking-normal text-text-secondary">
+                {host}
+              </span>
             )}
-          </span>
-          {image && !compact && (
-            <img
-              key={image}
-              src={image}
-              alt=""
-              loading="lazy"
-              referrerPolicy="no-referrer"
-              className="size-16 shrink-0 rounded-lg object-cover"
-              onError={(event) => {
-                event.currentTarget.hidden = true
-              }}
-            />
-          )}
-        </CardLink>
+          </CardLink>
+          {!compact && description && <ProjectDescription text={description} />}
+        </div>
         {item.pace && <PaceBadge pace={item.pace} unit={isRepo ? 'stars' : 'pts'} />}
-        {!compact && description && <ProjectDescription text={description} />}
       </CardItemWithActions>
     </div>
   )

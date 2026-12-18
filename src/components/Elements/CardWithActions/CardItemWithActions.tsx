@@ -1,40 +1,51 @@
-import clsx from 'clsx'
-import { useState } from 'react'
-import { BiBookmarkMinus, BiBookmarkPlus, BiCheckDouble, BiCopy, BiX } from 'react-icons/bi'
+import { type ComponentProps, useState } from 'react'
+import { BiBookmarkMinus, BiBookmarkPlus, BiCheckDouble, BiCopy } from 'react-icons/bi'
 import type { BookmarkedPost } from 'src/features/bookmarks/types'
 import { useBookmarks } from 'src/stores/bookmarks'
 import { useReadPosts } from 'src/stores/readPosts'
 import type { BaseEntry } from 'src/types'
+import { classes } from 'src/utils/classes'
 import { getSafeHttpUrl } from 'src/utils/UrlUtils'
-import { showToast } from '../Toast'
-import { ColoredLanguagesBadge } from '../ColoredLanguagesBadge'
 import { PostMetadata } from '../CardMeta/PostMetadata'
+import { ColoredLanguagesBadge } from '../ColoredLanguagesBadge'
+import { showToast } from '../Toast'
 
-export const POST_ACTION_BUTTON_CLASS =
-  'post-action inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-lg text-card-action-fg hover:bg-card-focus hover:text-text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 [@media(hover:hover)_and_(pointer:fine)]:size-8'
+const POST_ACTION_BUTTON_CLASS =
+  'post-action inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-lg text-card-action-fg hover:bg-card-action-bg hover:text-text-primary focus-visible:outline-2 focus-visible:-outline-offset-2'
+
+type PostActionButtonProps = ComponentProps<'button'> & { label: string }
+
+export function PostActionButton({ label, ...props }: PostActionButtonProps): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      className={POST_ACTION_BUTTON_CLASS}
+      title={label}
+      aria-label={label}
+      {...props}
+    />
+  )
+}
 
 type CardItemWithActionsProps = {
   item: BaseEntry
   rssSource?: string
   children: React.ReactNode
   metadata?: React.ReactNode
-  metadataClassName?: string
   tags?: string[]
   renderAction?: (onOpenChange: (open: boolean) => void) => React.ReactNode
   containerClassName?: string
 }
 
-export const CardItemWithActions = ({
+export function CardItemWithActions({
   children,
   metadata,
-  metadataClassName,
   tags,
   item,
   rssSource,
   renderAction,
   containerClassName,
-}: CardItemWithActionsProps) => {
-  const [touchOpen, setTouchOpen] = useState(false)
+}: CardItemWithActionsProps): React.JSX.Element {
   // Portaled menus are not descendants for CSS hover/focus selectors.
   const [actionMenuOpen, setActionMenuOpen] = useState(false)
 
@@ -81,77 +92,42 @@ export const CardItemWithActions = ({
   }
 
   const toolbar = (
-    <div
-      role="group"
-      aria-label="Post actions"
-      className="pointer-events-auto relative z-10 inline-flex w-max max-w-full min-w-0 items-center overflow-hidden rounded-md border border-card-border bg-card-bg shadow-md">
-      <div className="app-scrollbar flex min-w-0 flex-1 items-center overflow-x-auto">
-        {renderAction ? (
-          renderAction(setActionMenuOpen)
-        ) : (
-          <button
-            type="button"
-            className={POST_ACTION_BUTTON_CLASS}
-            onClick={toggleBookmark}
-            title={bookmarkLabel}
-            aria-label={bookmarkLabel}
-            aria-pressed={isBookmarked}>
-            {isBookmarked ? <BiBookmarkMinus /> : <BiBookmarkPlus />}
-          </button>
-        )}
-        <button
-          type="button"
-          className={POST_ACTION_BUTTON_CLASS}
-          onClick={toggleRead}
-          title={readLabel}
-          aria-label={readLabel}
-          aria-pressed={isRead}>
-          <BiCheckDouble />
-        </button>
-        <button
-          type="button"
-          className={POST_ACTION_BUTTON_CLASS}
-          onClick={copyLink}
-          title="Copy link"
-          aria-label="Copy link">
-          <BiCopy />
-        </button>
-      </div>
-      <button
-        type="button"
-        className={clsx(
-          POST_ACTION_BUTTON_CLASS,
-          '[@media(hover:hover)_and_(pointer:fine)]:hidden'
-        )}
-        onClick={() => setTouchOpen(false)}
-        title="Show post metadata"
-        aria-label="Show post metadata">
-        <BiX />
-      </button>
-    </div>
-  )
-  const details = (
-    <PostMetadata
-      toolbar={toolbar}
-      onShowActions={() => setTouchOpen(true)}
-      className={metadataClassName}>
-      {metadata}
-    </PostMetadata>
+    <>
+      {renderAction ? (
+        renderAction(setActionMenuOpen)
+      ) : (
+        <PostActionButton
+          label={bookmarkLabel}
+          onClick={toggleBookmark}
+          aria-pressed={isBookmarked}>
+          {isBookmarked ? <BiBookmarkMinus /> : <BiBookmarkPlus />}
+        </PostActionButton>
+      )}
+      <PostActionButton label={readLabel} onClick={toggleRead} aria-pressed={isRead}>
+        <BiCheckDouble />
+      </PostActionButton>
+      <PostActionButton label="Copy link" onClick={copyLink}>
+        <BiCopy />
+      </PostActionButton>
+    </>
   )
 
   return (
     <div
-      data-actions-open={touchOpen || actionMenuOpen || undefined}
-      className={clsx(
-        'post-row group/card-row relative px-4 transition-colors hover:bg-card-focus',
-        metadata ? 'py-3.5' : 'py-2',
+      data-actions-open={actionMenuOpen || undefined}
+      className={classes(
+        'post-row @container relative px-4 transition-colors hover:bg-card-focus',
+        !metadata && 'compact-row py-2',
+        !!metadata &&
+          (tags?.length
+            ? 'py-3.5'
+            : 'pt-3.5 pb-0.5 [@media(hover:hover)_and_(pointer:fine)]:pb-2.5'),
         isRead && '[&_a]:text-text-secondary',
         containerClassName
       )}>
       {children}
-      {metadata && details}
+      <PostMetadata toolbar={toolbar}>{metadata}</PostMetadata>
       {!!tags?.length && <ColoredLanguagesBadge languages={tags} />}
-      {!metadata && <div className="compact-actions">{details}</div>}
     </div>
   )
 }

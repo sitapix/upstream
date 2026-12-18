@@ -53,11 +53,7 @@ export function BookmarkButton({
       type="button"
       aria-label={saved ? 'Remove bookmark' : 'Bookmark ' + kind}
       aria-pressed={!!saved}
-      className={
-        project
-          ? 'cursor-pointer rounded-md p-1 hover:bg-button-bg-hover'
-          : 'icon-control -my-1 -mr-2 aria-pressed:!text-accent'
-      }
+      className="icon-control -my-2 -mr-2 shrink-0 aria-pressed:!text-accent"
       onClick={toggleBookmark}>
       <FiBookmark fill={saved ? 'currentColor' : 'none'} />
     </button>

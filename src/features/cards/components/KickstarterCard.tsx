@@ -17,7 +17,7 @@ import {
   day,
   recentGain,
 } from 'src/features/sources/kickstarter'
-import { useUserPreferences } from 'src/stores/preferences'
+import { useCompactMode, useUserPreferences } from 'src/stores/preferences'
 import type { CardPropsType } from 'src/types'
 import { useGetKickstarter } from '../api/getKickstarter'
 import { useLazyListLoad } from '../hooks/useLazyListLoad'
@@ -86,7 +86,7 @@ function fundingDetails(item: Campaign, now: number): string {
 }
 
 const CampaignItem = memo(function CampaignItem({ item, now, view }: CampaignItemProps) {
-  const compact = useUserPreferences((s) => s.listingMode === 'compact')
+  const compact = useCompactMode()
   const left = item.deadline - now
   const remaining =
     left > day ? Math.ceil(left / day) + 'd' : Math.max(1, Math.ceil(left / 3600000)) + 'h'
@@ -110,7 +110,6 @@ const CampaignItem = memo(function CampaignItem({ item, now, view }: CampaignIte
   return (
     <CardItemWithActions
       item={item}
-      metadataClassName="mt-1 gap-y-1"
       metadata={
         <>
           {metric}
@@ -141,7 +140,7 @@ const CampaignItem = memo(function CampaignItem({ item, now, view }: CampaignIte
         <span className="min-w-0 flex-1" title={item.description}>
           <span className="block wrap-anywhere">{item.title}</span>
           {!compact && (
-            <span className="mt-0.5 flex flex-wrap gap-x-2 text-[13px] font-normal text-text-secondary">
+            <span className="mt-1 flex flex-wrap gap-x-2 text-xs font-normal tracking-normal text-text-secondary">
               <span>{view === 'early' ? 'Launched ' + launched : item.tags[0]}</span>
               <span title={funding}>{money.format(item.pledged)} pledged</span>
             </span>
@@ -179,18 +178,18 @@ export default function KickstarterCard(props: CardPropsType) {
           descriptions={descriptions}
           value={view}
           onSelect={(sortBy) => setCardSettings(meta.value, { sortBy })}>
-          <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-2 px-1 pt-1 text-xs text-text-secondary">
+          <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-2 pt-1 text-xs text-text-secondary">
             <span role="status" aria-busy={busy}>
               {busy ? loading : countLabel}
             </span>
             <div className="flex gap-3">
               <ClickableItem
-                className="hover:text-accent hover:underline"
+                className="text-text-secondary hover:text-accent hover:underline"
                 link="https://www.pledgebox.com/tracker-list?category=technology">
                 PledgeBox
               </ClickableItem>
               <ClickableItem
-                className="hover:text-accent hover:underline"
+                className="text-text-secondary hover:text-accent hover:underline"
                 link="https://kicksonar.com/live-intel">
                 Kicksonar
               </ClickableItem>
@@ -208,7 +207,7 @@ export default function KickstarterCard(props: CardPropsType) {
           )}
         </SourceViews>
       }
-      settingsComponent={<CardSettings url={meta.link} id={meta.value} />}>
+      settingsComponent={<CardSettings meta={meta} />}>
       <ListComponent<Campaign>
         items={data}
         error={error}

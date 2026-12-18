@@ -206,3 +206,7 @@ export const useUserPreferences = createSharedStore<Preferences, PreferenceEdit>
     migrate: migratePreferences,
   }
 )
+
+export function useCompactMode(): boolean {
+  return useUserPreferences((state) => state.listingMode === 'compact')
+}

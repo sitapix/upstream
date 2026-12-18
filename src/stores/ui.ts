@@ -1,10 +1,10 @@
-import { create } from 'zustand'
+import { createStore } from './store'
 
 type UiState = {
   notice: { message: string; error: boolean } | null
 }
 
-export const useUiStore = create<UiState>(() => ({ notice: null }))
+export const useUiStore = createStore<UiState>({ notice: null })
 
 let reportingError = false
 

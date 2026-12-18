@@ -31,6 +31,7 @@ export type BaseEntry = {
 
 export type Article = BaseEntry & {
   canonical_url?: string
+  creator?: string
 }
 
 export type FeedItemData = (Article | Repository) & { rssLabel?: string }
@@ -56,7 +57,8 @@ export type Conference = BaseEntry & {
 
 export type SupportedCardType = {
   value: string
-  category?: 'platforms' | 'company-blogs' | 'newsletters'
+  category?: 'platforms' | 'builds' | 'company-blogs' | 'newsletters'
+  subtitle?: string
   label: string
   link?: string
   type: 'rss' | 'supported'
@@ -69,7 +71,6 @@ export type CardPropsType = {
   meta: Omit<SupportedCardType, 'component'>
   mobileNavigation?: React.ReactNode
   knob?: React.ReactNode
-  className?: string
 }
 
 export type CardSettingsType = {

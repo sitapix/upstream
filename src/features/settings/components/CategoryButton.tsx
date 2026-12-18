@@ -42,11 +42,18 @@ export function CategoryButton({
       type="button"
       aria-expanded={expanded}
       aria-controls={controls}
-      className="pressable rounded-md hover:text-accent mb-1 inline-flex min-h-11 font-medium cursor-pointer items-center gap-2 border-0 bg-transparent text-base capitalize text-text-primary"
+      className="pressable flex min-h-11 cursor-pointer items-center gap-2 rounded-md text-base font-semibold tracking-tight text-text-primary capitalize hover:text-accent aria-expanded:mb-1 [@media(hover:hover)_and_(pointer:fine)]:min-h-9"
       onClick={onToggle}>
-      <span className="inline-flex items-center text-base">{icon}</span>
+      {icon && (
+        <span aria-hidden="true" className="inline-flex items-center text-sm text-text-secondary">
+          {icon}
+        </span>
+      )}
       <span>{label}</span>
-      <BsChevronDown className="disclosure-chevron text-xs" aria-hidden="true" />
+      <BsChevronDown
+        className="disclosure-chevron text-xs text-text-secondary"
+        aria-hidden="true"
+      />
     </button>
   )
 }

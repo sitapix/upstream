@@ -23,14 +23,16 @@ export function CardLanguagePill({ source, fallbackTag, selectedTag }: CardLangu
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={menuProps.state === 'open' || menuProps.state === 'opening'}
-        className="inline-flex max-w-28 items-center gap-1 rounded-full bg-chip-bg px-2 py-1 text-xs font-normal text-text-secondary transition-colors hover:bg-card-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="inline-flex min-w-0 max-w-28 items-center gap-1 rounded-full bg-chip-bg px-1.5 py-1 text-xs font-normal tracking-normal text-text-secondary transition-colors hover:bg-card-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
             event.preventDefault()
             toggleMenu(true)
           }
         }}>
-        <span className="truncate">{selectedTag.label}</span>
+        <span className="truncate" title={selectedTag.label}>
+          {selectedTag.label}
+        </span>
         <FiChevronDown aria-hidden="true" className="shrink-0" />
       </button>
       <ControlledMenu

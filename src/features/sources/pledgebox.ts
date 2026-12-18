@@ -1,5 +1,5 @@
 import { DomUtils, parseDocument } from 'htmlparser2'
-import { day, parseCampaigns } from './kickstarter'
+import { type CampaignUpdate, day, parseCampaigns } from './kickstarter'
 import { hasClass } from './parsers'
 
 // Counts on the listing only prioritize downloads. Display the detailed report.
@@ -30,12 +30,12 @@ const pacific = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/Los_Angeles',
   timeZoneName: 'longOffset',
 })
-function offsetAt(instant: number) {
+function offsetAt(instant: number): string | undefined {
   const zone = pacific.formatToParts(instant).find((part) => part.type === 'timeZoneName')
   return zone?.value.match(/[+-]\d\d:\d\d$/)?.[0]
 }
 
-function timestamp(value: unknown) {
+function timestamp(value: unknown): number {
   if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(value)) return NaN
   const local = value.replace(' ', 'T')
   const date = Date.parse(local + 'Z')
@@ -102,34 +102,27 @@ function projectData(html: string) {
   throw new Error('PledgeBox campaign data is unavailable.')
 }
 
-export function parseLaunch(html: string, now = Date.now()) {
+export function parseLaunch(html: string, now = Date.now()): CampaignUpdate {
   const raw = projectData(html)
-  const update = parseCampaigns(
-    {
-      rows: [
-        {
-          platform: raw.source,
-          state: raw.state,
-          name: raw.name,
-          blurb: raw.blurb,
-          source_url: raw.ks_link,
-          image_url: raw.image,
-          category_parent: raw.category,
-          category_name: raw.sub_category,
-          launched_at: timestamp(raw.launched_at),
-          deadline: timestamp(raw.deadline),
-          live_captured_at:
-            typeof raw.updated_at === 'string'
-              ? Date.parse(raw.updated_at.replace(' ', 'T') + 'Z') / 1000
-              : undefined,
-          backers_count: raw.backers_count,
-          usd_pledged: raw.usd_pledged ? Number(raw.usd_pledged) : raw.usd_pledged,
-        },
-      ],
-    },
-    false,
-    now
-  )
+  const row = {
+    platform: raw.source,
+    state: raw.state,
+    name: raw.name,
+    blurb: raw.blurb,
+    source_url: raw.ks_link,
+    image_url: raw.image,
+    category_parent: raw.category,
+    category_name: raw.sub_category,
+    launched_at: timestamp(raw.launched_at),
+    deadline: timestamp(raw.deadline),
+    live_captured_at:
+      typeof raw.updated_at === 'string'
+        ? Date.parse(raw.updated_at.replace(' ', 'T') + 'Z') / 1000
+        : undefined,
+    backers_count: raw.backers_count,
+    usd_pledged: raw.usd_pledged ? Number(raw.usd_pledged) : raw.usd_pledged,
+  }
+  const update = parseCampaigns({ rows: [row] }, false, now)
   const [campaign] = update.campaigns
   if (campaign && Array.isArray(raw.daily_data)) {
     Object.assign(campaign, dailyChange(raw.daily_data, now))

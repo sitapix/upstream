@@ -1,6 +1,5 @@
 import { memo } from 'react'
 import { BiCommentDetail } from 'react-icons/bi'
-import { MdAccessTime } from 'react-icons/md'
 import { VscTriangleUp } from 'react-icons/vsc'
 import {
   CardItemWithActions,
@@ -8,14 +7,14 @@ import {
   CardLink,
   CardMetaItem,
   ClickableItem,
+  PostTime,
 } from 'src/components/Elements'
-import { useUserPreferences } from 'src/stores/preferences'
+import { useCompactMode } from 'src/stores/preferences'
 import type { Article } from 'src/types'
-import { relativeTime } from 'src/utils/relativeTime'
 import { PaceBadge } from './PaceBadge'
 
 export const DiscussionItem = memo(function DiscussionItem({ item }: { item: Article }) {
-  const compact = useUserPreferences((state) => state.listingMode === 'compact')
+  const compact = useCompactMode()
   const pointsColor =
     item.source === 'lobsters'
       ? '!text-[#a91916] [html[data-theme=dark]_&]:!text-[#ff8580]'
@@ -32,19 +31,12 @@ export const DiscussionItem = memo(function DiscussionItem({ item }: { item: Art
             </CardMetaItem>
             <ClickableItem
               link={item.canonical_url || item.url}
-              className="mr-2.5 whitespace-nowrap text-xs text-text-secondary no-underline">
-              <BiCommentDetail className="mr-1 inline-block align-[-0.125em]" />{' '}
+              className="-m-1 inline-flex items-center gap-1 p-1 whitespace-nowrap tabular-nums text-text-secondary no-underline [@media(pointer:coarse)]:-my-3 [@media(pointer:coarse)]:py-3">
+              <BiCommentDetail aria-hidden="true" />
               {item.comments_count}
               <span className="sr-only"> comments</span>
             </ClickableItem>
-            {!!item.published_at && (
-              <CardMetaItem
-                noWrap
-                title={new Date(item.published_at).toUTCString()}
-                icon={<MdAccessTime />}>
-                {relativeTime(item.published_at)}
-              </CardMetaItem>
-            )}
+            {!!item.published_at && <PostTime timestamp={item.published_at} />}
           </>
         )
       }>

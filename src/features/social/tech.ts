@@ -1,5 +1,5 @@
 import { safeLink } from '../sources/parsers'
-import { day, type Network, type ParsedPost, type Post } from './model'
+import { day, type Network, type ParsedPost, type Post, recencyWeight } from './model'
 
 export type TechPost = Post & { link?: string; title?: string }
 
@@ -11,17 +11,21 @@ const techTopics = [
   /\b(?:robotics|esp32|3d print\w*|raspberry pi|smart home|powershell|databases?|docker|cloud|terminal|cli|npm|sql|dotnet|vs code|computers?)\b/i,
 ]
 
+const promotions =
+  /\b(?:sponsored|paid partnership|promo code|remote job alert|we['’]re hiring|this feed runs on|repost this and share|affiliate link|black friday)\b|#(?:ad|jobs|hiring)\b/i
+
+function articleLink(links: unknown[], postUrl: string): string | undefined {
+  for (const value of links) {
+    const url = safeLink(value)
+    if (!url || url === postUrl) continue
+    if (!/^https?:\/\/(?:www\.)?(?:threads\.(?:com|net)|bsky\.app)\//i.test(url)) return url
+  }
+}
+
 export function techPosts(records: ParsedPost[]): TechPost[] {
   return records.flatMap(({ post, links, title, reply }) => {
     if (reply || !Number.isFinite(post.time)) return []
-    const link = links
-      .map((value) => safeLink(value))
-      .find(
-        (url) =>
-          url &&
-          url !== post.url &&
-          !/^https?:\/\/(?:www\.)?(?:threads\.(?:com|net)|bsky\.app)\//i.test(url)
-      )
+    const link = articleLink(links, post.url)
     const preview = link && typeof title === 'string' ? title.trim().slice(0, 180) : ''
     const text = post.text
       .replace(/https?:\/\/\S+|\b[\w.-]+\.[a-z]{2,}\/\S*(?:\.\.\.|…)/gi, ' ')
@@ -29,25 +33,18 @@ export function techPosts(records: ParsedPost[]): TechPost[] {
       .replace(/\s+/g, ' ')
       .trim()
     if (!text && !preview) return []
-    if (
-      /\b(?:sponsored|paid partnership|promo code|remote job alert|we['’]re hiring|this feed runs on|repost this and share|affiliate link|black friday)\b|#(?:ad|jobs|hiring)\b/i.test(
-        text
-      )
-    )
-      return []
+    if (promotions.test(text)) return []
     if (post.network === 'Threads') {
       const content = [text, preview, link].join(' ')
       if (!techTopics.some((topic) => topic.test(content))) return []
     }
     const body = text || preview
-    return [
-      {
-        ...post,
-        text: body.length > 800 ? body.slice(0, 799) + '…' : body,
-        link,
-        title: preview === body ? undefined : preview,
-      },
-    ]
+    return {
+      ...post,
+      text: body.length > 800 ? body.slice(0, 799) + '…' : body,
+      link,
+      title: preview === body ? undefined : preview,
+    }
   })
 }
 
@@ -58,7 +55,7 @@ export function rankTechPosts(
   network: Network | undefined,
   sort: string,
   search: string
-) {
+): TechPost[] {
   const query = search.trim().toLowerCase()
   const seen = new Set<string>()
   const unique = posts.filter((p) => {
@@ -81,12 +78,15 @@ export function rankTechPosts(
   if (sort === 'Most active')
     return unique.sort((a, b) => b.responses - a.responses || b.time - a.time)
 
+  return highlights(unique, now, network)
+}
+
+function highlights(posts: TechPost[], now: number, network?: Network): TechPost[] {
   // Mix the strongest recent posts, giving different authors a turn before repeats.
-  const score = (p: TechPost) =>
-    (1 + Math.log1p(p.responses)) * 2 ** (-Math.max(0, now - p.time) / (day / 4))
-  unique.sort((a, b) => score(b) - score(a) || b.time - a.time)
+  const score = (p: TechPost) => (1 + Math.log1p(p.responses)) * recencyWeight(p.time, now)
+  posts.sort((a, b) => score(b) - score(a) || b.time - a.time)
   const counts = new Map<string, number>()
-  const rounds = unique.map((post) => {
+  const rounds = posts.map((post) => {
     const turn = counts.get(post.actor) || 0
     counts.set(post.actor, turn + 1)
     return { post, turn }

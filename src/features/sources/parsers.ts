@@ -14,33 +14,74 @@ export function safeLink(value: unknown, base?: string): string {
   }
 }
 
-const text = (element?: AnyNode | null) =>
-  element ? DomUtils.textContent(element).replace(/\s+/g, ' ').trim() : ''
 const byTag = DomUtils.getElementsByTagName
-const firstTag = (name: string, root: ParentNode | Element[]) => byTag(name, root, true, 1)[0]
-export const hasClass = (el: AnyNode | null, name: string) =>
-  !!el && isTag(el) && !!el.attribs.class?.split(/\s+/).includes(name)
-const count = (s: string) => parseInt(s.replace(/,/g, ''), 10) || 0
 
-export const article = (
-  source: string,
-  url: string,
-  title: string,
-  published: string
-): Article => ({
-  id: source + ':' + url,
-  source,
-  url,
-  title: title.trim(),
-  published_at: Date.parse(published) || 0,
-  tags: [],
-  image_url: '',
-  points_count: 0,
-  comments_count: 0,
-})
+export function text(element?: AnyNode | null): string {
+  return element ? DomUtils.textContent(element).replace(/\s+/g, ' ').trim() : ''
+}
+
+export function firstTag(name: string, root: ParentNode | Element[]): Element | undefined {
+  return byTag(name, root, true, 1)[0]
+}
+
+export function hasClass(el: AnyNode | null, name: string): boolean {
+  return !!el && isTag(el) && !!el.attribs.class?.split(/\s+/).includes(name)
+}
+
+export function byClass(row: Element, name: string): Element | null {
+  return DomUtils.findOne((el) => hasClass(el, name), row.children)
+}
+
+function count(value: string): number {
+  return parseInt(value.replace(/,/g, ''), 10) || 0
+}
+
+export function article(source: string, url: string, title: string, published = ''): Article {
+  return {
+    id: source + ':' + url,
+    source,
+    url,
+    title: title.trim(),
+    published_at: Date.parse(published) || 0,
+    tags: [],
+    image_url: '',
+    points_count: 0,
+    comments_count: 0,
+  }
+}
+
+function children(node: Element, name: string): Element[] {
+  return byTag(name, node.children, false)
+}
+
+function field(node: Element, name: string): string {
+  return text(children(node, name)[0])
+}
+
+function readExcerpt(item: Article, entry: Element, base: string): void {
+  const media =
+    children(entry, 'media:thumbnail')[0] ||
+    children(entry, 'media:content')[0] ||
+    children(entry, 'enclosure').find((n) => n.attribs.type?.startsWith('image/'))
+  item.image_url = safeLink(media?.attribs.url, base)
+  const description =
+    field(entry, 'description') || field(entry, 'content') || field(entry, 'summary')
+  if (!description) return
+
+  const fragment = parseDocument(description.slice(0, 30_000))
+  item.description = text(firstTag('p', fragment) || fragment).slice(0, 240)
+  if (item.image_url) return
+
+  const image = DomUtils.findOne((el) => el.name === 'img' && el.attribs.width !== '1', fragment)
+  item.image_url = safeLink(image?.attribs.src, base)
+}
 
 // Parse untrusted markup as data only. Never mount the source DOM or inject its HTML.
-export function parseSyndication(xml: string, base: string, source: string) {
+export function parseSyndication(
+  xml: string,
+  base: string,
+  source: string
+): { title: string; link: string; items: Article[] } {
   const doc = parseDocument(xml, {
     xmlMode: true,
     lowerCaseTags: true,
@@ -48,8 +89,6 @@ export function parseSyndication(xml: string, base: string, source: string) {
   })
   const channel = DomUtils.findOne((el) => el.name === 'channel' || el.name === 'feed', doc)
   if (!channel) throw new Error('The source did not return an RSS or Atom feed.')
-  const children = (node: Element, name: string) => byTag(name, node.children, false)
-  const field = (node: Element, name: string) => text(children(node, name)[0])
   const link = (node: Element) => {
     const el = children(node, 'link').find(
       (el) => !el.attribs.rel || el.attribs.rel === 'alternate'
@@ -78,27 +117,9 @@ export function parseSyndication(xml: string, base: string, source: string) {
       return []
     if (source === 'androidweekly') item.url = item.url.replace(/\/rss\.xml$/, '')
     // Digest excerpts often include sponsor blocks. Link to the issue itself.
-    if (['androidweekly', 'thisweekinreact', 'weeklytf', 'customFeed'].includes(source))
-      return [item]
-    const media =
-      children(entry, 'media:thumbnail')[0] ||
-      children(entry, 'media:content')[0] ||
-      children(entry, 'enclosure').find((n) => n.attribs.type?.startsWith('image/'))
-    item.image_url = safeLink(media?.attribs.url, base)
-    const description =
-      field(entry, 'description') || field(entry, 'content') || field(entry, 'summary')
-    if (description) {
-      const fragment = parseDocument(description.slice(0, 30000))
-      item.description = text(firstTag('p', fragment) || fragment).slice(0, 240)
-      if (!item.image_url) {
-        const image = DomUtils.findOne(
-          (el) => el.name === 'img' && el.attribs.width !== '1',
-          fragment
-        )
-        item.image_url = safeLink(image?.attribs.src, base)
-      }
-    }
-    return [item]
+    if (['androidweekly', 'thisweekinreact', 'weeklytf', 'customFeed'].includes(source)) return item
+    readExcerpt(item, entry, base)
+    return item
   })
   return {
     title: field(channel, 'title') || new URL(base).hostname,
@@ -118,15 +139,14 @@ export function parseHackerNews(html: string): Article[] {
     const url = safeLink(title?.attribs.href, 'https://news.ycombinator.com/')
     const meta = DomUtils.nextElementSibling(row)
     if (!url || !title || !meta) return []
-    const field = (name: string) => DomUtils.findOne((el) => hasClass(el, name), meta.children)
-    const date = field('age')?.attribs.title?.split(' ')[0] || ''
+    const date = byClass(meta, 'age')?.attribs.title?.split(' ')[0] || ''
     const id = row.attribs.id
     const item = article('hackernews', url, text(title), date.replace(/(T\d\d:\d\d:\d\d)$/, '$1Z'))
     item.id = 'hackernews:' + id
     item.canonical_url = 'https://news.ycombinator.com/item?id=' + id
-    item.points_count = count(text(field('score')))
+    item.points_count = count(text(byClass(meta, 'score')))
     item.comments_count = count(text(meta).match(/[\d,]+ comments?/)?.[0] || '')
-    return [item]
+    return item
   })
 }
 
@@ -144,19 +164,17 @@ export function parseTrending(html: string, period: TrendingPeriod = 'daily'): R
       count(text(links.find((el) => el.attribs.href?.endsWith(suffix))))
     const stars = linkCount('/stargazers')
     const recent = text(row).match(/([\d,]+) stars? (?:today|this week|this month)/)
-    return [
-      {
-        ...article('github', 'https://github.com' + path, path.slice(1), ''),
-        technology,
-        description: text(firstTag('p', row)),
-        tags: technology ? [technology] : [],
-        stars_count: stars,
-        points_count: stars,
-        period,
-        stars_in_range: recent ? count(recent[1]) : undefined,
-        forks_count: linkCount('/forks'),
-      },
-    ]
+    return {
+      ...article('github', 'https://github.com' + path, path.slice(1)),
+      technology,
+      description: text(firstTag('p', row)),
+      tags: technology ? [technology] : [],
+      stars_count: stars,
+      points_count: stars,
+      period,
+      stars_in_range: recent ? count(recent[1]) : undefined,
+      forks_count: linkCount('/forks'),
+    }
   })
 }
 
@@ -177,6 +195,6 @@ export function parseHashnode(html: string): Article[] {
     item.image_url = safeLink(firstTag('img', links)?.attribs.src)
     item.points_count = count(text(upvote))
     item.comments_count = count(text(links.find((el) => el.attribs['aria-label'] === 'Comment')))
-    return [item]
+    return item
   })
 }

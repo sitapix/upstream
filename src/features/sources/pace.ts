@@ -2,7 +2,7 @@ import type { Article, BaseEntry, Pace, Repository } from 'src/types'
 
 const HOUR = 3_600_000
 
-export function isProjectPost(item: Article) {
+export function isProjectPost(item: Article): boolean {
   return (
     /^Show HN:/i.test(item.title) ||
     /^https?:\/\/github\.com\/(?!advisories\/|topics\/|orgs\/|features\/)[\w-]+\/[\w.-]+\/?(?:[?#].*)?$/i.test(
@@ -31,26 +31,21 @@ export function measureGains<T extends BaseEntry>(
 
 const periodHours = { daily: 24, weekly: 168, monthly: 720 }
 
+function hourlyRate(amount: number, hours: number, basis: Pace['basis']): Pace {
+  return { amount, hours, perHour: amount / hours, basis }
+}
+
 function paceFor(item: Repository | Article, now: number): Pace | undefined {
-  if (item.sample) {
-    const { amount, hours } = item.sample
-    return { amount, hours, perHour: amount / hours, basis: 'sample' }
-  }
+  if (item.sample) return hourlyRate(item.sample.amount, item.sample.hours, 'sample')
   if ('period' in item && item.period && item.stars_in_range !== undefined) {
-    const hours = periodHours[item.period]
-    return {
-      amount: item.stars_in_range,
-      hours,
-      perHour: item.stars_in_range / hours,
-      basis: item.period,
-    }
+    return hourlyRate(item.stars_in_range, periodHours[item.period], item.period)
   }
   if (!item.published_at || item.published_at >= now) return
   // Ignore the initial submission point on HN. Give very new items at least
   // 15 minutes of exposure before extrapolating a full hour.
   const amount = 'stars_count' in item ? item.stars_count : item.points_count - 1
   const hours = Math.max(0.25, (now - item.published_at) / HOUR)
-  return { amount, hours, perHour: amount / hours, basis: 'age' }
+  return hourlyRate(amount, hours, 'age')
 }
 
 export function rankRising<T extends Article | Repository>(items: T[], now = Date.now()): T[] {

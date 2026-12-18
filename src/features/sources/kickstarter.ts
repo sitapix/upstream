@@ -88,7 +88,7 @@ export function parseCampaigns(
     const recent = movers && snapshot <= now && snapshot >= now - day
     const measured = movers ? snapshot : row.live_captured_at * 1000
     campaigns.push({
-      ...article('kickstarter', link.url, title, ''),
+      ...article('kickstarter', link.url, title),
       id: link.id,
       seenAt: now,
       measuredAt: measured > 0 && measured <= now ? measured : undefined,
@@ -156,11 +156,7 @@ export function backersPerDay(item: Campaign, now: number) {
   return item.points_count / Math.max(1, (now - item.published_at) / day)
 }
 
-export function rankCampaigns(
-  catalog: Campaign[],
-  view: CampaignView,
-  now = Date.now()
-): Campaign[] {
+export function rankCampaigns(catalog: Campaign[], view: CampaignView, now: number): Campaign[] {
   const selected = catalog.filter((item) => {
     if (!isCurrent(item, now)) return false
     if (view !== 'early') return true

@@ -6,7 +6,13 @@ import { defineConfig, loadEnv } from 'vite'
 import { feedServer } from './script/feedServer.mjs'
 import pkg from './package.json' with { type: 'json' }
 
-const readPublic = (file) => readFileSync(resolve(import.meta.dirname, 'public', file))
+function readPublic(file) {
+  return readFileSync(resolve(import.meta.dirname, 'public', file))
+}
+
+function readManifest(file) {
+  return JSON.parse(readPublic(file))
+}
 
 // Emit each platform's assets directly into its output. Parallel builds never share a manifest.
 function appAssets(platform) {
@@ -32,7 +38,7 @@ function appAssets(platform) {
       const emit = (fileName, source) => this.emitFile({ type: 'asset', fileName, source })
       const files = ['startup.js', 'logos/logoVector.svg']
       if (web) {
-        const manifest = JSON.parse(readPublic('web_manifest.json'))
+        const manifest = readManifest('web_manifest.json')
         files.push(
           'favicon.ico',
           'logos/logo192.png',
@@ -43,8 +49,8 @@ function appAssets(platform) {
         )
       } else {
         const manifest = {
-          ...JSON.parse(readPublic('base.manifest.json')),
-          ...JSON.parse(readPublic(`${platform}.manifest.json`)),
+          ...readManifest('base.manifest.json'),
+          ...readManifest(`${platform}.manifest.json`),
           version: pkg.version,
         }
         files.push('background.js', ...Object.values(manifest.icons).map((src) => src.slice(1)))
@@ -62,7 +68,6 @@ export default defineConfig(({ mode }) => {
   if (extension && !['chrome', 'firefox'].includes(platform)) {
     throw new Error('Set VITE_BUILD_PLATFORM to chrome or firefox')
   }
-  const isDev = mode === 'development'
 
   return {
     plugins: [feedServer, appAssets(platform), tailwindcss(), react()],
@@ -70,7 +75,7 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: `dist/${platform}`,
       copyPublicDir: false,
-      sourcemap: isDev,
+      sourcemap: mode === 'development',
       rolldownOptions: {
         output: {
           codeSplitting: {

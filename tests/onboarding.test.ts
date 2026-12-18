@@ -47,7 +47,7 @@ test('opening a dashboard applies the selected sources and topic defaults in one
   const unsubscribe = store.subscribe(() => updates++)
   t.after(() => {
     unsubscribe()
-    store.setState(store.getInitialState(), true)
+    store.setState(store.initialState)
   })
   store.getState().completeOnboarding(preset, cards)
   const state = store.getState()

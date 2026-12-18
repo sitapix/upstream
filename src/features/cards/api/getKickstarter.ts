@@ -29,7 +29,7 @@ const pageKey = (page: number) => ['direct', 'kickstarter-launches', 'v2', page]
 const reportKey = (slug: string) => ['direct', 'kickstarter-detail', 'v2', slug]
 
 // Another tab may already have loaded these pages into the catalog.
-function nextLaunchPage(client: QueryClient, page: number, now: number) {
+function nextLaunchPage(client: QueryClient, page: number, now: number): number | undefined {
   for (; page <= 999; page++) {
     const result = client.getQueryState<ReturnType<typeof parseLaunchPage>>(pageKey(page))
     if (!result?.data || result.dataUpdatedAt <= now - hour) return page
@@ -43,7 +43,7 @@ function nextLaunchPage(client: QueryClient, page: number, now: number) {
 
 // Store campaign data once, separately from fetch status. A failed refresh
 // must not remove the last successful observations from the persisted cache.
-function record(client: QueryClient, update: CampaignUpdate) {
+function record(client: QueryClient, update: CampaignUpdate): number {
   if (update.campaigns.length || update.ended.length) {
     client.setQueryData<Campaign[]>(catalogKey, (previous) => updateCatalog(previous ?? [], update))
   }
@@ -77,13 +77,15 @@ async function readPledgeBox(
   tag: string,
   signal?: AbortSignal,
   priority = Infinity
-) {
-  if (active >= 4)
+): Promise<string> {
+  if (active >= 4) {
     await new Promise<void>((start) => {
       waiting.push({ priority, start })
       waiting.sort((a, b) => b.priority - a.priority)
     })
-  else active++
+  } else {
+    active++
+  }
   try {
     signal?.throwIfAborted()
     return await loadSource(source, tag, 'daily', signal)
@@ -125,7 +127,18 @@ function useLaunchReports(pageCount: number) {
   return { pages, launches }
 }
 
-export function useGetKickstarter(enabled = true) {
+function useCampaignTime(enabled: boolean): number {
+  // Expire projects even when the tab stays open and both trackers are offline.
+  const [, setMinute] = useState(0)
+  useEffect(() => {
+    if (!enabled) return
+    const timer = window.setInterval(() => setMinute((minute) => minute + 1), 60_000)
+    return () => window.clearInterval(timer)
+  }, [enabled])
+  return Date.now()
+}
+
+export function useGetKickstarter(enabled: boolean) {
   const client = useQueryClient()
   const { data: catalog = [] } = useQuery<Campaign[]>({
     queryKey: catalogKey,
@@ -134,46 +147,45 @@ export function useGetKickstarter(enabled = true) {
   })
   const sort = useUserPreferences((state) => state.cardsSettings.kickstarter?.sortBy)
   const view = campaignViews.find((v) => v === sort) || 'trending'
-  const live = useCampaignList('kickstarter', enabled)
-  const movers = useCampaignList('kickstarter-movers', enabled)
+  const summaries = [
+    useCampaignList('kickstarter', enabled),
+    useCampaignList('kickstarter-movers', enabled),
+  ]
   const [requestedPages, setRequestedPages] = useState(0)
   const [openedAt] = useState(Date.now)
-  // Expire projects even when the tab stays open and both trackers are offline.
-  const [, setMinute] = useState(0)
-  useEffect(() => {
-    if (!enabled) return
-    const timer = window.setInterval(() => setMinute((minute) => minute + 1), 60_000)
-    return () => window.clearInterval(timer)
-  }, [enabled])
-  const now = Date.now()
-  const summariesEmpty = [live, movers].every((list) => !list.isPending && (list.data ?? 0) <= now)
+  const now = useCampaignTime(enabled)
+  const summariesEmpty = summaries.every((list) => !list.isPending && (list.data ?? 0) <= now)
   const pageCount = launchPageCount(view, requestedPages, summariesEmpty)
   const { pages, launches } = useLaunchReports(enabled ? pageCount : 0)
   const data = rankCampaigns(catalog, view, now)
-  const requests = [live, movers, ...pages, ...launches]
+  const requests = [...summaries, ...pages, ...launches]
   const busy = enabled && requests.some((r) => r.isFetching)
   const pending = launches.filter((r) => r.isFetching).length
   const progress =
     pending && !pages.some((p) => p.isFetching)
-      ? launches.length - pending + '/' + launches.length
+      ? `${launches.length - pending}/${launches.length}`
       : ''
   const failures = requests.filter((r) => r.isError || r.isPaused)
   const batching = useInitialBatch(
     data.length > 0 &&
-      (live.isLoading || movers.isLoading) &&
+      summaries.some((list) => list.isLoading) &&
       !data.some((item) => item.seenAt < openedAt)
   )
   const isLoading = !enabled || batching || (!data.length && busy)
-  let error = null
-  if (!data.length && !isLoading) {
+
+  function emptyMessage(): string | null {
+    if (isLoading || data.length) return null
     if (failures.length && !catalog.some((item) => isCurrent(item, now))) {
-      error = 'Couldn’t refresh Kickstarter projects.'
-    } else if (view === 'early') {
-      error = 'No growing first-week campaigns yet. Check Newest or load more.'
-    } else {
-      error = 'No live technology campaigns in these lists.'
+      return 'Couldn’t refresh Kickstarter projects.'
     }
+    if (view === 'early') return 'No growing first-week campaigns yet. Check Newest or load more.'
+    return 'No live technology campaigns in these lists.'
   }
+
+  function retry(): void {
+    for (const request of failures) void request.refetch()
+  }
+
   const next =
     enabled && (pageCount === 0 || pages.at(-1)?.data?.more)
       ? nextLaunchPage(client, pageCount + 1, now)
@@ -184,13 +196,9 @@ export function useGetKickstarter(enabled = true) {
     isLoading,
     busy,
     progress,
-    error,
+    error: emptyMessage(),
     more: next !== undefined,
     loadMore: () => next && setRequestedPages(next),
-    retry: failures.length
-      ? () => {
-          for (const r of failures) void r.refetch()
-        }
-      : undefined,
+    retry: failures.length ? retry : undefined,
   }
 }

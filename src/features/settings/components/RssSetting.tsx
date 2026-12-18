@@ -4,7 +4,16 @@ import { addCustomFeed } from 'src/features/sources/queries'
 import { customFeedUrl } from 'src/features/sources/transport'
 import { useUserPreferences } from 'src/stores/preferences'
 
-export function RssSetting({ active, onAdded }: { active: boolean; onAdded: () => void }) {
+function checkDuplicate(url: URL): void {
+  const { userCustomCards } = useUserPreferences.getState()
+  if (userCustomCards.some((card) => card.feedUrl === url.href)) {
+    throw new Error('This feed is already in your sources.')
+  }
+}
+
+type RssSettingProps = { active: boolean; onAdded: () => void }
+
+export function RssSetting({ active, onAdded }: RssSettingProps): React.JSX.Element {
   const inputId = useId()
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -19,7 +28,7 @@ export function RssSetting({ active, onAdded }: { active: boolean; onAdded: () =
     return () => request.current?.abort()
   }, [active])
 
-  const addFeed = async (event: SubmitEvent<HTMLFormElement>) => {
+  async function addFeed(event: SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
     if (loading) return
     const data = new FormData(event.currentTarget)
@@ -29,14 +38,10 @@ export function RssSetting({ active, onAdded }: { active: boolean; onAdded: () =
     setLoading(true)
     try {
       const url = customFeedUrl(String(data.get('url')))
-      const checkDuplicate = () => {
-        if (useUserPreferences.getState().userCustomCards.some((card) => card.feedUrl === url.href))
-          throw new Error('This feed is already in your sources.')
-      }
-      checkDuplicate()
+      checkDuplicate(url)
       const info = await addCustomFeed(url, controller.signal)
       if (controller.signal.aborted || !form.current?.closest('dialog')?.open) return
-      checkDuplicate()
+      checkDuplicate(url)
       const value = `rss:${crypto.randomUUID()}`
       useUserPreferences.getState().addFeed({ ...info, value, type: 'rss' })
       showToast('Feed added')
@@ -68,7 +73,7 @@ export function RssSetting({ active, onAdded }: { active: boolean; onAdded: () =
         aria-invalid={Boolean(error)}
         aria-describedby={error ? inputId + '-error' : undefined}
         onChange={() => setError('')}
-        placeholder="https://example.com/feed.xml"
+        placeholder="https://example.org/rss"
         className="min-h-11 w-full min-w-0 rounded-xl border border-border bg-card-header-bg px-4 py-1.5 text-base text-text-primary transition-colors hover:border-text-secondary/50 focus:border-accent md:flex-1 md:text-sm"
       />
       <div

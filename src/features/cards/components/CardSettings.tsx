@@ -10,13 +10,12 @@ import { LiaSortSolid } from 'react-icons/lia'
 import { MdDateRange } from 'react-icons/md'
 import type { Tag } from 'src/config/topics'
 import { useUserPreferences } from 'src/stores/preferences'
-import type { Option } from 'src/types'
+import type { CardPropsType, Option } from 'src/types'
 import { getSafeHttpUrl } from 'src/utils/UrlUtils'
 import { myStack } from '../hooks/useSelectedTags'
 
 type CardSettingsProps = {
-  url?: string
-  id: string
+  meta: CardPropsType['meta']
   sortBy?: string
   globalTag?: Tag
   language?: string
@@ -63,13 +62,12 @@ export const LanguageOptions = memo(function LanguageOptions({
 })
 
 export const CardSettings = memo(function CardSettings({
-  id,
-  url,
+  meta: { value: id, link: url },
   sortBy,
   globalTag,
   language,
   sortOptions,
-}: CardSettingsProps) {
+}: CardSettingsProps): React.JSX.Element {
   const openLinksNewTab = useUserPreferences((state) => state.openLinksNewTab)
   const removeCard = useUserPreferences((state) => state.removeCard)
   const setCardSettings = useUserPreferences((state) => state.setCardSettings)

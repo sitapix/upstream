@@ -2,11 +2,11 @@ import type { CardSettingsType, SelectedCard, SupportedCardType } from 'src/type
 import { getSafeHttpUrl } from 'src/utils/UrlUtils'
 import type { UserPreferencesState } from './preferences'
 
-function named(entry: { value: string; label: string }) {
+function named(entry: { value: string; label: string }): boolean {
   return typeof entry?.value === 'string' && !!entry.value && typeof entry.label === 'string'
 }
 
-function restoreFeeds(feeds: SupportedCardType[]) {
+function restoreFeeds(feeds: SupportedCardType[]): SupportedCardType[] {
   const valid = new Map<string, SupportedCardType>()
   for (const feed of feeds) {
     if (!named(feed) || feed.type !== 'rss' || valid.has(feed.value)) continue
@@ -22,7 +22,11 @@ function restoreFeeds(feeds: SupportedCardType[]) {
   return [...valid.values()]
 }
 
-function restoreSettings(settings: CardSettingsType) {
+function isSettingsObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function restoreSettings(settings: CardSettingsType): CardSettingsType {
   const restored: CardSettingsType = {}
   for (const key of ['language', 'sortBy', 'dateRange', 'hnView'] as const) {
     if (typeof settings[key] === 'string') restored[key] = settings[key]
@@ -33,7 +37,7 @@ function restoreSettings(settings: CardSettingsType) {
   return restored
 }
 
-export function restoreCards(cards: SelectedCard[], custom?: Set<string>) {
+export function restoreCards(cards: SelectedCard[], custom?: Set<string>): SelectedCard[] {
   const seen = new Set<string>()
   const restored: SelectedCard[] = []
   for (const card of cards) {
@@ -80,16 +84,10 @@ export function restorePreferences<T extends UserPreferencesState>(saved: unknow
     const custom = new Set(next.userCustomCards.map((feed) => feed.value))
     next.cards = restoreCards(data.cards, custom)
   }
-  if (
-    data.cardsSettings &&
-    typeof data.cardsSettings === 'object' &&
-    !Array.isArray(data.cardsSettings)
-  ) {
+  if (isSettingsObject(data.cardsSettings)) {
     next.cardsSettings = Object.fromEntries(
       Object.entries(data.cardsSettings)
-        .filter(
-          ([, settings]) => settings && typeof settings === 'object' && !Array.isArray(settings)
-        )
+        .filter(([, settings]) => isSettingsObject(settings))
         .map(([name, settings]) => [name, restoreSettings(settings)])
     )
   }

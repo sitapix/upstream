@@ -251,7 +251,7 @@
 .source-picker-head [role='status'] {
   margin-left: auto;
   text-align: right;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   color: var(--picker-detail);
 }
@@ -313,7 +313,7 @@
 }
 .source-description {
   display: block;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 400;
   color: var(--picker-detail);
 }
@@ -373,12 +373,13 @@
   font-size: 15px;
 }
 .setup-topics span {
-  font-weight: 500;
+  font-weight: 600;
 }
 /* All summaries share one cell so the longest sets the height at this width. */
 .topic-preview {
   display: grid;
   margin-top: 4px;
+  font-size: 0.875rem;
   color: var(--picker-detail);
 }
 .topic-preview p {
@@ -478,7 +479,8 @@
     min-height: 48px;
   }
   .setup-source .grow {
-    display: flex;
+    display: grid;
+    grid-template-columns: 11rem 1fr;
     align-items: baseline;
     gap: 16px;
   }
@@ -547,6 +549,9 @@
   .setup-source {
     font-size: 15px;
   }
+  .setup-source .grow {
+    display: block;
+  }
   .source-description {
     display: none;
   }
@@ -554,6 +559,9 @@
     font-size: 14px;
     gap: 12px;
     padding-block: 8px;
+  }
+  .topic-preview {
+    font-size: 0.8125rem;
   }
 }
 

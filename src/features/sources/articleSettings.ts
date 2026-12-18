@@ -32,7 +32,7 @@ const aliases: Record<string, string> = {
   angularjs: 'angular',
 }
 
-export function topic(tag: string): string {
+function topic(tag: string): string {
   return aliases[tag] || tag.replace(/[^a-z0-9]/g, '')
 }
 

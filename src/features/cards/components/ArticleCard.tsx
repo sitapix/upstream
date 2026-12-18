@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { AiOutlineLike, AiTwotoneHeart } from 'react-icons/ai'
 import { BiCommentDetail } from 'react-icons/bi'
-import { BsRssFill } from 'react-icons/bs'
 import { VscTriangleUp } from 'react-icons/vsc'
 import { Card } from 'src/components/Elements'
 import { ListComponent } from 'src/components/List'
@@ -64,19 +63,6 @@ export function ArticleCard(props: CardPropsType) {
     <Card
       {...props}
       ref={ref}
-      meta={
-        rss
-          ? {
-              ...meta,
-              icon:
-                typeof meta.icon === 'string' && meta.icon ? (
-                  <img src={meta.icon} alt="" />
-                ) : (
-                  <BsRssFill />
-                ),
-            }
-          : meta
-      }
       titleComponent={
         <>
           <span className="truncate">{meta.label}</span>
@@ -87,8 +73,7 @@ export function ArticleCard(props: CardPropsType) {
       }
       settingsComponent={
         <CardSettings
-          id={source}
-          url={meta.link}
+          meta={meta}
           sortBy={sortBy}
           sortOptions={sortOptions[source]}
           globalTag={globalTag}

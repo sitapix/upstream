@@ -88,17 +88,15 @@ export function parseGithubSearch(response: unknown): Repository[] {
     if (repo.archived || repo.fork || !/^[\w.-]+\/[\w.-]+$/.test(title)) return []
     if (!validCount(repo.stargazers_count) || !validCount(repo.forks_count)) return []
     const language = fieldText(repo.language)
-    return [
-      {
-        ...article('github', 'https://github.com/' + title, title, fieldText(repo.created_at)),
-        technology: language,
-        description: fieldText(repo.description),
-        tags: language ? [language] : [],
-        stars_count: repo.stargazers_count,
-        points_count: repo.stargazers_count,
-        forks_count: repo.forks_count,
-      },
-    ]
+    return {
+      ...article('github', 'https://github.com/' + title, title, fieldText(repo.created_at)),
+      technology: language,
+      description: fieldText(repo.description),
+      tags: language ? [language] : [],
+      stars_count: repo.stargazers_count,
+      points_count: repo.stargazers_count,
+      forks_count: repo.forks_count,
+    }
   })
 }
 

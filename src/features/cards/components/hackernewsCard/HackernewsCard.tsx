@@ -63,8 +63,7 @@ export default function HackernewsCard(props: CardPropsType) {
       }
       settingsComponent={
         <CardSettings
-          url={meta.link}
-          id={meta.value}
+          meta={meta}
           sortBy={sortBy}
           sortOptions={view === 'rising' ? undefined : sortOptions}
         />

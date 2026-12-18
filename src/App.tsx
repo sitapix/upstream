@@ -1,34 +1,22 @@
-import clsx from 'clsx'
-import { lazy, useLayoutEffect, useMemo } from 'react'
-import { useShallow } from 'zustand/shallow'
+import { lazy, useMemo } from 'react'
 import { UserTags } from 'src/components/Elements/UserTags'
 import { CardsLayout } from 'src/components/Layout/CardsLayout'
 import { availableCards } from 'src/config/supportedCards'
 import { useUserPreferences } from 'src/stores/preferences'
+import { classes } from 'src/utils/classes'
 
 const Feed = lazy(() => import('src/features/feed/components/Feed'))
 const Onboarding = lazy(() => import('src/features/onboarding/components/Onboarding'))
 
 export function App(): React.JSX.Element {
-  const { cards, userCustomCards, layout, maxVisibleCards, onboardingCompleted } =
-    useUserPreferences(
-      useShallow((state) => ({
-        cards: state.cards,
-        userCustomCards: state.userCustomCards,
-        layout: state.layout,
-        maxVisibleCards: state.maxVisibleCards,
-        onboardingCompleted: state.onboardingCompleted,
-      }))
-    )
+  const cards = useUserPreferences((state) => state.cards)
+  const userCustomCards = useUserPreferences((state) => state.userCustomCards)
+  const layout = useUserPreferences((state) => state.layout)
+  const onboardingCompleted = useUserPreferences((state) => state.onboardingCompleted)
   const sources = useMemo(
     () => availableCards(cards, userCustomCards, layout),
     [cards, userCustomCards, layout]
   )
-  const columns = Math.max(1, Math.min(sources.length, maxVisibleCards))
-
-  useLayoutEffect(() => {
-    document.documentElement.style.setProperty('--user-cards-count', String(columns))
-  }, [columns])
 
   if (!onboardingCompleted) return <Onboarding />
 
@@ -57,7 +45,7 @@ export function App(): React.JSX.Element {
 
   return (
     <main
-      className={clsx(
+      className={classes(
         'relative flex h-full min-h-0 flex-col',
         layout === 'cards' && 'md:mx-[var(--page-gutter)]'
       )}>

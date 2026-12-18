@@ -17,61 +17,57 @@ const themes = [
   { value: 'system', label: 'System', icon: <FiMonitor /> },
 ] as const
 
-export default function GeneralSettings() {
+export default function GeneralSettings(): React.JSX.Element {
   const mobile = useIsMobile()
-  const {
-    layout,
-    setLayout,
-    maxVisibleCards,
-    setMaxVisibleCards,
-    openLinksNewTab,
-    listingMode,
-    theme,
-    showReadPosts,
-    setTheme,
-    setListingMode,
-    setOpenLinksNewTab,
-    setShowReadPosts,
-  } = useUserPreferences()
+  const preferences = useUserPreferences()
 
   return (
     <SettingsContentLayout
       title="General settings"
       description="Choose how your dashboard looks and how links open.">
-      <div>
+      <section>
+        <h2 className="section-title mb-1">Appearance</h2>
         <SettingsChoices<Layout>
           title="Layout"
-          value={layout}
+          value={preferences.layout}
           options={layouts}
-          onChange={setLayout}
+          onChange={preferences.setLayout}
         />
-        {layout === 'cards' && !mobile && (
+        {preferences.layout === 'cards' && !mobile && (
           <SettingsChoices
             title="Maximum columns"
-            value={maxVisibleCards}
+            value={preferences.maxVisibleCards}
             options={columns}
-            onChange={setMaxVisibleCards}
+            onChange={preferences.setMaxVisibleCards}
             hint="Narrow windows show fewer columns."
           />
         )}
-        <SettingsChoices<Theme> title="Theme" value={theme} options={themes} onChange={setTheme} />
+        <SettingsChoices<Theme>
+          title="Theme"
+          value={preferences.theme}
+          options={themes}
+          onChange={preferences.setTheme}
+        />
+      </section>
+      <section>
+        <h2 className="section-title mb-1">Reading</h2>
         <SettingsToggle
           title="Open links in a new tab"
-          checked={openLinksNewTab}
-          onChange={setOpenLinksNewTab}
+          checked={preferences.openLinksNewTab}
+          onChange={preferences.setOpenLinksNewTab}
         />
         <SettingsToggle
           title="Display read posts"
-          checked={showReadPosts}
-          onChange={setShowReadPosts}
+          checked={preferences.showReadPosts}
+          onChange={preferences.setShowReadPosts}
         />
         <SettingsToggle
           title="Compact mode"
-          checked={listingMode === 'compact'}
-          onChange={(checked) => setListingMode(checked ? 'compact' : 'normal')}
+          checked={preferences.listingMode === 'compact'}
+          onChange={(checked) => preferences.setListingMode(checked ? 'compact' : 'normal')}
         />
-        <Footer />
-      </div>
+      </section>
+      <Footer />
     </SettingsContentLayout>
   )
 }

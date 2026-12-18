@@ -14,10 +14,10 @@ function archive(output, cwd, patterns) {
   const files = {}
   for (const path of globSync(patterns, { cwd }).sort()) {
     const file = join(cwd, path)
-    if (lstatSync(file).isFile())
-      files[path.split(sep).join('/')] = [readFileSync(file), { mtime: new Date(1980, 0, 1) }]
+    if (lstatSync(file).isFile()) files[path.split(sep).join('/')] = readFileSync(file)
   }
-  writeFileSync(output, zipSync(files, { level: 9 }))
+  // A fixed timestamp keeps identical builds reproducible.
+  writeFileSync(output, zipSync(files, { level: 9, mtime: new Date(1980, 0, 1) }))
   console.log(`Created ${output}`)
 }
 
@@ -37,7 +37,6 @@ if (browser === 'firefox') {
     '.prettierrc',
     'package.json',
     'pnpm-lock.yaml',
-    'pnpm-workspace.yaml',
     'tsconfig.json',
     'vite.config.mjs',
   ])

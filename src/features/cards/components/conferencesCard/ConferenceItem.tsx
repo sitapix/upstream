@@ -4,11 +4,11 @@ import { LiaCalendarPlus } from 'react-icons/lia'
 import { MdAccessTime } from 'react-icons/md'
 import {
   CardItemWithActions,
-  POST_ACTION_BUTTON_CLASS,
   CardLink,
   CardMetaItem,
+  PostActionButton,
 } from 'src/components/Elements'
-import { useUserPreferences } from 'src/stores/preferences'
+import { useCompactMode, useUserPreferences } from 'src/stores/preferences'
 import type { Conference } from 'src/types'
 import { CARD_MENU_CLASS, CARD_MENU_ITEM_CLASS } from '../CardSettings'
 import { addToCalendar, calendars, locationLabel } from './calendar'
@@ -22,7 +22,7 @@ function conferenceStatus(item: Conference, now: number): string {
 }
 
 export default function ConferenceItem({ item }: { item: Conference }) {
-  const compact = useUserPreferences((state) => state.listingMode === 'compact')
+  const compact = useCompactMode()
   const location = locationLabel(item)
   const date = dates.formatRange(item.start_date, item.end_date)
 
@@ -32,13 +32,9 @@ export default function ConferenceItem({ item }: { item: Conference }) {
       renderAction={(onOpenChange) => (
         <Menu
           menuButton={
-            <button
-              type="button"
-              className={POST_ACTION_BUTTON_CLASS}
-              aria-label="Add to calendar"
-              title="Add to calendar">
+            <PostActionButton label="Add to calendar">
               <LiaCalendarPlus />
-            </button>
+            </PostActionButton>
           }
           portal
           onMenuChange={({ open }) => onOpenChange(open)}

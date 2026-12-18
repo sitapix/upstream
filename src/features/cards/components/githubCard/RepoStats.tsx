@@ -1,8 +1,6 @@
-import { MdAccessTime } from 'react-icons/md'
 import { VscRepoForked, VscStarFull } from 'react-icons/vsc'
-import { CardMetaItem, ColoredLanguageItem } from 'src/components/Elements'
+import { CardMetaItem, ColoredLanguageItem, PostTime } from 'src/components/Elements'
 import type { Repository, TrendingPeriod } from 'src/types'
-import { relativeTime } from 'src/utils/relativeTime'
 
 const periods: Record<TrendingPeriod, string> = {
   daily: 'today',
@@ -24,12 +22,7 @@ export function RepoStats({ item }: { item: Repository }) {
           <span className="sr-only"> stars</span> {periods[item.period]}
         </CardMetaItem>
       )}
-      {!!created && (
-        <CardMetaItem noWrap icon={<MdAccessTime />} title={new Date(created).toLocaleDateString()}>
-          <span className="sr-only">Created </span>
-          {relativeTime(created)}
-        </CardMetaItem>
-      )}
+      {!!created && <PostTime timestamp={created} label="Created" />}
       <CardMetaItem noWrap title="Forks" icon={<VscRepoForked />}>
         {forks.toLocaleString()}
         <span className="sr-only"> forks</span>

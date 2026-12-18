@@ -125,7 +125,9 @@ export function HelloTab(): React.JSX.Element {
                     <span className="grow">
                       {source.label}
                       <span className="source-description">
-                        {sourceDetails[name] ?? (source.category && sourceDetails[source.category])}
+                        {source.subtitle ??
+                          sourceDetails[name] ??
+                          (source.category && sourceDetails[source.category])}
                       </span>
                     </span>
                     <input

@@ -23,17 +23,17 @@ const BookmarkItem = ({ item }: BookmarkItemProps) => {
   )
 
   return (
-    <div className="flex flex-row border-b border-card-divider pb-3 pr-3">
-      <CardLink className="flex flex-col gap-2" link={item.url}>
-        <div className="text-base font-bold text-text-primary">{item.title}</div>
+    <div className="flex items-center gap-3 border-b border-card-divider py-3 first:pt-0 last:border-0 last:pb-0">
+      <CardLink className="flex-col gap-1" link={item.url}>
+        <span>{item.title}</span>
         {source && (
-          <div className="flex flex-row items-center gap-1 text-sm text-text-secondary">
+          <div className="flex items-center gap-1.5 text-xs font-normal tracking-normal text-text-secondary">
             {source.type === 'supported' ? (
-              <span className="inline-flex size-4 shrink-0 items-center justify-center [&_img]:size-4 [&_img]:object-contain [&_svg]:size-4">
+              <span className="inline-flex size-3.5 shrink-0 items-center justify-center [&_img]:size-3.5 [&_img]:object-contain [&_svg]:size-3.5">
                 {source.icon}
               </span>
             ) : (
-              <BsRssFill className="size-4 shrink-0" />
+              <BsRssFill className="size-3.5 shrink-0" />
             )}
             <span>{source.label}</span>
           </div>
@@ -104,7 +104,7 @@ export default function BookmarkSettings() {
           </Button>
         </div>
       }>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col">
         {!userBookmarks.length && (
           <p className="rounded-md bg-card-focus p-5 text-text-secondary">
             Use the bookmark button on a story to save it here.

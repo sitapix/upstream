@@ -1,6 +1,6 @@
-import { clsx } from 'clsx'
 import { useEffect, useRef, useState } from 'react'
-import { FiRefreshCw, FiSliders } from 'react-icons/fi'
+import { FiFilter, FiRefreshCw, FiSliders } from 'react-icons/fi'
+import { classes } from 'src/utils/classes'
 import { type Network, networks, rankProjects, smallRepo } from './model'
 import { NetworkIcon } from './PostDetails'
 import { ProjectList } from './ProjectList'
@@ -10,8 +10,8 @@ import { rankTechPosts } from './tech'
 import { TechTimeline } from './TechTimeline'
 
 const control =
-  'pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-card-border bg-card-bg px-3 text-sm text-text-primary enabled:hover:bg-button-bg md:min-h-9'
-const active = '!border-accent/40 !bg-accent/10 text-accent'
+  'pressable inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-card-border bg-card-bg px-2 text-sm text-text-primary enabled:hover:bg-button-bg sm:px-3 md:min-h-9'
+const active = 'border-accent/40! bg-accent/10! text-accent! font-medium'
 
 const postSorts = ['Highlights', 'Latest', 'Most active']
 const projectSorts = ['Rising', 'Latest', 'Most accounts']
@@ -28,34 +28,82 @@ function feedStatus(busy: boolean, updated: number): string {
   )
 }
 
-export default function SocialDiscovery({ tech }: { tech: boolean }) {
+type NetworkFilterProps = {
+  value?: Network
+  onChange: (network?: Network) => void
+}
+
+function NetworkFilter({ value, onChange }: NetworkFilterProps): React.JSX.Element {
+  return (
+    <div
+      role="group"
+      aria-label="Social networks"
+      className="flex w-full justify-between gap-1 overflow-x-auto max-[360px]:[&_svg]:hidden sm:justify-start lg:w-auto">
+      {[undefined, ...networks].map((name) => (
+        <button
+          type="button"
+          key={name || 'All'}
+          aria-label={name || 'All'}
+          aria-pressed={value === name}
+          onClick={() => onChange(name)}
+          className={classes(
+            'pressable flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-md border px-1.5 text-[13px] font-medium sm:gap-2 sm:px-3 sm:text-sm md:min-h-9',
+            value === name ? active : 'border-transparent hover:bg-button-bg'
+          )}>
+          {name && <NetworkIcon name={name} />}
+          {name || 'All'}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+export default function SocialDiscovery({ tech }: { tech: boolean }): React.JSX.Element {
   const [search, setSearch] = useState('')
-  const [postSort, setPostSort] = useState('Highlights')
+  const [postSort, setPostSort] = useState(postSorts[0])
   const [selection, select] = useState<string>()
   const { posts, timeline, info, busy, checkingStars, updated, failed, starError, refresh } =
     useSocialFeeds(tech, selection)
   const [sources, setSources] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [network, setNetwork] = useState<Network>()
   const [days, setDays] = useState(30)
-  const [sort, setSort] = useState('Rising')
+  const [projectSort, setProjectSort] = useState(projectSorts[0])
   const [small, setSmall] = useState(false)
   const [multiple, setMultiple] = useState(false)
   const list = useRef<HTMLDivElement>(null)
   useEffect(() => {
     select(undefined)
     list.current?.scrollTo(0, 0)
-  }, [network, days, sort, small, multiple, tech])
+  }, [network, days, projectSort, small, multiple, tech])
   const now = Date.now()
-  const results = rankTechPosts(timeline, now, days, network, postSort, search)
-  const ranked = rankProjects(posts, now, days, network, info)
+  const results = tech ? rankTechPosts(timeline, now, days, network, postSort, search) : []
+  const ranked = tech ? [] : rankProjects(posts, now, days, network, info)
   const projects = ranked.filter(
     (p) => (!small || smallRepo(info[p.key])) && (!multiple || p.authors >= 2)
   )
-  if (sort === 'Latest') projects.sort((a, b) => b.latest - a.latest)
-  if (sort === 'Most accounts')
+  if (projectSort === 'Latest') projects.sort((a, b) => b.latest - a.latest)
+  if (projectSort === 'Most accounts')
     projects.sort((a, b) => b.authors - a.authors || b.latest - a.latest)
   const sortOptions = tech ? postSorts : projectSorts
-  const changeSort = tech ? setPostSort : setSort
+  const changeSort = tech ? setPostSort : setProjectSort
+  const selectedSort = tech ? postSort : projectSort
+  const projectFilters = tech
+    ? []
+    : [
+        { label: 'Under 1,000 stars', checked: small, change: setSmall },
+        { label: '2+ accounts', checked: multiple, change: setMultiple },
+      ]
+  const count = tech ? results.length : projects.length
+  const noun = tech ? 'post' : 'project'
+  const filterSummary = [
+    network,
+    ...projectFilters.map(({ checked, label }) => checked && label),
+    days !== 30 && (days === 1 ? '24 hours' : days + ' days'),
+    selectedSort !== sortOptions[0] && selectedSort,
+  ]
+    .filter(Boolean)
+    .join(', ')
 
   function emptyMessage(): string {
     const unavailable = 'No posts available. Try refreshing the feeds.'
@@ -80,24 +128,35 @@ export default function SocialDiscovery({ tech }: { tech: boolean }) {
     <main
       aria-label="Social discovery"
       className="mx-[var(--page-gutter)] flex h-full min-h-0 flex-col gap-3 overflow-y-auto py-3 md:py-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto text-lg font-semibold tracking-tight sm:mr-4 sm:text-2xl">
-          Social discovery
-        </h1>
-        <nav
-          aria-label="Discovery views"
-          className="segments order-last flex w-full sm:order-none sm:mr-auto sm:w-auto">
-          {views.map((view) => (
-            <a
-              key={view.href}
-              href={view.href}
-              aria-current={tech === view.tech ? 'page' : undefined}
-              className="flex-1 whitespace-nowrap px-4 text-sm font-medium">
-              {view.name}
-            </a>
-          ))}
-        </nav>
-        <span role="status" className="hidden text-[13px] text-text-secondary md:inline">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <h1 className="page-title mr-auto md:mr-4">Social discovery</h1>
+        <div className="order-last flex w-full items-center gap-2 md:order-none md:mr-auto md:w-auto">
+          <nav aria-label="Discovery views" className="segments flex flex-1">
+            {views.map((view) => (
+              <a
+                key={view.href}
+                href={view.href}
+                aria-current={tech === view.tech ? 'page' : undefined}
+                className="flex-1 whitespace-nowrap px-2 text-sm font-medium sm:px-4">
+                {view.name}
+              </a>
+            ))}
+          </nav>
+          <button
+            type="button"
+            className={classes(
+              control,
+              'self-stretch md:hidden',
+              (filtersOpen || !!filterSummary) && active
+            )}
+            aria-expanded={filtersOpen}
+            aria-controls="social-filters"
+            onClick={() => setFiltersOpen(!filtersOpen)}>
+            <FiFilter aria-hidden="true" />
+            Filters
+          </button>
+        </div>
+        <span role="status" className="hidden text-xs text-text-secondary lg:inline">
           {feedStatus(busy, updated)}
         </span>
         <button
@@ -105,102 +164,90 @@ export default function SocialDiscovery({ tech }: { tech: boolean }) {
           aria-label="Refresh feeds"
           onClick={refresh}
           disabled={busy}
-          className={control}>
+          className="icon-control disabled:opacity-60">
           <FiRefreshCw className={busy ? 'animate-spin' : ''} />
         </button>
         <button
           type="button"
-          className={clsx(control, sources && active)}
+          className={classes(control, sources && active, 'max-sm:size-11')}
+          aria-label="Sources"
+          title="Sources"
           aria-expanded={sources}
           onClick={() => setSources(!sources)}>
-          <FiSliders />
-          Sources
+          <FiSliders className="shrink-0" />
+          <span className="hidden sm:inline">Sources</span>
         </button>
       </div>
       {sources && <SocialSources tech={tech} />}
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <div
+        className={classes(
+          'shrink-0 flex-wrap items-center gap-2',
+          tech || filtersOpen ? 'flex' : 'hidden md:flex'
+        )}>
+        {tech && (
+          <input
+            type="search"
+            aria-label="Search tech posts"
+            placeholder="Search posts…"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className="min-h-11 w-full min-w-0 rounded-md border border-card-border bg-card-bg px-3 text-base placeholder:text-text-secondary md:order-1 md:min-h-9 md:text-sm md:max-lg:flex-1 lg:ml-auto lg:w-56"
+          />
+        )}
         <div
-          role="group"
-          aria-label="Social networks"
-          className="flex max-w-full gap-1 overflow-x-auto">
-          {([undefined, ...networks] as const).map((name) => (
-            <button
-              type="button"
-              key={name || 'All'}
-              aria-label={name || 'All'}
-              aria-pressed={network === name}
-              onClick={() => setNetwork(name)}
-              className={clsx(
-                'pressable flex min-h-11 shrink-0 items-center gap-1 rounded-md border px-1.5 text-[13px] font-medium md:min-h-9 sm:gap-2 sm:px-3 sm:text-sm',
-                network === name ? active : 'border-transparent hover:bg-button-bg'
-              )}>
-              {name && <NetworkIcon name={name} />}
-              {name || 'All'}
-            </button>
-          ))}
-        </div>
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto lg:ml-auto">
-          {tech ? (
-            <input
-              type="search"
-              aria-label="Search tech posts"
-              placeholder="Search posts…"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              className="min-h-11 w-full min-w-0 rounded-md border border-card-border bg-card-bg px-3 text-base placeholder:text-text-secondary sm:w-56 sm:text-sm md:min-h-9"
-            />
-          ) : (
-            <>
+          id="social-filters"
+          className={classes(filtersOpen ? 'contents' : 'hidden', 'md:contents')}>
+          <NetworkFilter value={network} onChange={setNetwork} />
+          <div
+            className={classes(
+              'grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto md:order-2',
+              !tech && 'lg:ml-auto'
+            )}>
+            {projectFilters.map(({ label, checked, change }) => (
               <button
-                className={clsx(control, small && active)}
+                key={label}
+                className={classes(control, checked && active)}
                 type="button"
-                aria-pressed={small}
-                onClick={() => setSmall(!small)}>
-                Under 1,000 stars
+                aria-pressed={checked}
+                onClick={() => change(!checked)}>
+                {label}
               </button>
-              <button
-                className={clsx(control, multiple && active)}
-                type="button"
-                aria-pressed={multiple}
-                onClick={() => setMultiple(!multiple)}>
-                2+ accounts
-              </button>
-            </>
-          )}
-          <select
-            className={control}
-            aria-label="Time window"
-            value={days}
-            onChange={(e) => setDays(Number(e.target.value))}>
-            <option value={1}>24 hours</option>
-            <option value={7}>7 days</option>
-            <option value={30}>30 days</option>
-          </select>
-          <select
-            className={control}
-            aria-label={tech ? 'Sort posts' : 'Sort projects'}
-            value={tech ? postSort : sort}
-            onChange={(event) => changeSort(event.target.value)}>
-            {sortOptions.map((option) => (
-              <option key={option}>{option}</option>
             ))}
-          </select>
+            <select
+              className={control}
+              aria-label="Time window"
+              value={days}
+              onChange={(e) => setDays(Number(e.target.value))}>
+              <option value={1}>24 hours</option>
+              <option value={7}>7 days</option>
+              <option value={30}>30 days</option>
+            </select>
+            <select
+              className={control}
+              aria-label={tech ? 'Sort posts' : 'Sort projects'}
+              value={selectedSort}
+              onChange={(event) => changeSort(event.target.value)}>
+              {sortOptions.map((option) => (
+                <option key={option}>{option}</option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 px-1 text-[13px] text-text-secondary">
-        {tech ? (
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-secondary">
+        {!filtersOpen && filterSummary && (
+          <span className="order-last ml-auto md:hidden">{filterSummary}</span>
+        )}
+        <strong className="text-text-primary">
+          {count} {noun}
+          {count === 1 ? '' : 's'}
+        </strong>
+        {network === 'Threads' &&
+          (tech
+            ? 'Public posts from tracked profiles'
+            : 'Public posts from tracked profiles and tags')}
+        {!tech && (
           <>
-            <strong className="text-text-primary">
-              {results.length} {results.length === 1 ? 'post' : 'posts'}
-            </strong>
-            {network === 'Threads' && 'Public posts from tracked profiles'}
-          </>
-        ) : (
-          <>
-            <strong className="text-text-primary">
-              {projects.length} {projects.length === 1 ? 'project' : 'projects'}
-            </strong>
-            {network === 'Threads' && 'Public posts from tracked profiles and tags'}
             {checkingStars && ' Checking stars…'}
             {!checkingStars && small && (
               <span>

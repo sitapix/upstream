@@ -8,7 +8,7 @@ type ToggleProps = {
 
 export function SettingsToggle({ title, checked, onChange }: ToggleProps) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-2 border-b border-card-divider py-3 font-medium text-text-primary">
+    <label className="flex min-h-15 cursor-pointer items-center justify-between gap-3 border-b border-card-divider py-2 text-base last:border-0">
       {title}
       <button
         type="button"
@@ -37,31 +37,31 @@ export function SettingsChoices<T extends string | number>({
   hint,
 }: SettingsChoicesProps<T>) {
   return (
-    <div className="flex flex-col items-start justify-between border-b border-card-divider py-3 md:flex-row md:items-center">
-      <div className="mr-2 font-medium text-text-primary md:w-[35%] lg:w-64">{title}</div>
-      <div className="mt-1.5 w-full min-w-0 md:mt-0 md:flex md:flex-1 md:flex-col md:items-end">
-        <div
-          role="radiogroup"
-          aria-label={title}
-          className="segments inline-flex max-w-full flex-wrap">
-          {options.map((option) => (
-            <label
-              key={option.value}
-              className="min-w-11 grow cursor-pointer select-none gap-1.5 px-3 text-sm font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
-              <input
-                className="sr-only"
-                type="radio"
-                name={title}
-                value={option.value}
-                checked={value === option.value}
-                onChange={() => onChange(option.value)}
-              />
-              {option.icon}
-              {option.label}
-            </label>
-          ))}
-        </div>
-        {hint && <p className="mt-2 text-sm text-text-secondary">{hint}</p>}
+    <div className="flex flex-col items-start justify-between gap-2 border-b border-card-divider py-3 last:border-0 @lg:flex-row @lg:items-center">
+      <div className="text-base">
+        {title}
+        {hint && <p className="mt-0.5 text-xs text-text-secondary">{hint}</p>}
+      </div>
+      <div
+        role="radiogroup"
+        aria-label={title}
+        className="segments inline-flex w-full flex-wrap @lg:w-auto @lg:min-w-66">
+        {options.map((option) => (
+          <label
+            key={option.value}
+            className="min-w-11 grow cursor-pointer select-none gap-1.5 px-2 text-sm font-medium has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent">
+            <input
+              className="sr-only"
+              type="radio"
+              name={title}
+              value={option.value}
+              checked={value === option.value}
+              onChange={() => onChange(option.value)}
+            />
+            {option.icon}
+            {option.label}
+          </label>
+        ))}
       </div>
     </div>
   )

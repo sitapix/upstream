@@ -17,6 +17,7 @@ export type ParsedPost = {
   post: Post
   links: unknown[]
   title?: string
+  description?: string
   reply?: boolean
 }
 export type Project = {
@@ -31,7 +32,11 @@ export type Project = {
 
 const hour = 3_600_000
 export const day = 24 * hour
-export const smallRepo = (info?: { stars: number }) => !!info && info.stars < 1000
+
+export function smallRepo(info?: { stars: number }): boolean {
+  return !!info && info.stars < 1000
+}
+
 const reserved = new Set(
   'about account accounts actions apps collections contact copilot customer-stories discussions enterprise events explore features gist issues login marketplace notifications orgs organizations pricing projects pull pulls search security settings site sponsors stars topics trending users'.split(
     ' '
@@ -76,7 +81,7 @@ export function extract({ links, post }: ParsedPost): Mention[] {
 const responses = (...counts: (number | undefined)[]) =>
   counts.reduce<number>((n, v) => n + (typeof v === 'number' && v > 0 ? v : 0), 0)
 
-type External = { uri?: string; title?: string }
+type External = { uri?: string; title?: string; description?: string }
 type Embed = { external?: External; media?: { external?: External } }
 type Label = { val: string }
 const hiddenLabels = new Set([
@@ -110,7 +115,7 @@ type BluePost = {
 }
 
 export function parseBluesky(data: { feed: { post: BluePost }[] }): ParsedPost[] {
-  return data.feed.flatMap(({ post }) => {
+  return data.feed.flatMap<ParsedPost>(({ post }) => {
     const author = post?.author
     const record = post?.record
     const key = post?.uri?.match(/^at:\/\/([^/]+)\/app\.bsky\.feed\.post\/([\w.-]+)$/)
@@ -126,7 +131,8 @@ export function parseBluesky(data: { feed: { post: BluePost }[] }): ParsedPost[]
       hasHiddenLabel(author.labels)
     )
       return []
-    const facets = record.facets?.flatMap((f) => f.features?.map((v) => v.uri) || []) || []
+    const facets =
+      record.facets?.flatMap(({ features }) => features?.map(({ uri }) => uri) || []) || []
     const preview =
       post.embed?.external ||
       record.embed?.external ||
@@ -135,22 +141,21 @@ export function parseBluesky(data: { feed: { post: BluePost }[] }): ParsedPost[]
     const links = [preview?.uri, ...facets]
     // Display text can truncate a linked URL. Prefer the actual link targets.
     if (!links.some(Boolean)) links.push(...(record.text.match(/https?:\/\/[^\s<>"']+/gi) || []))
-    return [
-      {
-        links,
-        title: preview?.title,
-        reply: !!record.reply,
-        post: {
-          network: 'Bluesky',
-          time: Date.parse(record.createdAt),
-          author: author.handle,
-          actor: author.did,
-          url: 'https://bsky.app/profile/' + author.did + '/post/' + key[2],
-          text: record.text,
-          responses: responses(post.likeCount, post.repostCount, post.replyCount),
-        },
+    return {
+      links,
+      title: preview?.title,
+      description: preview?.description,
+      reply: !!record.reply,
+      post: {
+        network: 'Bluesky',
+        time: Date.parse(record.createdAt),
+        author: author.handle,
+        actor: author.did,
+        url: 'https://bsky.app/profile/' + author.did + '/post/' + key[2],
+        text: record.text,
+        responses: responses(post.likeCount, post.repostCount, post.replyCount),
       },
-    ]
+    }
   })
 }
 
@@ -169,7 +174,7 @@ type Status = {
   reblogs_count?: number
 }
 export function parseFederated(statuses: Status[], threadsHandle?: string): ParsedPost[] {
-  return statuses.flatMap((status) => {
+  return statuses.flatMap<ParsedPost>((status) => {
     const url = safeLink(status?.url)
     if (
       !url ||
@@ -184,33 +189,32 @@ export function parseFederated(statuses: Status[], threadsHandle?: string): Pars
     const acct = status.account.acct.toLowerCase()
     const threads =
       /@threads\.(net|com)$/.test(acct) && /^(www\.)?threads\.(net|com)$/.test(new URL(url).host)
-    if (threadsHandle && (!threads || acct.split('@')[0] !== threadsHandle)) return []
+    const handle = acct.split('@')[0]
+    if (threadsHandle && (!threads || handle !== threadsHandle)) return []
     const actor = acct.includes('@') ? acct : acct + '@mastodon.social'
     const doc = parseDocument(status.content.replace(/<br\s*\/?>|<\/p>/gi, ' '))
     const links = DomUtils.getElementsByTagName('a', doc)
       .filter((a) => !/\b(mention|hashtag)\b/.test(a.attribs.class || ''))
       .map((a) => a.attribs.href)
     if (status.card?.url) links.unshift(status.card.url)
-    return [
-      {
-        links,
-        title: status.card?.title,
-        reply: !!status.in_reply_to_id,
-        post: {
-          network: threads ? 'Threads' : 'Mastodon',
-          time: Date.parse(status.created_at),
-          author: threads ? acct.split('@')[0] : actor,
-          actor,
-          url,
-          text: DomUtils.textContent(doc),
-          responses: responses(status.favourites_count, status.reblogs_count, status.replies_count),
-        },
+    return {
+      links,
+      title: status.card?.title,
+      reply: !!status.in_reply_to_id,
+      post: {
+        network: threads ? 'Threads' : 'Mastodon',
+        time: Date.parse(status.created_at),
+        author: threads ? handle : actor,
+        actor,
+        url,
+        text: DomUtils.textContent(doc),
+        responses: responses(status.favourites_count, status.reblogs_count, status.replies_count),
       },
-    ]
+    }
   })
 }
 
-export function blueskyPosts(data: Parameters<typeof parseBluesky>[0]) {
+export function blueskyPosts(data: Parameters<typeof parseBluesky>[0]): Mention[] {
   return parseBluesky(data).flatMap(extract)
 }
 
@@ -239,6 +243,36 @@ export function collectMentions(mentions: Mention[], now: number, limit = 400): 
     .slice(0, limit)
 }
 
+// Highlights and project rankings both give recent posts a six-hour half-life.
+export function recencyWeight(time: number, now: number): number {
+  return 2 ** (-Math.max(0, now - time) / (6 * hour))
+}
+
+function scoreProject(key: string, posts: Mention[], now: number, small: boolean): Project {
+  posts.sort((a, b) => b.time - a.time)
+  const authors = new Set<string>()
+  const sources = new Set<Network>()
+  let score = 0
+  for (const post of posts) {
+    if (authors.has(post.actor)) continue
+    const extraNetwork = sources.size > 0 && !sources.has(post.network)
+    // Only the latest post per account counts. Reactions are a small tie-breaker.
+    const weight = 1 + (extraNetwork ? 0.5 : 0) + Math.min(0.4, Math.log1p(post.responses) / 10)
+    score += weight * recencyWeight(post.time, now)
+    authors.add(post.actor)
+    sources.add(post.network)
+  }
+  return {
+    repo: posts[0].repo,
+    key,
+    mentions: posts,
+    authors: authors.size,
+    networks: [...sources],
+    latest: posts[0].time,
+    score: score * (small ? 1.25 : 1),
+  }
+}
+
 export function rankProjects(
   mentions: Mention[],
   now: number,
@@ -255,34 +289,11 @@ export function rankProjects(
     else groups.set(key, [mention])
   }
   return [...groups]
-    .map(([key, posts]) => {
-      posts.sort((a, b) => b.time - a.time)
-      const authors = new Set<string>()
-      const sources = new Set<Network>()
-      let score = 0
-      for (const post of posts) {
-        if (authors.has(post.actor)) continue
-        const extraNetwork = sources.size > 0 && !sources.has(post.network)
-        // Each account gets one vote with a six-hour half-life. Reactions are a small tie-breaker.
-        const weight = 1 + (extraNetwork ? 0.5 : 0) + Math.min(0.4, Math.log1p(post.responses) / 10)
-        score += weight * 2 ** (-Math.max(0, now - post.time) / (6 * hour))
-        authors.add(post.actor)
-        sources.add(post.network)
-      }
-      return {
-        repo: posts[0].repo,
-        key,
-        mentions: posts,
-        authors: authors.size,
-        networks: [...sources],
-        latest: posts[0].time,
-        score: score * (smallRepo(info[key]) ? 1.25 : 1),
-      }
-    })
+    .map(([key, posts]) => scoreProject(key, posts, now, smallRepo(info[key])))
     .sort((a, b) => b.score - a.score || b.latest - a.latest)
 }
 
-export function threadsUsername(value: string) {
+export function threadsUsername(value: string): string {
   const name = value
     .trim()
     .toLowerCase()
@@ -291,7 +302,7 @@ export function threadsUsername(value: string) {
   return /^[\w.]{1,30}$/.test(name) && !name.endsWith('.') && !name.startsWith('.') ? name : ''
 }
 
-export function repoBatches(projects: Project[]) {
+export function repoBatches(projects: Project[]): string[][] {
   // Reserve space for smaller feeds even on busy days on Bluesky.
   const priority = networks.flatMap((network) =>
     projects.filter((project) => project.networks.includes(network)).slice(0, 3)

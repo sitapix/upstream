@@ -1,10 +1,11 @@
-import clsx from 'clsx'
 import { useRef, useState } from 'react'
-import { FiHome, FiMenu, FiRadio, FiX } from 'react-icons/fi'
+import { FiHome, FiMenu, FiRadio, FiTool, FiX } from 'react-icons/fi'
 import { settingsPages } from 'src/routes/settings'
+import { classes } from 'src/utils/classes'
 
 const mobileMenu = [
   { name: 'Dashboard', path: '/', icon: FiHome },
+  { name: 'Builds', path: '/builds', icon: FiTool },
   { name: 'Social discovery', path: '/social', icon: FiRadio },
   ...settingsPages,
 ]
@@ -20,14 +21,17 @@ export function SettingsNavigation({
   return (
     <nav
       aria-label={mobile ? 'Main navigation' : 'Settings'}
-      className={clsx('flex-col gap-1', mobile ? 'flex' : 'hidden w-48 shrink-0 md:flex lg:w-56')}>
+      className={classes(
+        'flex-col gap-1',
+        mobile ? 'flex' : 'hidden w-48 shrink-0 md:flex lg:w-56'
+      )}>
       {(mobile ? mobileMenu : settingsPages).map(({ name, path, icon: Icon }) => (
         <a
           key={path}
           href={'#' + path}
           aria-current={current === path ? 'page' : undefined}
           onClick={onNavigate}
-          className={clsx(
+          className={classes(
             'flex min-h-12 items-center gap-3 rounded-xl px-3 font-medium transition-colors md:min-h-11 md:text-[0.9375rem]',
             current === path
               ? 'bg-[var(--control-blue)] text-white'

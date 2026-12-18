@@ -1,11 +1,14 @@
-import clsx from 'clsx'
 import { isValidElement, useLayoutEffect, useRef } from 'react'
 import { BsRssFill } from 'react-icons/bs'
 import type { SupportedCardType } from 'src/types'
+import { classes } from 'src/utils/classes'
 
 const shortNames: Record<string, string> = {
   github: 'GitHub',
+  handmade: 'Handmade',
+  hackaday: 'Hackaday',
   kickstarter: 'Kickstarter',
+  terminaltrove: 'Terminal',
 }
 
 export type MobileSourceNavigationProps = {
@@ -57,7 +60,7 @@ export function MobileSourceNavigation({
             ref={isSelected ? activeButton : undefined}
             title={label}
             type="button"
-            className={clsx(
+            className={classes(
               'pressable inline-flex min-h-11 min-w-11 grow cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full px-2 text-sm aria-[pressed=false]:hover:bg-card-focus focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
               isSelected
                 ? 'bg-button-bg font-semibold text-text-primary max-[380px]:text-[13px]'

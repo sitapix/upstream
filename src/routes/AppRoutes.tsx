@@ -5,6 +5,7 @@ import { SettingsLayout } from 'src/components/Layout/SettingsLayout'
 import { settingsPages } from './settings'
 
 const SocialDiscovery = lazy(() => import('src/features/social/SocialDiscovery'))
+const Builds = lazy(() => import('src/features/builds/Builds'))
 
 function subscribe(notify: () => void) {
   window.addEventListener('hashchange', notify)
@@ -34,6 +35,8 @@ export function AppRoutes() {
   let content: React.JSX.Element
   if (page) {
     content = <SettingsLayout page={page} />
+  } else if (pathname === '/builds') {
+    content = <Builds />
   } else if (pathname === '/social') {
     const view = new URLSearchParams(query.join('?')).get('view')
     content = <SocialDiscovery tech={view !== 'projects'} />

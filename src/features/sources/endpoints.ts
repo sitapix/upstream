@@ -1,5 +1,24 @@
+// Publisher accounts post links to their own projects. Pin their stable Bluesky IDs.
+export const buildPublishers = {
+  terminaltrove: 'did:plc:qxsajjqra7swj2wj6oe4fkkz',
+  crowdsupply: 'did:plc:76ilvtepb3g3hxz2uicijec6',
+}
+const authorFeed = 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed?actor='
+
+const buildFeeds = {
+  handmade: 'https://handmade.network/projects',
+  hackaday: 'https://hackaday.io/list/160277-featured-projects',
+  terminaltrove: authorFeed + buildPublishers.terminaltrove + '&limit=100',
+  crowdsupply: authorFeed + buildPublishers.crowdsupply + '&limit=100&filter=posts_no_replies',
+  console: 'https://console.dev/reviews/feed.xml',
+}
+export type BuildSource = keyof typeof buildFeeds
+export const isBuildSource = (source: string): source is BuildSource =>
+  Object.hasOwn(buildFeeds, source)
+
 // Shared with the local web server. Only these fixed destinations can be relayed.
 export const feeds: Record<string, string> = {
+  ...buildFeeds,
   openai: 'https://openai.com/news/rss.xml',
   docker: 'https://www.docker.com/feed/',
   apple: 'https://developer.apple.com/news/rss/',

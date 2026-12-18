@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
+import { dehydrate, QueryClient } from '@tanstack/react-query'
+import { persistFeedCache } from '../src/lib/feedCache'
 import { useBookmarks } from '../src/stores/bookmarks'
 import { useUserPreferences } from '../src/stores/preferences'
 import { useReadPosts } from '../src/stores/readPosts'
+import { restorePreferences } from '../src/stores/restorePreferences'
 import { showToast, useUiStore } from '../src/stores/ui'
 import localStateStore, { FEED_CACHE_KEY, syncLocalStores } from '../src/utils/LocalStateStorage'
+import { installTestWindow } from './testWindow'
 
 function browserStorage(t: TestContext) {
   const saved = new Map<string, string>()
@@ -18,16 +22,7 @@ function browserStorage(t: TestContext) {
     },
   }
   const tab = Object.assign(new EventTarget(), { localStorage })
-  const original = Object.getOwnPropertyDescriptor(globalThis, 'window')
-  Object.defineProperty(globalThis, 'window', { configurable: true, value: tab })
-  t.after(() => {
-    if (original) Object.defineProperty(globalThis, 'window', original)
-    else Reflect.deleteProperty(globalThis, 'window')
-    useBookmarks.setState(useBookmarks.getInitialState(), true)
-    useUserPreferences.setState(useUserPreferences.getInitialState(), true)
-    useReadPosts.setState(useReadPosts.getInitialState(), true)
-    useUiStore.setState({ notice: null })
-  })
+  installTestWindow(t, tab)
   const fromOtherTab = (key: string, state: unknown, version = 0) => {
     saved.set(key, JSON.stringify({ version, state }))
     tab.dispatchEvent(Object.assign(new Event('storage'), { storageArea: localStorage, key }))
@@ -35,13 +30,13 @@ function browserStorage(t: TestContext) {
   return { saved, localStorage, fromOtherTab }
 }
 
-test('upgrading a saved dashboard rewrites only supported preferences on first load', async (t) => {
+test('upgrading a saved dashboard rewrites only supported preferences on first load', (t) => {
   const { saved } = browserStorage(t)
-  const { name, version } = useUserPreferences.persist.getOptions()
+  const { storageKey: name, version } = useUserPreferences
   assert.ok(name)
   const state = { theme: 'light', layout: 'grid', cards: [], onboardingCompleted: true }
   saved.set(name, JSON.stringify({ version: 4, state: { ...state, obsoleteSetting: true } }))
-  await useUserPreferences.persist.rehydrate()
+  useUserPreferences.rehydrate()
 
   const upgraded = JSON.parse(saved.get(name)!)
   assert.equal(upgraded.version, version)
@@ -51,7 +46,7 @@ test('upgrading a saved dashboard rewrites only supported preferences on first l
 
 test('live preference updates sync without repeatedly migrating another releaseâ€™s data', (t) => {
   const { saved, fromOtherTab } = browserStorage(t)
-  const { name, version } = useUserPreferences.persist.getOptions()
+  const { storageKey: name, version } = useUserPreferences
   assert.ok(name && version)
   const stop = syncLocalStores(useUserPreferences)
   fromOtherTab(name, { theme: 'light' }, version)
@@ -63,10 +58,9 @@ test('live preference updates sync without repeatedly migrating another releaseâ
 })
 
 test('partial preferences keep valid selections and cannot overwrite actions or crash the dashboard', () => {
-  const merge = useUserPreferences.persist.getOptions().merge!
-  const initial = useUserPreferences.getInitialState()
+  const initial = useUserPreferences.initialState
   const rss = { label: 'News', value: 'rss:1', type: 'rss', feedUrl: 'https://example.org/news' }
-  const settings = merge(
+  const settings = restorePreferences(
     {
       theme: 'light',
       onboardingCompleted: true,
@@ -105,8 +99,8 @@ test('partial preferences keep valid selections and cannot overwrite actions or 
     hackernews: { projectsOnly: false, hnView: 'rising' },
   })
   assert.equal(settings.setTheme, initial.setTheme)
-  assert.deepEqual(merge({ cards: null, cardsSettings: null }, initial), initial)
-  assert.deepEqual(merge({ cards: [] }, initial).cards, [])
+  assert.deepEqual(restorePreferences({ cards: null, cardsSettings: null }, initial), initial)
+  assert.deepEqual(restorePreferences({ cards: [] }, initial).cards, [])
 })
 
 test('bookmarks from another tab survive the next save, import and removal', (t) => {
@@ -146,6 +140,60 @@ test('a tab sees the new read lookup in the same notification as the IDs', (t) =
   stop()
   fromOtherTab(key, { readPostIds: [] })
   assert.equal(notified.length, 2)
+})
+
+test('feed cache accepts existing snapshots for one day and discards unusable data', (t) => {
+  const { saved } = browserStorage(t)
+  const client = new QueryClient()
+  const key = ['direct', 'apple']
+  client.setQueryData(key, ['cached'])
+  const snapshot = {
+    timestamp: Date.now(),
+    buster: 'direct-feeds-v2',
+    clientState: dehydrate(client),
+  }
+  function restore(raw: string) {
+    saved.set(FEED_CACHE_KEY, raw)
+    const tab = new QueryClient()
+    persistFeedCache(tab)
+    return tab.getQueryData(key)
+  }
+  assert.deepEqual(restore(JSON.stringify(snapshot)), ['cached'])
+  for (const raw of [
+    'broken',
+    JSON.stringify({ ...snapshot, buster: 'old' }),
+    JSON.stringify({ ...snapshot, timestamp: Date.now() - 86_400_001 }),
+  ]) {
+    assert.equal(restore(raw), undefined)
+    assert.equal(saved.has(FEED_CACHE_KEY), false)
+  }
+})
+
+test('feed writes coalesce, preserve the latest results, and tolerate full storage', (t) => {
+  const { saved, localStorage } = browserStorage(t)
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.now() })
+  const client = new QueryClient()
+  const key = ['direct', 'apple']
+  persistFeedCache(client)
+  client.setQueryData(key, 'initial')
+  t.mock.timers.tick(0)
+  const first = saved.get(FEED_CACHE_KEY)
+  assert.ok(first)
+  client.setQueryData(key, 'intermediate')
+  client.setQueryData(key, 'latest')
+  t.mock.timers.tick(999)
+  assert.equal(saved.get(FEED_CACHE_KEY), first)
+  t.mock.timers.tick(1)
+  const previous = saved.get(FEED_CACHE_KEY)!
+  assert.equal(JSON.parse(previous).clientState.queries[0].state.data, 'latest')
+  localStorage.setItem = () => {
+    throw new DOMException('Full', 'QuotaExceededError')
+  }
+  client.setQueryData(key, 'memory only')
+  t.mock.timers.tick(1000)
+  assert.equal(client.getQueryData(key), 'memory only')
+  assert.equal(saved.get(FEED_CACHE_KEY), previous)
+  assert.equal(useUiStore.getState().notice, null)
 })
 
 test('storage pressure evicts only feed data before retrying user changes', (t) => {

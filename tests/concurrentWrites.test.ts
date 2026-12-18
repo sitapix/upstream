@@ -6,6 +6,7 @@ import { useReadPosts } from '../src/stores/readPosts'
 import { createSharedStore } from '../src/stores/sharedStore'
 import { useUiStore } from '../src/stores/ui'
 import { pendingPrefix } from '../src/utils/LocalStateStorage'
+import { installTestWindow } from './testWindow'
 
 // No storage events are delivered. Grant locks manually so writes overlap
 // deterministically, including when a tab closes before its callback can run.
@@ -31,19 +32,7 @@ function browser(t: TestContext) {
       ),
   }
   const navigator: { locks?: typeof locks } = { locks }
-  const original = Object.getOwnPropertyDescriptor(globalThis, 'window')
-  Object.defineProperty(globalThis, 'window', {
-    configurable: true,
-    value: { localStorage, navigator },
-  })
-  t.after(() => {
-    if (original) Object.defineProperty(globalThis, 'window', original)
-    else Reflect.deleteProperty(globalThis, 'window')
-    useBookmarks.setState(useBookmarks.getInitialState(), true)
-    useUserPreferences.setState(useUserPreferences.getInitialState(), true)
-    useReadPosts.setState(useReadPosts.getInitialState(), true)
-    useUiStore.setState({ notice: null })
-  })
+  installTestWindow(t, { localStorage, navigator })
   const finish = async () => {
     while (waiting.length) waiting.shift()!()
     await new Promise<void>((resolve) => setImmediate(resolve))
@@ -166,7 +155,7 @@ test('bookmark removals and unread marks survive a different tab adding new entr
 test('settings, sources and drag targets merge by field and source identity', async (t) => {
   const { data, finish } = browser(t)
   const store = useUserPreferences
-  const { name, version } = store.persist.getOptions()
+  const { storageKey: name, version } = store
   assert.ok(name && version)
   const state = store.getState()
   const original = state.cards
@@ -210,7 +199,7 @@ test('a malformed queued record cannot hide a later edit', async (t) => {
 test('adding the same RSS URL in two tabs keeps one source and preserves a concurrent deletion', async (t) => {
   const { data, finish } = browser(t)
   const store = useUserPreferences
-  const { name, version } = store.persist.getOptions()
+  const { storageKey: name, version } = store
   assert.ok(name && version)
   const feed = {
     type: 'rss',
@@ -238,10 +227,10 @@ test('adding the same RSS URL in two tabs keeps one source and preserves a concu
 test('a delayed settings upgrade cannot replace changes committed by another tab', async (t) => {
   const { data, finish } = browser(t)
   const store = useUserPreferences
-  const { name, version } = store.persist.getOptions()
+  const { storageKey: name, version } = store
   assert.ok(name && version)
   data[name] = JSON.stringify({ version: version - 1, state: { theme: 'dark' } })
-  await store.persist.rehydrate()
+  store.rehydrate()
   data[name] = JSON.stringify({ version, state: { theme: 'light', maxVisibleCards: 3 } })
   store.getState().setLayout('grid')
   await finish()

@@ -27,7 +27,7 @@ function categoryOf(tag: Tag): string {
   return tag.category || 'Other'
 }
 
-export default function TopicSettings() {
+export default function TopicSettings(): React.JSX.Element {
   const { userSelectedTags, occupation, followTag, unfollowTag } = useUserPreferences()
 
   const selected = new Set(userSelectedTags.map((tag) => tag.value))
@@ -45,6 +45,8 @@ export default function TopicSettings() {
     occupation && groupedTags[occupation] ? [occupation] : ['backend', 'frontend']
   )
   const [collapsedResults, setCollapsedResults] = useState<string[]>([])
+  const groups = Object.entries(groupedTags)
+  const setCategories = query ? setCollapsedResults : setExpandedCategories
 
   return (
     <SettingsContentLayout
@@ -54,7 +56,7 @@ export default function TopicSettings() {
         <>
           <ChipsSet options={userSelectedTags} selected={selected} onRemove={unfollowTag} />
           <hr />
-          <h2 className="text-xl font-semibold tracking-tight">Browse topics</h2>
+          <h2 className="section-title">Browse topics</h2>
         </>
       )}
       <div className="relative flex items-center">
@@ -66,7 +68,7 @@ export default function TopicSettings() {
           type="search"
           aria-label="Search topics"
           placeholder="Search topics"
-          className="h-10 w-full min-w-0 rounded-full border border-card-border bg-card-bg pl-11 pr-4 text-[15px] text-text-primary placeholder:text-text-secondary hover:border-text-secondary/50 focus-visible:border-accent focus-visible:outline-accent"
+          className="h-11 w-full min-w-0 rounded-xl border border-card-border bg-button-bg pl-11 pr-4 text-base text-text-primary placeholder:text-text-secondary hover:border-text-secondary/50 focus-visible:border-accent focus-visible:outline-accent md:h-10 md:text-sm"
           value={searchKeyword}
           onChange={(event) => {
             setSearchKeyword(event.target.value)
@@ -74,38 +76,35 @@ export default function TopicSettings() {
           }}
         />
       </div>
-      <div className="mt-3 flex flex-col gap-6">
-        {Object.keys(groupedTags).length === 0 ? (
+      <div className="flex flex-col gap-2">
+        {!groups.length && (
           <p role="status" className="p-4 text-center text-text-secondary">
             No matching topics.
           </p>
-        ) : (
-          Object.entries(groupedTags).map(([category, options]) => {
-            const expanded = query
-              ? !collapsedResults.includes(category)
-              : expandedCategories.includes(category)
-            const setCategories = query ? setCollapsedResults : setExpandedCategories
-            return (
-              <div key={category}>
-                <CategoryButton
-                  label={category}
-                  icon={CATEGORY_TO_ICON[category.toLowerCase()]}
-                  expanded={expanded}
-                  onToggle={() => setCategories((current) => toggleCategory(current, category))}
-                />
-
-                {expanded && (
-                  <ChipsSet
-                    className="mt-3"
-                    options={options}
-                    selected={selected}
-                    onChange={(tag, active) => (active ? followTag(tag) : unfollowTag(tag))}
-                  />
-                )}
-              </div>
-            )
-          })
         )}
+        {groups.map(([category, options]) => {
+          const expanded = query
+            ? !collapsedResults.includes(category)
+            : expandedCategories.includes(category)
+          return (
+            <div key={category} className={expanded ? 'pb-2 last:pb-0' : undefined}>
+              <CategoryButton
+                label={category}
+                icon={CATEGORY_TO_ICON[category.toLowerCase()]}
+                expanded={expanded}
+                onToggle={() => setCategories((current) => toggleCategory(current, category))}
+              />
+
+              {expanded && (
+                <ChipsSet
+                  options={options}
+                  selected={selected}
+                  onChange={(tag, active) => (active ? followTag(tag) : unfollowTag(tag))}
+                />
+              )}
+            </div>
+          )
+        })}
       </div>
     </SettingsContentLayout>
   )

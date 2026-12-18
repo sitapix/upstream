@@ -51,7 +51,7 @@ export default function GithubCard(props: CardPropsType) {
             selectedTag={selectedTag}
           />
           {!!data.length && (
-            <span className="text-[13px] font-normal tabular-nums text-text-secondary">
+            <span className="shrink-0 text-xs font-normal tracking-normal tabular-nums text-text-secondary">
               {data.length} repos
             </span>
           )}
@@ -85,8 +85,7 @@ export default function GithubCard(props: CardPropsType) {
       }
       settingsComponent={
         <CardSettings
-          url={meta.link}
-          id={meta.value}
+          meta={meta}
           globalTag={GLOBAL_TAG}
           sortBy={sortBy}
           language={selectedTag.value}

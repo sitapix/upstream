@@ -24,16 +24,14 @@ export function parseDevto(posts: unknown): Article[] {
     const url = safeLink(post.url)
     const title = fieldText(post.title)
     if (!url || !title) return []
-    return [
-      {
-        ...article('devto', url, title, fieldText(post.published_at)),
-        description: fieldText(post.description),
-        tags: tags(post.tag_list),
-        image_url: safeLink(post.cover_image) || safeLink(post.social_image),
-        points_count: integer(post.public_reactions_count),
-        comments_count: integer(post.comments_count),
-      },
-    ]
+    return {
+      ...article('devto', url, title, fieldText(post.published_at)),
+      description: fieldText(post.description),
+      tags: tags(post.tag_list),
+      image_url: safeLink(post.cover_image) || safeLink(post.social_image),
+      points_count: integer(post.public_reactions_count),
+      comments_count: integer(post.comments_count),
+    }
   })
 }
 
@@ -43,15 +41,13 @@ export function parseLobsters(posts: unknown): Article[] {
     const url = safeLink(post.url) || comments
     const title = fieldText(post.title)
     if (!url || !title) return []
-    return [
-      {
-        ...article('lobsters', url, title, fieldText(post.created_at)),
-        canonical_url: comments,
-        tags: tags(post.tags),
-        comments_count: integer(post.comment_count),
-        points_count: integer(post.score),
-      },
-    ]
+    return {
+      ...article('lobsters', url, title, fieldText(post.created_at)),
+      canonical_url: comments,
+      tags: tags(post.tags),
+      comments_count: integer(post.comment_count),
+      points_count: integer(post.score),
+    }
   })
 }
 
@@ -79,17 +75,15 @@ export function parseConferences(events: unknown, topic: string, now = Date.now(
       end < now
     )
       return []
-    return [
-      {
-        ...article('conferences', url, name, date),
-        id: 'event:' + url + ':' + date,
-        tags: [topic],
-        start_date: start,
-        end_date: end,
-        country: fieldText(event.country),
-        city,
-        online: event.online === true && !city,
-      },
-    ]
+    return {
+      ...article('conferences', url, name, date),
+      id: 'event:' + url + ':' + date,
+      tags: [topic],
+      start_date: start,
+      end_date: end,
+      country: fieldText(event.country),
+      city,
+      online: event.online === true && !city,
+    }
   })
 }

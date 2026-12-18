@@ -14,9 +14,13 @@ export function AppLayout({ pathname, children }: { pathname: string; children: 
   const ready = React.useDeferredValue(true, false)
   const completed = useUserPreferences((state) => state.onboardingCompleted)
   const theme = useUserPreferences((state) => state.theme)
-  React.useEffect(() => applyThemePreference(theme), [theme])
+  React.useLayoutEffect(() => applyThemePreference(theme), [theme])
   React.useEffect(() => syncLocalStores(useUserPreferences, useBookmarks, useReadPosts), [])
-  const settingUp = !completed && pathname !== '/social' && !pathname.startsWith('/settings')
+  const settingUp =
+    !completed &&
+    pathname !== '/social' &&
+    pathname !== '/builds' &&
+    !pathname.startsWith('/settings')
   const loading = (
     <div
       role="status"

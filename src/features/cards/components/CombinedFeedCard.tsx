@@ -2,7 +2,7 @@ import { Card } from 'src/components/Elements'
 import { ListComponent } from 'src/components/List'
 import { useGetFeed } from 'src/features/feed/api/getFeed'
 import { FeedItem } from 'src/features/feed/components/FeedItem'
-import { CardPropsType, FeedItemData } from 'src/types'
+import type { CardPropsType, FeedItemData } from 'src/types'
 import { useLazyListLoad } from '../hooks/useLazyListLoad'
 import { CardSettings } from './CardSettings'
 
@@ -14,7 +14,7 @@ export default function CombinedFeedCard(props: CardPropsType) {
   const { data: articles, isLoading, error } = useGetFeed(isVisible)
 
   return (
-    <Card ref={ref} settingsComponent={<CardSettings id={meta.value} />} {...props}>
+    <Card ref={ref} settingsComponent={<CardSettings meta={meta} />} {...props}>
       <ListComponent<FeedItemData>
         items={articles}
         error={error}

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { FaBuilding, FaEnvelope, FaRss, FaUsers } from 'react-icons/fa'
+import { FiTool } from 'react-icons/fi'
 import { Button, ChipsSet, ConfirmModal, Modal, showToast } from 'src/components/Elements'
 import { SettingsContentLayout } from 'src/components/Layout/SettingsContentLayout'
 import { SUPPORTED_CARDS } from 'src/config/supportedCards'
@@ -10,6 +11,7 @@ import { RssSetting } from './RssSetting'
 
 const SOURCE_GROUPS = [
   { value: 'platforms', label: 'Platforms & Forums', icon: <FaUsers /> },
+  { value: 'builds', label: 'Builds', icon: <FiTool /> },
   { value: 'company-blogs', label: 'Company Blogs', icon: <FaBuilding /> },
   { value: 'newsletters', label: 'Newsletters', icon: <FaEnvelope /> },
   { value: 'rss', label: 'Custom RSS Feeds', icon: <FaRss /> },
@@ -60,7 +62,7 @@ export default function SourceSettings() {
           setConfirmDelete(null)
         }}
       />
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
         {SOURCE_GROUPS.map(({ value: category, label, icon }) => {
           const options = groupedSources[category]
           if (!options) return null
@@ -68,7 +70,7 @@ export default function SourceSettings() {
           const id = `source-group-${category}`
           const rss = category === 'rss'
           return (
-            <div key={category}>
+            <div key={category} className={expanded ? 'pb-2 last:pb-0' : undefined}>
               <CategoryButton
                 label={label}
                 icon={icon}
@@ -81,7 +83,7 @@ export default function SourceSettings() {
               {expanded && (
                 <div id={id}>
                   <ChipsSet
-                    className="mt-1"
+                    sources
                     options={options}
                     selected={selected}
                     onRemove={rss ? setConfirmDelete : undefined}

@@ -6,7 +6,7 @@ import {
   collectMentions,
   day,
   extract,
-  Mention,
+  type Mention,
   parseBluesky,
   parseFederated,
   rankProjects,

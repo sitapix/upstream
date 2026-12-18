@@ -1,16 +1,15 @@
 import type { IconType } from 'react-icons'
 import { AiOutlineLike, AiTwotoneHeart } from 'react-icons/ai'
 import { BiCommentDetail } from 'react-icons/bi'
-import { MdAccessTime } from 'react-icons/md'
 import {
   CardCompactCounter,
   CardItemWithActions,
   CardLink,
   CardMetaItem,
+  PostTime,
 } from 'src/components/Elements'
-import { useUserPreferences } from 'src/stores/preferences'
+import { useCompactMode } from 'src/stores/preferences'
 import type { Article } from 'src/types'
-import { relativeTime } from 'src/utils/relativeTime'
 import { ProjectDescription } from './ProjectDescription'
 
 const reactions = new Map<string, IconType>([
@@ -22,7 +21,7 @@ type ArticleItemProps = { item: Article; rssSource?: string }
 
 export function ArticleItem({ item, rssSource }: ArticleItemProps): React.JSX.Element {
   const { source } = item
-  const compact = useUserPreferences((state) => state.listingMode === 'compact')
+  const compact = useCompactMode()
   const Reaction = reactions.get(source)
   const showMetadata = !compact && (!!item.published_at || !!Reaction)
   return (
@@ -33,11 +32,7 @@ export function ArticleItem({ item, rssSource }: ArticleItemProps): React.JSX.El
       metadata={
         showMetadata && (
           <>
-            {!!item.published_at && (
-              <CardMetaItem noWrap icon={<MdAccessTime />}>
-                {relativeTime(item.published_at)}
-              </CardMetaItem>
-            )}
+            {!!item.published_at && <PostTime timestamp={item.published_at} />}
             {Reaction && (
               <>
                 <CardMetaItem noWrap icon={<BiCommentDetail />}>

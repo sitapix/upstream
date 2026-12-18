@@ -1,17 +1,13 @@
-import { Theme } from 'src/types'
+import type { Theme } from 'src/types'
 
-const SYSTEM_THEME_QUERY = '(prefers-color-scheme: dark)'
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)')
 
 export const resolveThemePreference = (theme: Theme): Exclude<Theme, 'system'> => {
-  if (theme !== 'system') {
-    return theme
-  }
-
-  return window.matchMedia(SYSTEM_THEME_QUERY).matches ? 'dark' : 'light'
+  if (theme !== 'system') return theme
+  return systemDark.matches ? 'dark' : 'light'
 }
 
 export const applyThemePreference = (theme: Theme) => {
-  const mediaQuery = window.matchMedia(SYSTEM_THEME_QUERY)
   const applyTheme = () => {
     const root = document.documentElement
     root.dataset.theme = resolveThemePreference(theme)
@@ -21,10 +17,8 @@ export const applyThemePreference = (theme: Theme) => {
   }
 
   applyTheme()
-  if (theme !== 'system') {
-    return undefined
-  }
+  if (theme !== 'system') return
 
-  mediaQuery.addEventListener('change', applyTheme)
-  return () => mediaQuery.removeEventListener('change', applyTheme)
+  systemDark.addEventListener('change', applyTheme)
+  return () => systemDark.removeEventListener('change', applyTheme)
 }

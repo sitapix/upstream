@@ -41,12 +41,7 @@ export default function ConferencesCard(props: CardPropsType) {
         </>
       }
       settingsComponent={
-        <CardSettings
-          url={meta.link}
-          id={meta.value}
-          globalTag={GLOBAL_TAG}
-          language={selectedTag.value}
-        />
+        <CardSettings meta={meta} globalTag={GLOBAL_TAG} language={selectedTag.value} />
       }>
       <ListComponent
         items={data}

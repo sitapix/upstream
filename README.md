@@ -16,6 +16,14 @@ Use Node.js 26 (the exact version is in `.nvmrc`) and pnpm 12.29.0. Run `pnpm in
 
 If another extension controls new tabs, disable it before testing Upstream.
 
+### Builds
+
+Open **Builds** from the top bar or mobile menu to browse five project sources. Use **+** on a card to add it to your dashboard, or choose **Add all to dashboard**. You can also manage them in **Settings → Sources → Builds**. The page shares bookmarks, read status and cached results with your columns and combined feed.
+
+- [Handmade Network](https://handmade.network/projects) and [Hackaday.io](https://hackaday.io/list/160277-featured-projects) follow the publishers’ featured lists in their original order. These collections can change slowly. Rows show creator credits and Hackaday thumbnails.
+- [Terminal Trove](https://terminaltrove.com/tool-of-the-week/) and [Crowd Supply](https://www.crowdsupply.com/prelaunch) use the publishers’ public Bluesky feeds. Upstream checks up to 100 posts per account for tool previews and upcoming hardware announcements. Each item opens the publisher’s project page. Dates refer to announcements, and the selection covers only projects shared there.
+- [Console](https://console.dev/tools) uses the [review feed](https://console.dev/reviews/feed.xml). The card links to the most recent review of each tool and displays its review date.
+
 ### How feeds work
 
 - The extension contacts each selected publisher directly using [host permissions](https://developer.chrome.com/docs/extensions/develop/concepts/network-requests). Feed requests omit credentials. Add an HTTPS RSS or Atom feed in **Settings → Sources** to request access to that host.

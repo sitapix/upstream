@@ -3,17 +3,16 @@ import test from 'node:test'
 import { resolveTags } from '../src/features/cards/hooks/useSelectedTags'
 import { programming } from '../src/features/sources/articleSettings'
 import { useUserPreferences } from '../src/stores/preferences'
+import { migratePreferences } from '../src/stores/upgradeSources'
 
-test('the oldest dashboards migrate topic names before upgrading source defaults', async () => {
-  const { migrate } = useUserPreferences.persist.getOptions()
-  assert.ok(migrate)
+test('the oldest dashboards migrate topic names before upgrading source defaults', () => {
   const saved = {
     onboardingResult: { title: 'Backend' },
     userSelectedTags: ['cpp', null, 'data-science', 'swift'],
     cards: [{ name: 'reddit' }, { name: 'github' }, { name: 'github' }],
     cardsSettings: { github: { language: 'c++', sortBy: 'published_at' } },
   }
-  const upgraded = await migrate(saved, 0)
+  const upgraded = migratePreferences(saved, 0)
   assert.equal(upgraded.onboardingCompleted, true)
   assert.equal(upgraded.occupation, 'Backend')
   assert.deepEqual(upgraded.userSelectedTags, [
@@ -29,9 +28,7 @@ test('the oldest dashboards migrate topic names before upgrading source defaults
   assert.equal(saved.cards.length, 3)
 })
 
-test('upgrading preferences drops saved prompt providers without restoring removed sources', async () => {
-  const { migrate } = useUserPreferences.persist.getOptions()
-  assert.ok(migrate)
+test('upgrading preferences drops saved prompt providers without restoring removed sources', () => {
   const settings = {
     cards: [{ id: 0, name: 'hackernews', type: 'supported' }],
     theme: 'light',
@@ -43,8 +40,8 @@ test('upgrading preferences drops saved prompt providers without restoring remov
     promptEngines: [{ label: 'custom', url: 'https://example.org/?q=' }],
   }
 
-  assert.deepEqual(await migrate(previous, 3), settings)
-  assert.deepEqual(await migrate(previous, 2), {
+  assert.deepEqual(migratePreferences(previous, 3), settings)
+  assert.deepEqual(migratePreferences(previous, 2), {
     ...settings,
     cards: [...settings.cards, { id: 1, name: 'kickstarter', type: 'supported' }],
   })
@@ -52,11 +49,12 @@ test('upgrading preferences drops saved prompt providers without restoring remov
 
 test('dashboard topics leave sort choices intact without copying filters into every source', (t) => {
   const store = useUserPreferences
-  t.after(() => store.setState(store.getInitialState(), true))
+  t.after(() => store.setState(store.initialState))
   const swift = { label: 'Swift', value: 'swift' }
   const python = { label: 'Python', value: 'python' }
   const github = { dateRange: 'weekly', sortBy: 'forks_count' }
   store.setState({
+    ...store.getState(),
     userSelectedTags: [swift, python],
     cardsSettings: { github: { ...github, language: 'python' }, apple: { language: 'swift' } },
   })

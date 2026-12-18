@@ -20,7 +20,7 @@ export function SourceViews<T extends string>({
   children,
 }: SourceViewsProps<T>) {
   return (
-    <div className="source-options shrink-0 px-3 pb-2">
+    <div className="@container shrink-0 px-4">
       <div role="group" aria-label={label} className="segments flex flex-wrap items-center">
         {options.map((option) => (
           <button
@@ -28,9 +28,8 @@ export function SourceViews<T extends string>({
             type="button"
             title={descriptions[option]}
             aria-pressed={option === value}
-            className="grow whitespace-nowrap px-1 font-medium focus-visible:-outline-offset-2"
-            onClick={() => onSelect(option)}
-          >
+            className="grow whitespace-nowrap px-0.5 font-medium focus-visible:-outline-offset-2 @min-[18rem]:px-1"
+            onClick={() => onSelect(option)}>
             {labels[option]}
           </button>
         ))}
@@ -49,7 +48,7 @@ type RisingFilterProps = {
 
 export function RisingFilter({ unit, label, checked, onChange }: RisingFilterProps) {
   return (
-    <div className="flex min-h-10 flex-wrap items-center justify-between gap-1 px-2 text-[13px] text-text-secondary">
+    <div className="flex min-h-10 flex-wrap items-center justify-between gap-1 pt-1 text-[13px] text-text-secondary">
       <span>{unit} per hour</span>
       <label className="flex cursor-pointer items-center gap-1.5 text-text-primary">
         <input

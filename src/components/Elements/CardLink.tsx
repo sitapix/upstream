@@ -1,5 +1,5 @@
-import clsx from 'clsx'
 import { useUserPreferences } from 'src/stores/preferences'
+import { classes } from 'src/utils/classes'
 import { getSafeHttpUrl } from 'src/utils/UrlUtils'
 
 type ClickableItemProps = {
@@ -31,8 +31,8 @@ export function ClickableItem({
 export const CardLink = ({ className, ...props }: ClickableItemProps) => (
   <ClickableItem
     {...props}
-    className={clsx(
-      'flex min-w-0 text-base font-medium leading-[1.36] tracking-[-.006em] text-text-primary no-underline transition-colors hover:text-accent wrap-anywhere',
+    className={classes(
+      'story-title flex min-w-0 text-text-primary no-underline transition-colors hover:text-accent wrap-anywhere',
       className
     )}
   />

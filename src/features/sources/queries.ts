@@ -1,7 +1,7 @@
 import { queryClient } from 'src/lib/react-query'
 import type { Article, BaseEntry, Conference, Repository } from 'src/types'
 import { articleFilters, orderArticles, prioritize } from './articleSettings'
-import { feeds, feedUrl } from './endpoints'
+import { feeds, feedUrl, isBuildSource } from './endpoints'
 import { type GithubWindow, githubSearchUrl, parseGithubSearch } from './github'
 import { parseConferences, parseDevto, parseLobsters } from './json'
 import { measureGains } from './pace'
@@ -26,6 +26,10 @@ function query<T extends BaseEntry>(key: string[], load: () => Promise<T[]>) {
 }
 
 async function loadArticles(source: string, tag: string) {
+  if (isBuildSource(source)) {
+    const [{ parseBuilds }, body] = await Promise.all([import('./builds'), loadSource(source)])
+    return parseBuilds(source, body)
+  }
   const body = await loadSource(source, tag)
   switch (source) {
     case 'devto':
@@ -43,10 +47,7 @@ async function loadArticles(source: string, tag: string) {
 
 type ArticleOptions = { tags?: string[]; sortBy?: string; page?: string }
 
-export function articlesQuery(
-  source: string,
-  { tags = [], sortBy, page = '' }: ArticleOptions = {}
-) {
+export function articlesQuery(source: string, { tags = [], sortBy, page = '' }: ArticleOptions) {
   const { tag, localTags } = articleFilters(source, tags, page)
   // Cache one copy per publisher request. Topic and sort changes can reuse it.
   return {

@@ -126,6 +126,27 @@ html body {
   }
 }
 
+@utility page-title {
+  font-size: clamp(1.5rem, 1.25rem + 0.65vw, 1.75rem);
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  font-weight: 650;
+}
+
+@utility section-title {
+  font-size: var(--text-lg);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  font-weight: var(--font-weight-semibold);
+}
+
+@utility story-title {
+  font-size: var(--text-base);
+  line-height: 1.36;
+  letter-spacing: -0.01em;
+  font-weight: var(--font-weight-medium);
+}
+
 @utility card-shell {
   width: 100%;
   height: 100%;
@@ -137,6 +158,18 @@ html body {
 
   &:has(.drag-handle[aria-pressed='true']) {
     scroll-snap-type: none;
+    user-select: none;
+
+    @media (prefers-reduced-motion: no-preference) {
+      & > [data-card-wrapper] {
+        transition: translate 200ms ease;
+      }
+    }
+
+    & > [data-card-wrapper]:has(.drag-handle[aria-pressed='true']) {
+      z-index: 1;
+      opacity: 0.6;
+    }
   }
 
   & > [data-card-wrapper] {
@@ -335,7 +368,7 @@ html body {
   font-weight: 600;
 }
 
-.source-heading > .icon-control {
+.source-heading .icon-control {
   font-size: 1.0625rem;
 }
 
@@ -360,39 +393,72 @@ html body {
   background-color: var(--card-background-focus-color);
 }
 
-/* Keep the grid's height and comment links intact as the toolbar replaces secondary stats. */
-.post-row:is([data-actions-open='true'], :has(:focus-visible)) {
-  --actions-visible: visible;
-  --actions-opacity: 1;
+/* Keep a permanent slot for the actions so hovering never moves a link. */
+.compact-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.375rem;
 }
-@media (hover: hover) and (pointer: fine) {
-  .post-row:hover {
-    --actions-visible: visible;
-    --actions-opacity: 1;
-  }
-  .compact-actions {
-    position: absolute;
-    right: 1rem;
-    bottom: 0.5rem;
-    max-width: calc(100% - 2rem);
-    visibility: var(--actions-visible, hidden);
-  }
-  .post-row:has(.description-toggle) .compact-actions {
-    right: 2.75rem;
-  }
-  .compact-actions .post-metadata {
-    margin-top: 0;
-  }
+
+.compact-row > * {
+  grid-column: 1;
+}
+
+.compact-row > .story-title {
+  align-items: center;
+}
+
+.post-actions-toggle {
+  grid-area: 1 / 2;
 }
 
 .post-actions {
-  visibility: var(--actions-visible, hidden);
-  opacity: var(--actions-opacity, 0);
+  grid-column: 1 / -1;
+  flex-basis: 100%;
 }
 
-.post-details > span:not(:first-child) {
-  opacity: calc(1 - var(--actions-opacity, 0));
-  transition: opacity 110ms ease-out;
+@media (hover: none), (pointer: coarse) {
+  .post-actions-toggle[aria-expanded='false'] + .post-actions {
+    display: none;
+  }
+  .compact-row {
+    padding-block: 0.25rem;
+  }
+  .compact-row > .story-title {
+    min-height: 2.75rem;
+    padding-block: 0.25rem;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .post-metadata {
+    flex-wrap: nowrap;
+    gap: 0.1875rem;
+    margin-top: 0.25rem;
+  }
+  .post-actions-toggle {
+    display: none;
+  }
+  .post-actions {
+    grid-area: 1 / 2;
+    flex: none;
+    margin: -0.125rem -0.5rem -0.125rem 0;
+  }
+  .post-action {
+    width: clamp(1.5rem, 8cqi, 2rem);
+    height: 1.75rem;
+    font-size: 1rem;
+  }
+  .post-row:not(:hover, :has(:focus-visible), [data-actions-open]) .post-actions {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@utility post-time {
+  @apply text-xs tabular-nums;
+  color: color-mix(in srgb, var(--secondary-text-color) 92%, var(--card-background-color));
 }
 
 .post-details > a:is(:focus-visible, :active) {
@@ -401,19 +467,6 @@ html body {
 @media (hover: hover) {
   .post-details > a:hover {
     color: var(--action);
-  }
-}
-
-@media (pointer: coarse) {
-  .post-row[data-actions-open='true'] .post-details {
-    visibility: hidden;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .post-actions {
-    translate: 0 calc((1 - var(--actions-opacity, 0)) * 4px);
-    transition: opacity 140ms, visibility 140ms, translate 180ms var(--control-ease);
   }
 }
 

@@ -4,40 +4,41 @@ import { showToast } from 'src/stores/ui'
 export const FEED_CACHE_KEY = 'REACT_QUERY_OFFLINE_CACHE'
 
 type LocalStore = {
-  persist: { getOptions(): { name?: string; version?: number }; rehydrate(): Promise<void> }
+  storageKey: string
+  version: number
+  rehydrate(): void
 }
 
-export function syncLocalStores(...stores: LocalStore[]) {
-  const sync = (event: StorageEvent) => {
+export function readJSON<T>(key: string): T | null {
+  const value = localStateStore.getItem(key)
+  try {
+    return value ? JSON.parse(value) : null
+  } catch {
+    return null
+  }
+}
+
+export function syncLocalStores(...stores: LocalStore[]): () => void {
+  function sync(event: StorageEvent): void {
     try {
       if (event.storageArea !== window.localStorage) return
     } catch {
       return
     }
-    for (const { persist } of stores) {
-      const { name, version } = persist.getOptions()
-      if (!name) continue
-      if (event.key?.startsWith(pendingPrefix(name, version)) && event.newValue) {
-        void persist.rehydrate()
+    for (const { storageKey, version, rehydrate } of stores) {
+      if (event.key?.startsWith(pendingPrefix(storageKey, version)) && event.newValue) {
+        rehydrate()
         continue
       }
-      if (event.key !== name) continue
+      if (event.key !== storageKey) continue
       // Only migrate on startup. Otherwise tabs on different releases rewrite each other's data.
-      if (version) {
-        try {
-          const latest = window.localStorage.getItem(name)
-          if (!latest || JSON.parse(latest)?.version !== version) return
-        } catch {
-          return
-        }
-      }
-      void persist.rehydrate()
+      if (version && readJSON<{ version: number }>(storageKey)?.version !== version) return
+      rehydrate()
     }
   }
-  const resume = (event: PageTransitionEvent) => {
-    if (event.persisted) {
-      for (const { persist } of stores) void persist.rehydrate()
-    }
+  function resume(event: PageTransitionEvent): void {
+    if (!event.persisted) return
+    for (const store of stores) store.rehydrate()
   }
   window.addEventListener('storage', sync)
   window.addEventListener('pageshow', resume)
@@ -47,11 +48,11 @@ export function syncLocalStores(...stores: LocalStore[]) {
   }
 }
 
-export function pendingPrefix(name: string, version = 0) {
+export function pendingPrefix(name: string, version = 0): string {
   return `${name}:pending:${version}:`
 }
 
-export async function withStorageLock(name: string, save: () => void) {
+export async function withStorageLock(name: string, save: () => void): Promise<void> {
   if (window.navigator.locks) return window.navigator.locks.request(name, save)
 
   // Web Locks can be unavailable on a self-hosted HTTP dashboard. IndexedDB

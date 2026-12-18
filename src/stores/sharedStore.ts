@@ -1,6 +1,5 @@
-import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
-import storage, { pendingPrefix, withStorageLock } from 'src/utils/LocalStateStorage'
+import storage, { pendingPrefix, readJSON, withStorageLock } from 'src/utils/LocalStateStorage'
+import { createStore } from './store'
 import { showToast } from './ui'
 
 type Options<State, Change> = {
@@ -12,16 +11,17 @@ type Options<State, Change> = {
   reduce: (state: State, change: Change) => Partial<State>
 }
 
-function readJSON(key: string) {
-  const value = storage.getItem(key)
-  try {
-    return value ? JSON.parse(value) : null
-  } catch {
-    return null
-  }
+type SavedState<State> = {
+  state: Partial<State>
+  version?: number
+  applied?: string[]
 }
 
-function pendingKeys(prefix: string) {
+function inBrowser(): boolean {
+  return typeof window !== 'undefined' && !!window.navigator
+}
+
+function pendingKeys(prefix: string): string[] {
   try {
     return Object.keys(window.localStorage)
       .filter((key) => key.startsWith(prefix))
@@ -47,7 +47,8 @@ export function createSharedStore<State extends object, Change>(
   } = options
   const prefix = pendingPrefix(name, version)
   const unsaved = new Map<string, Change>()
-  let initial: State
+  const initial: State = init(send, () => store.getState())
+  const store = createStore(initial)
   let queued = false
   let sequence = 0
 
@@ -60,18 +61,14 @@ export function createSharedStore<State extends object, Change>(
       // A subsequent edit must sort after every edit already visible to this tab.
       const time = Number(key.slice(prefix.length).split(':', 1)[0])
       if (Number.isSafeInteger(time)) sequence = Math.max(sequence, time)
-      const change = readJSON(key)
+      const change = readJSON<Change>(key)
       if (change) edits.set(key, change)
     }
-    const saved = readJSON(name) as {
-      state: Partial<State>
-      version?: number
-      applied?: string[]
-    } | null
+    const saved = readJSON<SavedState<State>>(name)
     if (Array.isArray(saved?.applied)) {
       for (const key of saved.applied) edits.delete(key)
     }
-    return { saved, edits, keys }
+    return { state: saved?.state, previous: saved?.version ?? version, edits, keys }
   }
 
   function apply(state: State, edits: Map<string, Change>) {
@@ -86,20 +83,18 @@ export function createSharedStore<State extends object, Change>(
     return state
   }
 
-  function restore({ saved, edits }: ReturnType<typeof read>) {
-    const previous = saved?.version ?? version
-    const data = previous < version && migrate ? migrate(saved?.state, previous) : saved?.state
-    return apply(merge(data, initial), edits)
+  function restore({ state, previous, edits }: ReturnType<typeof read>, base: State): State {
+    const data = previous < version && migrate ? migrate(state, previous) : state
+    return apply(merge(data, base), edits)
   }
 
   function compact() {
     // Read again inside the lock. Never publish a snapshot captured by the caller.
     const snapshot = read()
-    const { saved, keys } = snapshot
-    const oldVersion = saved?.version ?? version
-    if (oldVersion > version || (!keys.length && oldVersion === version)) return
+    const { previous, keys } = snapshot
+    if (previous > version || (!keys.length && previous === version)) return
     const value = JSON.stringify({
-      state: partialize(restore(snapshot)),
+      state: partialize(restore(snapshot, initial)),
       version,
       applied: keys,
     })
@@ -123,8 +118,11 @@ export function createSharedStore<State extends object, Change>(
   }
 
   function send(change: Change) {
-    if (typeof window === 'undefined' || !window.navigator) {
-      store.setState((state) => reduce(state, change))
+    if (!inBrowser()) {
+      const state = store.getState()
+      const patch = reduce(state, change)
+      if (patch !== state) store.setState({ ...state, ...patch })
+      saveSnapshot()
       return
     }
     sequence = Math.max(Date.now(), sequence + 1)
@@ -135,38 +133,37 @@ export function createSharedStore<State extends object, Change>(
       unsaved.delete(key)
     }
     // A storage event never fires in the tab that originally wrote the key.
-    void store.persist.rehydrate()
+    rehydrate()
   }
 
-  const store = create<State>()(
-    persist<State, [], [], Partial<State>>(
-      (_, get) => {
-        initial = init(send, get)
-        return initial
-      },
-      {
-        name,
-        version,
-        migrate,
-        partialize,
-        storage: {
-          getItem: () => {
-            const snapshot = read()
-            if (!snapshot.keys.length && !unsaved.size) return snapshot.saved
-            if (snapshot.keys.length) schedule()
-            const state = apply(restore(snapshot), unsaved)
-            return { state: partialize(state), version }
-          },
-          setItem: (key, value) => {
-            // Zustand also writes on migration. Serialize that write alongside edits.
-            if (typeof window !== 'undefined' && window.navigator) schedule()
-            else storage.setItem(key, JSON.stringify(value))
-          },
-          removeItem: storage.removeItem,
-        },
-        merge,
+  function saveSnapshot() {
+    const state = partialize(store.getState())
+    storage.setItem(name, JSON.stringify({ state, version }))
+  }
+
+  function rehydrate() {
+    const snapshot = read()
+    const { keys, previous } = snapshot
+    let next: State
+    try {
+      if (keys.length || unsaved.size) {
+        // Replay from the saved baseline so repeated storage events cannot apply an edit twice.
+        const updated = apply(restore(snapshot, initial), unsaved)
+        next = merge(partialize(updated), store.getState())
+      } else {
+        next = restore(snapshot, store.getState())
       }
-    )
-  )
-  return store
+    } catch {
+      // Keep the current state if a damaged snapshot cannot be restored.
+      return
+    }
+    store.setState(next)
+    if (keys.length || (previous < version && migrate)) {
+      if (inBrowser()) schedule()
+      else saveSnapshot()
+    }
+  }
+
+  rehydrate()
+  return Object.assign(store, { storageKey: name, version, rehydrate })
 }

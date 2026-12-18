@@ -3,7 +3,8 @@ import { Placeholder } from 'src/components/List/Placeholder'
 import { useGetFeed } from '../api/getFeed'
 import { FeedItem } from './FeedItem'
 
-const FEED_LAYOUT_CLASS = 'grid auto-rows-max grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3'
+const FEED_LAYOUT_CLASS =
+  'grid auto-rows-max grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))] gap-(--cards-gap)'
 const FEED_ITEM_CLASS = 'min-w-0 overflow-hidden rounded-xl border border-card-border bg-card-bg'
 
 export default function Feed() {

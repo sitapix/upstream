@@ -1,6 +1,6 @@
-import clsx from 'clsx'
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { FiX } from 'react-icons/fi'
+import { classes } from 'src/utils/classes'
 
 type ModalProps = {
   showModal: boolean
@@ -46,8 +46,8 @@ export function Modal({ showModal, onClose, narrow, header, children }: ModalPro
           dialog.close()
         }
       }}
-      className={clsx(
-        'app-dialog app-scrollbar fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl border border-card-border bg-card-bg p-6 text-text-primary shadow-2xl',
+      className={classes(
+        'app-dialog app-scrollbar fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl border border-card-border bg-card-bg p-5 text-text-primary shadow-2xl sm:p-6',
         narrow ? 'max-w-sm' : 'max-w-md'
       )}>
       <header className="mb-3 flex items-center justify-between gap-4">
@@ -61,7 +61,7 @@ export function Modal({ showModal, onClose, narrow, header, children }: ModalPro
           )}
           <span className="wrap-anywhere">{header.title}</span>
         </h2>
-        <form method="dialog" className="-mr-2 -mt-1">
+        <form method="dialog" className="-my-2 -mr-2">
           <button type="submit" className="icon-control rounded-full" aria-label="Close dialog">
             <FiX aria-hidden="true" />
           </button>
