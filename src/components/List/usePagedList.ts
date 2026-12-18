@@ -1,0 +1,42 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useUserPreferences } from 'src/stores/preferences'
+import { useReadPosts } from 'src/stores/readPosts'
+
+export function useHiddenPostIds(): ReadonlySet<string> | null {
+  const showRead = useUserPreferences((state) => state.showReadPosts)
+  return useReadPosts((state) => (showRead ? null : state.readPostIdSet))
+}
+
+// Both the grid and each dashboard column scroll inside their own container.
+export function usePagedList<T extends { id: string }>(
+  items: T[] | undefined,
+  pageSize: number,
+  limit = Infinity
+) {
+  const [count, setCount] = useState(pageSize)
+  const nextPage = useRef<HTMLDivElement>(null)
+  const read = useHiddenPostIds()
+  const filtered = useMemo(() => {
+    if (!items) return []
+    return read ? items.filter((item) => !read.has(item.id)) : items
+  }, [items, read])
+  const hasMore = count < Math.min(filtered.length, limit)
+  const visible = useMemo(() => filtered.slice(0, Math.min(count, limit)), [filtered, count, limit])
+
+  useEffect(() => {
+    const marker = nextPage.current
+    if (!hasMore || !marker) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        observer.disconnect()
+        setCount(count + pageSize)
+      },
+      { root: marker.parentElement, rootMargin: '0px 0px 240px' }
+    )
+    observer.observe(marker)
+    return () => observer.disconnect()
+  }, [count, hasMore, pageSize])
+
+  return { visible, nextPage: hasMore ? nextPage : null }
+}

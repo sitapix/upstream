@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "Upstream",
+  "description": "Developer news from GitHub Trending, Hacker News, and more, all in your new tab.",
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  },
+  "host_permissions": [
+    "https://androidweekly.net/*",
+    "https://api.github.com/*",
+    "https://blog.cloudflare.com/*",
+    "https://blog.logrocket.com/*",
+    "https://blog.sentry.io/*",
+    "https://dev.to/*",
+    "https://developer.apple.com/*",
+    "https://engineering.fb.com/*",
+    "https://github.com/*",
+    "https://hackernoon.com/*",
+    "https://hashnode.com/*",
+    "https://kicksonar.com/*",
+    "https://lobste.rs/*",
+    "https://mastodon.social/*",
+    "https://medium.com/*",
+    "https://netflixtechblog.com/*",
+    "https://news.ycombinator.com/*",
+    "https://openai.com/*",
+    "https://public.api.bsky.app/*",
+    "https://raw.githubusercontent.com/*",
+    "https://rss.beehiiv.com/*",
+    "https://thisweekinreact.com/*",
+    "https://www.datadoghq.com/*",
+    "https://www.docker.com/*",
+    "https://www.freecodecamp.org/*",
+    "https://www.pledgebox.com/*",
+    "https://www.producthunt.com/*"
+  ],
+  "icons": {
+    "16": "/logos/logo16.png",
+    "32": "/logos/logo32.png",
+    "48": "/logos/logo48.png",
+    "128": "/logos/logo128.png"
+  },
+  "optional_host_permissions": [
+    "https://*/*"
+  ]
+}

@@ -1,0 +1,142 @@
+name: '📌 Auto Tag'
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - 'README.md'
+      - 'LICENSE'
+      - '.gitignore'
+      - '.github/**'
+      - '*.md'
+      - '.vscode/**'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview the next tag without updating files, committing, or pushing a tag'
+        type: boolean
+        default: true
+
+concurrency:
+  group: auto-tag-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  auto-tag:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+
+      - uses: pnpm/setup@v3
+        with:
+          node-version-file: .nvmrc
+          install: false
+
+      - name: Get package version
+        id: package_version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Get version bump from merged PR title
+        id: pr_bump
+        uses: actions/github-script@v9
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
+        with:
+          retries: 3
+          script: |
+            const pulls = await github.paginate(
+              github.rest.repos.listPullRequestsAssociatedWithCommit,
+              { ...context.repo, commit_sha: context.sha, per_page: 100 }
+            )
+            const pull = pulls.find(pr =>
+              pr.merged_at &&
+              pr.merge_commit_sha === context.sha &&
+              pr.base.ref === process.env.TARGET_BRANCH &&
+              pr.base.repo.full_name === `${context.repo.owner}/${context.repo.repo}`
+            )
+            // Keep the same token precedence as github-tag-action.
+            const bump = ['major', 'minor', 'patch'].find(part =>
+              pull?.title.includes(`#${part}`)
+            ) || 'patch'
+            core.info(pull
+              ? `PR #${pull.number}: using ${bump} as the default bump`
+              : 'No merged PR for this commit: defaulting to patch')
+            core.setOutput('bump', bump)
+
+      - name: Compute next tag (dry run)
+        id: tag_version
+        uses: anothrNick/github-tag-action@1.75.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_PREFIX: v
+          DRY_RUN: true
+          INITIAL_VERSION: ${{ steps.package_version.outputs.version }}
+          DEFAULT_BRANCH: ${{ github.ref_name }}
+          RELEASE_BRANCHES: '.*'
+          DEFAULT_BUMP: ${{ steps.pr_bump.outputs.bump }}
+
+      - name: Check a new tag is needed
+        id: gate
+        env:
+          NEW_TAG: ${{ steps.tag_version.outputs.new_tag }}
+          OLD_TAG: ${{ steps.tag_version.outputs.old_tag }}
+        run: |
+          if [ -n "$NEW_TAG" ] && [ -n "$OLD_TAG" ] && [ "$NEW_TAG" != "$OLD_TAG" ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "Proposed tag: $NEW_TAG (previous: ${OLD_TAG:-none})"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "No new tag needed; skipping."
+          fi
+
+      - name: Report dry run
+        if: inputs.dry_run
+        env:
+          TARGET_BRANCH: ${{ github.ref_name }}
+          NEW_TAG: ${{ steps.tag_version.outputs.new_tag }}
+          OLD_TAG: ${{ steps.tag_version.outputs.old_tag }}
+          RELEASE_NEEDED: ${{ steps.gate.outputs.release }}
+        run: |
+          {
+            echo "## Auto tag dry run"
+            echo "- Branch: $TARGET_BRANCH"
+            echo "- Previous tag: ${OLD_TAG:-none}"
+            echo "- Proposed tag: ${NEW_TAG:-none}"
+            echo "- New tag needed: $RELEASE_NEEDED"
+            echo "No files, commits, or tags were changed."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Update package version
+        if: steps.gate.outputs.release == 'true' && !inputs.dry_run
+        env:
+          NEW_TAG: ${{ steps.tag_version.outputs.new_tag }}
+        run: |
+          new_version="${NEW_TAG#v}"
+          pnpm version "$new_version" --no-git-tag-version --allow-same-version --ignore-scripts
+
+      - name: Commit package changes
+        if: steps.gate.outputs.release == 'true' && !inputs.dry_run
+        uses: stefanzweifel/git-auto-commit-action@v6
+        with:
+          commit_message: 'ci: Bump package version to ${{ steps.tag_version.outputs.new_tag }}'
+          file_pattern: package.json
+
+      - name: Tag branch
+        if: steps.gate.outputs.release == 'true' && !inputs.dry_run
+        env:
+          NEW_TAG: ${{ steps.tag_version.outputs.new_tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$NEW_TAG" -m "Tag $NEW_TAG."
+          git push origin "refs/tags/$NEW_TAG"

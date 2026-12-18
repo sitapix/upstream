@@ -1,0 +1,90 @@
+import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
+import { Spinner, showToast } from 'src/components/Elements'
+import { addCustomFeed } from 'src/features/sources/queries'
+import { customFeedUrl } from 'src/features/sources/transport'
+import { useUserPreferences } from 'src/stores/preferences'
+
+export function RssSetting({ active, onAdded }: { active: boolean; onAdded: () => void }) {
+  const inputId = useId()
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+  const request = useRef<AbortController | null>(null)
+  const form = useRef<HTMLFormElement>(null)
+
+  useEffect(() => {
+    if (!active) return
+    form.current?.reset()
+    setLoading(false)
+    setError('')
+    return () => request.current?.abort()
+  }, [active])
+
+  const addFeed = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (loading) return
+    const data = new FormData(event.currentTarget)
+    const controller = new AbortController()
+    request.current = controller
+    setError('')
+    setLoading(true)
+    try {
+      const url = customFeedUrl(String(data.get('url')))
+      const checkDuplicate = () => {
+        if (useUserPreferences.getState().userCustomCards.some((card) => card.feedUrl === url.href))
+          throw new Error('This feed is already in your sources.')
+      }
+      checkDuplicate()
+      const info = await addCustomFeed(url, controller.signal)
+      if (controller.signal.aborted || !form.current?.closest('dialog')?.open) return
+      checkDuplicate()
+      const value = `rss:${crypto.randomUUID()}`
+      useUserPreferences.getState().addFeed({ ...info, value, type: 'rss' })
+      showToast('Feed added')
+      onAdded()
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        setError(cause instanceof Error ? cause.message : 'Could not add this feed.')
+      }
+    } finally {
+      if (!controller.signal.aborted) setLoading(false)
+    }
+  }
+
+  return (
+    <form ref={form} onSubmit={addFeed} className="flex flex-col gap-3">
+      <label htmlFor={inputId} className="text-sm text-text-secondary">
+        Enter the HTTPS address of an RSS or Atom feed.
+      </label>
+      <input
+        id={inputId}
+        name="url"
+        type="url"
+        required
+        data-initial-focus
+        readOnly={loading}
+        autoComplete="url"
+        autoCapitalize="none"
+        spellCheck={false}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? inputId + '-error' : undefined}
+        onChange={() => setError('')}
+        placeholder="https://example.com/feed.xml"
+        className="min-h-11 w-full min-w-0 rounded-xl border border-border bg-card-header-bg px-4 py-1.5 text-base text-text-primary transition-colors hover:border-text-secondary/50 focus:border-accent md:flex-1 md:text-sm"
+      />
+      <div
+        id={inputId + '-error'}
+        role="alert"
+        className="text-sm text-red-700 empty:hidden [html[data-theme=dark]_&]:text-red-300">
+        {error}
+      </div>
+      <button
+        type="submit"
+        disabled={loading}
+        aria-busy={loading}
+        className="pressable mt-2 inline-flex min-h-11 min-w-28 items-center justify-center gap-2 self-end rounded-full bg-primary px-5 text-sm font-semibold text-white enabled:hover:bg-[var(--control-blue-hover)] disabled:opacity-75">
+        {loading && <Spinner className="size-5" />}
+        {loading ? 'Checking feed…' : 'Add feed'}
+      </button>
+    </form>
+  )
+}

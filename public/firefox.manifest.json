@@ -1,0 +1,10 @@
+{
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "{78689afb-9a58-42c5-bbd3-7a059b53d1db}"
+    }
+  }
+}

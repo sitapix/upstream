@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { resolveTags } from '../src/features/cards/hooks/useSelectedTags'
+import { programming } from '../src/features/sources/articleSettings'
+import { useUserPreferences } from '../src/stores/preferences'
+
+test('the oldest dashboards migrate topic names before upgrading source defaults', async () => {
+  const { migrate } = useUserPreferences.persist.getOptions()
+  assert.ok(migrate)
+  const saved = {
+    onboardingResult: { title: 'Backend' },
+    userSelectedTags: ['cpp', null, 'data-science', 'swift'],
+    cards: [{ name: 'reddit' }, { name: 'github' }, { name: 'github' }],
+    cardsSettings: { github: { language: 'c++', sortBy: 'published_at' } },
+  }
+  const upgraded = await migrate(saved, 0)
+  assert.equal(upgraded.onboardingCompleted, true)
+  assert.equal(upgraded.occupation, 'Backend')
+  assert.deepEqual(upgraded.userSelectedTags, [
+    { label: 'C++', value: 'c++' },
+    { label: 'Data science', value: 'data science' },
+    { label: 'Swift', value: 'swift' },
+  ])
+  assert.deepEqual(upgraded.cardsSettings, { github: { sortBy: 'ranking' } })
+  assert.deepEqual(upgraded.cards, [
+    { id: 0, name: 'github', type: 'supported' },
+    { id: 1, name: 'kickstarter', type: 'supported' },
+  ])
+  assert.equal(saved.cards.length, 3)
+})
+
+test('upgrading preferences drops saved prompt providers without restoring removed sources', async () => {
+  const { migrate } = useUserPreferences.persist.getOptions()
+  assert.ok(migrate)
+  const settings = {
+    cards: [{ id: 0, name: 'hackernews', type: 'supported' }],
+    theme: 'light',
+    userSelectedTags: [{ label: 'Swift', value: 'swift' }],
+  }
+  const previous = {
+    ...settings,
+    promptEngine: 'custom',
+    promptEngines: [{ label: 'custom', url: 'https://example.org/?q=' }],
+  }
+
+  assert.deepEqual(await migrate(previous, 3), settings)
+  assert.deepEqual(await migrate(previous, 2), {
+    ...settings,
+    cards: [...settings.cards, { id: 1, name: 'kickstarter', type: 'supported' }],
+  })
+})
+
+test('dashboard topics leave sort choices intact without copying filters into every source', (t) => {
+  const store = useUserPreferences
+  t.after(() => store.setState(store.getInitialState(), true))
+  const swift = { label: 'Swift', value: 'swift' }
+  const python = { label: 'Python', value: 'python' }
+  const github = { dateRange: 'weekly', sortBy: 'forks_count' }
+  store.setState({
+    userSelectedTags: [swift, python],
+    cardsSettings: { github: { ...github, language: 'python' }, apple: { language: 'swift' } },
+  })
+  store.getState().setActiveUserTag('swift')
+  assert.deepEqual(store.getState().cardsSettings, { github })
+  store.getState().addCard('devto', 'supported')
+  store.getState().removeCard('github')
+  assert.equal(store.getState().activeUserTag, 'swift')
+  assert.deepEqual(store.getState().cardsSettings, { github })
+
+  store.getState().setCardSettings('devto', { language: 'python', sortBy: 'points_count' })
+  store.getState().setCardSettings('github', { language: 'swift' })
+  store.getState().unfollowTag(swift)
+  assert.equal(store.getState().activeUserTag, null)
+  assert.deepEqual(store.getState().userSelectedTags, [python])
+  assert.deepEqual(store.getState().cardsSettings, {
+    github,
+    devto: { language: 'python', sortBy: 'points_count' },
+  })
+})
+
+test('topic queries only use followed tags and fall back when My Stack is empty', () => {
+  const tags = [
+    { label: 'Swift', value: 'swift' },
+    { label: 'Python', value: 'python' },
+  ]
+  assert.deepEqual(resolveTags(tags, 'myLangs', programming).queryTags, ['swift', 'python'])
+  assert.deepEqual(resolveTags(tags, 'python', programming).queryTags, ['python'])
+  assert.deepEqual(resolveTags(tags, 'removed', programming).queryTags, ['programming'])
+  assert.equal(resolveTags([], 'myLangs', programming).selectedTag, programming)
+})

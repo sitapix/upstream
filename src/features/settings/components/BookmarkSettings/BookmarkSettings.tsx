@@ -1,0 +1,119 @@
+import { useRef } from 'react'
+import { BsRssFill } from 'react-icons/bs'
+import { BiBookmarkMinus } from 'react-icons/bi'
+import { RiFileDownloadFill, RiFileUploadFill } from 'react-icons/ri'
+import { Button, CardLink, showToast } from 'src/components/Elements'
+import { SettingsContentLayout } from 'src/components/Layout/SettingsContentLayout'
+import { cardsByName } from 'src/config/supportedCards'
+import type { BookmarkedPost } from 'src/features/bookmarks/types'
+import { useBookmarks } from 'src/stores/bookmarks'
+import { useUserPreferences } from 'src/stores/preferences'
+import { downloadFile } from 'src/utils/downloadFile'
+
+type BookmarkItemProps = {
+  item: BookmarkedPost
+}
+
+const BookmarkItem = ({ item }: BookmarkItemProps) => {
+  const unbookmarkPost = useBookmarks((state) => state.unbookmarkPost)
+  const source = useUserPreferences((state) =>
+    item.sourceType === 'rss'
+      ? state.userCustomCards.find((card) => card.value === item.source)
+      : cardsByName.get(item.source)
+  )
+
+  return (
+    <div className="flex flex-row border-b border-card-divider pb-3 pr-3">
+      <CardLink className="flex flex-col gap-2" link={item.url}>
+        <div className="text-base font-bold text-text-primary">{item.title}</div>
+        {source && (
+          <div className="flex flex-row items-center gap-1 text-sm text-text-secondary">
+            {source.type === 'supported' ? (
+              <span className="inline-flex size-4 shrink-0 items-center justify-center [&_img]:size-4 [&_img]:object-contain [&_svg]:size-4">
+                {source.icon}
+              </span>
+            ) : (
+              <BsRssFill className="size-4 shrink-0" />
+            )}
+            <span>{source.label}</span>
+          </div>
+        )}
+      </CardLink>
+      <div className="ml-auto">
+        <button
+          className="icon-control"
+          aria-label="Remove from bookmarks"
+          onClick={() => unbookmarkPost(item)}>
+          <BiBookmarkMinus />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export default function BookmarkSettings() {
+  const inputFile = useRef<HTMLInputElement | null>(null)
+  const userBookmarks = useBookmarks((state) => state.userBookmarks)
+
+  function exportBookmarks(): void {
+    downloadFile(
+      'upstream-bookmarks.json',
+      JSON.stringify(userBookmarks, null, 2),
+      'application/json'
+    )
+  }
+
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0]
+    if (!file) return
+    event.currentTarget.value = ''
+    try {
+      const importData: unknown = JSON.parse(await file.text())
+      const count = useBookmarks.getState().importBookmarks(importData)
+      if (!count) {
+        showToast('No new bookmarks found')
+        return
+      }
+      showToast(`Imported ${count} bookmark${count === 1 ? '' : 's'}`)
+    } catch {
+      showToast('Could not import this bookmarks file', 'error')
+    }
+  }
+
+  return (
+    <SettingsContentLayout
+      title="Bookmarks"
+      description="Links you’ve saved from your feeds."
+      actions={
+        <div className="flex items-center gap-2">
+          <input
+            type="file"
+            id="file"
+            ref={inputFile}
+            accept="application/json"
+            className="hidden"
+            onChange={handleFileChange}
+          />
+          <Button onClick={() => inputFile.current?.click()}>
+            <RiFileUploadFill />
+            Import
+          </Button>
+          <Button onClick={exportBookmarks}>
+            <RiFileDownloadFill />
+            Export
+          </Button>
+        </div>
+      }>
+      <div className="flex flex-col gap-3">
+        {!userBookmarks.length && (
+          <p className="rounded-md bg-card-focus p-5 text-text-secondary">
+            Use the bookmark button on a story to save it here.
+          </p>
+        )}
+        {userBookmarks.map((bm) => (
+          <BookmarkItem item={bm} key={bm.url} />
+        ))}
+      </div>
+    </SettingsContentLayout>
+  )
+}

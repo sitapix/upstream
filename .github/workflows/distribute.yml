@@ -1,0 +1,107 @@
+name: '🚀 Distribute browser extension'
+run-name: Distribute Browser extension ${{ github.ref_name }}
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Select the store to deploy to'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - chrome
+          - firefox
+          - all
+      dryrun:
+        description: 'Run in dry mode without publishing'
+        required: true
+        default: false
+        type: boolean
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    if: ${{github.ref_type == 'tag' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox]
+
+    steps:
+      - name: Validate Chrome publishing secrets
+        if: ${{ (github.event.inputs.target == 'all' || github.event.inputs.target == 'chrome') && matrix.browser == 'chrome' && github.event.inputs.dryrun == 'false' }}
+        env:
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_EXTENSION_CLIENT_ID: ${{ secrets.CHROME_EXTENSION_CLIENT_ID }}
+          CHROME_EXTENSION_CLIENT_SECRET: ${{ secrets.CHROME_EXTENSION_CLIENT_SECRET }}
+          CHROME_EXTENSION_REFRESH_TOKEN: ${{ secrets.CHROME_EXTENSION_REFRESH_TOKEN }}
+        run: |
+          required=(
+            CHROME_EXTENSION_ID CHROME_EXTENSION_CLIENT_ID
+            CHROME_EXTENSION_CLIENT_SECRET CHROME_EXTENSION_REFRESH_TOKEN
+          )
+          missing=0
+          for name in "${required[@]}"; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Required GitHub Actions secret $name is missing or empty."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: Validate Firefox publishing secrets
+        if: ${{ (github.event.inputs.target == 'all' || github.event.inputs.target == 'firefox') && matrix.browser == 'firefox' && github.event.inputs.dryrun == 'false' }}
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: |
+          required=(WEB_EXT_API_KEY WEB_EXT_API_SECRET)
+          missing=0
+          for name in "${required[@]}"; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Required GitHub Actions secret $name is missing or empty."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.ref_name }}
+
+      - uses: pnpm/setup@v3
+        with:
+          node-version-file: .nvmrc
+          require-lockfile: true
+
+      - name: 'Build Extension'
+        id: build
+        if: ${{ github.event.inputs.target == 'all' || github.event.inputs.target == matrix.browser }}
+        run: |
+          pnpm build:${{ matrix.browser }}
+          if [ "${{ matrix.browser }}" = "firefox" ]; then
+            node -p "'addon_guid=' + require('./dist/firefox/manifest.json').browser_specific_settings.gecko.id" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: '⬆️ Upload to Chrome Web Store'
+        if: ${{ (github.event.inputs.target == 'all' || github.event.inputs.target == 'chrome') && matrix.browser == 'chrome' && github.event.inputs.dryrun == 'false' }}
+        run: >
+          pnpm dlx chrome-webstore-upload-cli@3 upload
+          --source chrome_extension.zip
+          --extension-id ${{ secrets.CHROME_EXTENSION_ID }}
+          --auto-publish
+        env:
+          EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CLIENT_ID: ${{ secrets.CHROME_EXTENSION_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CHROME_EXTENSION_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CHROME_EXTENSION_REFRESH_TOKEN }}
+
+      - name: '⬆️ Upload to Firefox Add-on Store'
+        if: ${{ (github.event.inputs.target == 'all' || github.event.inputs.target == 'firefox') && matrix.browser == 'firefox' && github.event.inputs.dryrun == 'false' }}
+        uses: wdzeng/firefox-addon@v1
+        with:
+          jwt-issuer: ${{ secrets.WEB_EXT_API_KEY }}
+          jwt-secret: ${{ secrets.WEB_EXT_API_SECRET }}
+          addon-guid: ${{ steps.build.outputs.addon_guid }}
+          xpi-path: firefox_extension.zip
+          source-file-path: source_code.zip

@@ -1,0 +1,73 @@
+import clsx from 'clsx'
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { FiX } from 'react-icons/fi'
+
+type ModalProps = {
+  showModal: boolean
+  onClose: () => void
+  narrow?: boolean
+  header: { title: string; icon?: ReactNode }
+  children: ReactNode
+}
+
+export function Modal({ showModal, onClose, narrow, header, children }: ModalProps) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const heading = useId()
+
+  useLayoutEffect(() => {
+    const dialog = ref.current!
+    if (!showModal) {
+      dialog.close()
+      return
+    }
+    dialog.showModal()
+    dialog.querySelector<HTMLElement>('[data-initial-focus]')?.focus()
+  }, [showModal])
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={heading}
+      closedby="any"
+      onClose={(event) => {
+        if (!event.currentTarget.open) onClose()
+      }}
+      onClick={(event) => {
+        // Older browsers have no native light dismiss. Padding is inside the dialog.
+        const dialog = event.currentTarget
+        if ('closedBy' in HTMLDialogElement.prototype || event.target !== dialog) return
+        const { left, right, top, bottom } = dialog.getBoundingClientRect()
+        if (
+          event.clientX < left ||
+          event.clientX > right ||
+          event.clientY < top ||
+          event.clientY > bottom
+        ) {
+          dialog.close()
+        }
+      }}
+      className={clsx(
+        'app-dialog app-scrollbar fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] overflow-y-auto rounded-3xl border border-card-border bg-card-bg p-6 text-text-primary shadow-2xl',
+        narrow ? 'max-w-sm' : 'max-w-md'
+      )}>
+      <header className="mb-3 flex items-center justify-between gap-4">
+        <h2
+          id={heading}
+          className="flex min-w-0 items-center gap-2 text-xl font-semibold tracking-tight">
+          {header.icon && (
+            <span aria-hidden="true" className="text-accent">
+              {header.icon}
+            </span>
+          )}
+          <span className="wrap-anywhere">{header.title}</span>
+        </h2>
+        <form method="dialog" className="-mr-2 -mt-1">
+          <button type="submit" className="icon-control rounded-full" aria-label="Close dialog">
+            <FiX aria-hidden="true" />
+          </button>
+        </form>
+      </header>
+      {children}
+    </dialog>
+  )
+}

@@ -1,0 +1,44 @@
+import { globSync, lstatSync, readFileSync, writeFileSync } from 'node:fs'
+import { join, sep } from 'node:path'
+import { zipSync } from 'fflate'
+import { build } from 'vite'
+
+const browser = process.argv[2]
+if (!['chrome', 'firefox'].includes(browser)) throw new Error('Expected chrome or firefox')
+
+process.env.VITE_BUILD_TARGET = 'extension'
+process.env.VITE_BUILD_PLATFORM = browser
+await build()
+
+function archive(output, cwd, patterns) {
+  const files = {}
+  for (const path of globSync(patterns, { cwd }).sort()) {
+    const file = join(cwd, path)
+    if (lstatSync(file).isFile())
+      files[path.split(sep).join('/')] = [readFileSync(file), { mtime: new Date(1980, 0, 1) }]
+  }
+  writeFileSync(output, zipSync(files, { level: 9 }))
+  console.log(`Created ${output}`)
+}
+
+archive(`${browser}_extension.zip`, `dist/${browser}`, ['**/*'])
+if (browser === 'firefox') {
+  archive('source_code.zip', '.', [
+    'src/**/*',
+    'script/**/*',
+    'tests/**/*',
+    'public/*.manifest.json',
+    'public/{background.js,startup.js,robots.txt,favicon.ico,web_manifest.json}',
+    'public/{logos,screenshots}/**/*',
+    'index.html',
+    'LICENSE',
+    'README.md',
+    '.nvmrc',
+    '.prettierrc',
+    'package.json',
+    'pnpm-lock.yaml',
+    'pnpm-workspace.yaml',
+    'tsconfig.json',
+    'vite.config.mjs',
+  ])
+}

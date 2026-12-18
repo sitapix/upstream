@@ -1,0 +1,43 @@
+{
+  "short_name": "Upstream",
+  "name": "Upstream",
+  "description": "Developer news from GitHub Trending, Hacker News, and more, all in your new tab.",
+  "icons": [
+    {
+      "src": "/logos/logoVector.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    },
+    {
+      "src": "/logos/logo192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/logos/logo512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/screenshots/screenshot_mobile_1.webp",
+      "sizes": "485x1024",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "Browse a single feed in Upstream on mobile."
+    },
+    {
+      "src": "/screenshots/screenshot_desktop_1.webp",
+      "sizes": "1280x720",
+      "type": "image/webp",
+      "form_factor": "wide",
+      "label": "Read feeds side by side in Upstream on desktop."
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#000000",
+  "display": "standalone",
+  "scope": "/",
+  "theme_color": "#000000"
+}

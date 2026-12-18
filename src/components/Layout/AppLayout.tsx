@@ -1,0 +1,39 @@
+import React from 'react'
+import { Spinner } from 'src/components/Elements/Spinner'
+import { Toast } from 'src/components/Elements/Toast'
+import { useBookmarks } from 'src/stores/bookmarks'
+import { useUserPreferences } from 'src/stores/preferences'
+import { useReadPosts } from 'src/stores/readPosts'
+import { syncLocalStores } from 'src/utils/LocalStateStorage'
+import { applyThemePreference } from 'src/utils/ThemeUtils'
+import { Header } from './Header'
+
+export function AppLayout({ pathname, children }: { pathname: string; children: React.ReactNode }) {
+  // Start the page as a transition so fast local chunks can replace the
+  // loader immediately without waiting for a second Suspense reveal.
+  const ready = React.useDeferredValue(true, false)
+  const completed = useUserPreferences((state) => state.onboardingCompleted)
+  const theme = useUserPreferences((state) => state.theme)
+  React.useEffect(() => applyThemePreference(theme), [theme])
+  React.useEffect(() => syncLocalStores(useUserPreferences, useBookmarks, useReadPosts), [])
+  const settingUp = !completed && pathname !== '/social' && !pathname.startsWith('/settings')
+  const loading = (
+    <div
+      role="status"
+      aria-label="Loading"
+      className="flex h-full w-full items-center justify-center">
+      <Spinner className="size-10 text-accent" />
+    </div>
+  )
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <div className="flex min-h-0 w-full max-w-[3000px] flex-1 flex-col text-text-primary xl:mx-auto [@media(min-width:1800px)]:max-w-[1800px] [@media(min-width:2048px)]:max-w-[3000px]">
+        {!settingUp && <Header pathname={pathname} />}
+        <div id="content" tabIndex={-1} className="min-h-0 flex-1">
+          <React.Suspense fallback={loading}>{ready ? children : loading}</React.Suspense>
+        </div>
+      </div>
+      <Toast />
+    </div>
+  )
+}
