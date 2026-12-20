@@ -1,4 +1,3 @@
-import { MdAccessTime } from 'react-icons/md'
 import { classes } from 'src/utils/classes'
 import { relativeTime } from 'src/utils/relativeTime'
 
@@ -7,14 +6,17 @@ const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeS
 export function PostTime({ timestamp, label }: { timestamp: number; label?: string }) {
   const date = new Date(timestamp)
   if (!Number.isFinite(date.getTime())) return null
+  const now = Date.now()
   return (
     <time
       className="post-time inline-flex items-center gap-1 whitespace-nowrap"
       dateTime={date.toISOString()}
       title={fullDate.format(date)}>
-      <MdAccessTime aria-hidden="true" />
-      {label && <span className="sr-only">{label} </span>}
-      {relativeTime(timestamp)}
+      <span className="sr-only">
+        {label && label + ' '}
+        {relativeTime(timestamp, now)}
+      </span>
+      <span aria-hidden="true">{relativeTime(timestamp, now, 'short')}</span>
     </time>
   )
 }

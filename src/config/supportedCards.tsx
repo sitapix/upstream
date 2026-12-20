@@ -185,7 +185,7 @@ const sources: Omit<SupportedCardType, 'type'>[] = [
   {
     value: 'devto',
     icon: <FaDev className="text-source-icon" />,
-    label: 'DevTo',
+    label: 'DEV.to',
     link: 'https://dev.to/',
   },
   {

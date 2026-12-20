@@ -1,74 +1,75 @@
-import { FiBookmark, FiColumns, FiGrid, FiHome, FiRadio, FiSettings, FiTool } from 'react-icons/fi'
+import { FiBookmark, FiColumns, FiGrid, FiSettings } from 'react-icons/fi'
 import { useIsMobile } from 'src/providers/useIsMobile'
 import { useUserPreferences } from 'src/stores/preferences'
 import { Brand, SkipLink } from './Brand'
 import { MobileNavigation } from './SettingsLayout/SettingsNavigation'
 
+const destinations = [
+  { path: '/', label: 'Dashboard' },
+  { path: '/builds', label: 'Builds' },
+  { path: '/social', label: 'Social' },
+]
+
+const layouts = [
+  { value: 'cards', label: 'Columns', icon: FiColumns },
+  { value: 'grid', label: 'Feed', icon: FiGrid },
+] as const
+
 export function Header({ pathname }: { pathname: string }): React.JSX.Element {
   const mobile = useIsMobile()
   const layout = useUserPreferences((state) => state.layout)
   const setLayout = useUserPreferences((state) => state.setLayout)
-  const home = pathname === '/'
-  const destination = home ? 'Social discovery' : 'Dashboard'
-  const columns = layout === 'cards'
-  const viewLabel = columns ? 'Switch to combined feed' : 'Switch to columns'
 
   return (
-    <header className="shrink-0">
-      <div className="workspace-bar mx-[var(--page-gutter)] flex items-center gap-2 md:gap-4">
-        <SkipLink />
-        {mobile && <MobileNavigation current={pathname} />}
-        <Brand />
-        <nav aria-label="Workspace" className="workspace-actions ml-auto flex items-center gap-2">
-          {pathname !== '/builds' && (
-            <a
-              href="#/builds"
-              aria-label="Builds"
-              title="Builds"
-              className="icon-control !inline-flex items-center justify-center gap-2 md:px-3">
-              <FiTool />
-              <span className="hidden text-sm font-medium lg:inline">Builds</span>
-            </a>
-          )}
+    <header className="workspace-bar mx-[var(--page-gutter)] flex shrink-0 items-center gap-1 md:gap-4">
+      <SkipLink />
+      {mobile && <MobileNavigation current={pathname} />}
+      <Brand />
+      <nav aria-label="Workspace" className="workspace-nav hidden items-center gap-0.5 md:flex">
+        {destinations.map(({ path, label }) => (
           <a
-            href={home ? '#/social' : '#/'}
-            aria-label={destination}
-            title={destination}
-            className="icon-control !inline-flex items-center justify-center gap-2 md:px-3">
-            {home ? <FiRadio /> : <FiHome />}
-            <span className="hidden text-sm font-medium lg:inline">
-              {home ? 'Social' : 'Dashboard'}
-            </span>
+            key={path}
+            href={'#' + path}
+            aria-current={pathname === path ? 'page' : undefined}
+            className="pressable inline-flex min-h-9 items-center rounded-full px-3 text-sm font-medium text-text-secondary hover:bg-button-bg hover:text-text-primary pointer-coarse:min-h-11">
+            {label}
           </a>
-          <div className="workspace-tools hidden items-center md:flex">
-            {home && (
+        ))}
+      </nav>
+      <div className="workspace-tools ml-auto flex items-center">
+        {pathname === '/' && (
+          <div className="segments mr-1 flex md:mr-3" role="group" aria-label="Dashboard layout">
+            {layouts.map(({ value, label, icon: Icon }) => (
               <button
+                key={value}
                 type="button"
-                className="icon-control"
-                title={viewLabel}
-                aria-label={viewLabel}
-                onClick={() => setLayout(columns ? 'grid' : 'cards')}>
-                {columns ? <FiGrid /> : <FiColumns />}
+                title={value === 'grid' ? 'Combined feed' : label}
+                aria-label={value === 'grid' ? 'Combined feed' : label}
+                aria-pressed={layout === value}
+                className="gap-1.5 px-2 md:px-3"
+                onClick={() => setLayout(value)}>
+                <Icon aria-hidden="true" className="size-4" />
+                <span className="hidden lg:inline">{label}</span>
               </button>
-            )}
-            <a
-              href="#/settings/bookmarks"
-              aria-current={pathname === '/settings/bookmarks' ? 'page' : undefined}
-              className="icon-control"
-              aria-label="Bookmarks"
-              title="Bookmarks">
-              <FiBookmark />
-            </a>
-            <a
-              href="#/settings/general"
-              aria-current={pathname === '/settings/general' ? 'page' : undefined}
-              className="icon-control"
-              aria-label="Settings"
-              title="Settings">
-              <FiSettings />
-            </a>
+            ))}
           </div>
-        </nav>
+        )}
+        <a
+          href="#/settings/bookmarks"
+          aria-current={pathname === '/settings/bookmarks' ? 'page' : undefined}
+          className="icon-control"
+          aria-label="Bookmarks"
+          title="Bookmarks">
+          <FiBookmark />
+        </a>
+        <a
+          href="#/settings/general"
+          aria-current={pathname === '/settings/general' ? 'page' : undefined}
+          className="icon-control max-[420px]:hidden!"
+          aria-label="Settings"
+          title="Settings">
+          <FiSettings />
+        </a>
       </div>
     </header>
   )

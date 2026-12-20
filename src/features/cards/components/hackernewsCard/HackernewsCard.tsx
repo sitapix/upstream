@@ -24,6 +24,12 @@ const descriptions = {
   newest: 'Latest submissions on Hacker News',
 }
 
+const views = hnViews.map((value) => ({
+  value,
+  label: labels[value],
+  description: descriptions[value],
+}))
+
 const renderItem = (item: Article) => <DiscussionItem item={item} key={item.id} />
 
 export default function HackernewsCard(props: CardPropsType) {
@@ -38,14 +44,16 @@ export default function HackernewsCard(props: CardPropsType) {
       ref={ref}
       {...props}
       scrollKey={view + sortBy + projectsOnly}
-      toolbar={
+      view={
         <SourceViews
           label="Hacker News stories"
-          options={hnViews}
-          labels={labels}
-          descriptions={descriptions}
+          options={views}
           value={view}
-          onSelect={(hnView) => setCardSettings(meta.value, { hnView, sortBy: 'ranking' })}>
+          onSelect={(hnView) => setCardSettings(meta.value, { hnView, sortBy: 'ranking' })}
+        />
+      }
+      toolbar={
+        <div className="px-4">
           {view === 'rising' && (
             <RisingFilter
               unit="Points"
@@ -59,7 +67,7 @@ export default function HackernewsCard(props: CardPropsType) {
               Some Hacker News lists couldn’t refresh.
             </p>
           )}
-        </SourceViews>
+        </div>
       }
       settingsComponent={
         <CardSettings

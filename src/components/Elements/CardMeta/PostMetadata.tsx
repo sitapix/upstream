@@ -1,36 +1,62 @@
-import { useState } from 'react'
-import { BiDotsHorizontalRounded, BiX } from 'react-icons/bi'
+import { MenuDivider, MenuHeader, MenuItem } from '@szhsin/react-menu'
+import { FiCheck, FiCopy, FiMoreHorizontal } from 'react-icons/fi'
+import { MENU_ITEM_CLASS, PopupMenu } from '../PopupMenu'
 
 type PostMetadataProps = {
   children?: React.ReactNode
-  toolbar: React.ReactNode
+  primaryAction: React.ReactNode
+  details?: React.ReactNode
+  read: boolean
+  toggleRead: () => void
+  copyLink: () => void
+  onOpenChange: (open: boolean) => void
 }
 
-export const PostMetadata = ({ children, toolbar }: PostMetadataProps) => {
-  const [expanded, setExpanded] = useState(false)
-  const label = expanded ? 'Hide post actions' : 'Show post actions'
-
+export function PostMetadata({
+  children,
+  primaryAction,
+  details,
+  read,
+  toggleRead,
+  copyLink,
+  onOpenChange,
+}: PostMetadataProps) {
   return (
-    <div className={children ? 'post-metadata flex min-w-0 flex-wrap items-center' : 'contents'}>
+    <div className={children ? 'post-metadata flex min-w-0 items-center' : 'contents'}>
       {children && (
-        <div className="post-details flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-3 text-xs text-text-secondary [@media(hover:hover)_and_(pointer:fine)]:py-1">
+        <div className="post-details flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-text-secondary">
           {children}
         </div>
       )}
-      <button
-        type="button"
-        aria-label={label}
-        title={label}
-        aria-expanded={expanded}
-        className="post-actions-toggle pressable -mr-2 inline-flex size-11 shrink-0 items-center justify-center rounded text-lg text-card-action-fg hover:bg-card-action-bg focus-visible:outline-2 focus-visible:outline-offset-2"
-        onClick={() => setExpanded(!expanded)}>
-        {expanded ? <BiX /> : <BiDotsHorizontalRounded />}
-      </button>
       <div
         role="group"
         aria-label="Post actions"
-        className="post-actions flex items-center justify-end">
-        {toolbar}
+        className="post-actions flex shrink-0 items-center">
+        {primaryAction}
+        <PopupMenu
+          onMenuChange={({ open }) => onOpenChange(open)}
+          menuButton={
+            <button
+              type="button"
+              aria-label="Show post actions"
+              title="More actions"
+              className="post-action">
+              <FiMoreHorizontal aria-hidden="true" />
+            </button>
+          }>
+          {details && (
+            <>
+              <MenuHeader className="post-info">{details}</MenuHeader>
+              <MenuDivider />
+            </>
+          )}
+          <MenuItem className={MENU_ITEM_CLASS} onClick={toggleRead}>
+            <FiCheck /> {read ? 'Mark as unread' : 'Mark as read'}
+          </MenuItem>
+          <MenuItem className={MENU_ITEM_CLASS} onClick={copyLink}>
+            <FiCopy /> Copy link
+          </MenuItem>
+        </PopupMenu>
       </div>
     </div>
   )

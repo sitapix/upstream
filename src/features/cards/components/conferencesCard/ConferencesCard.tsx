@@ -30,14 +30,12 @@ export default function ConferencesCard(props: CardPropsType) {
       {...props}
       titleComponent={
         <>
-          {meta.label}
-          {selectedTag.value !== GLOBAL_TAG.value && (
-            <CardLanguagePill
-              source={meta.value}
-              fallbackTag={GLOBAL_TAG}
-              selectedTag={selectedTag}
-            />
-          )}
+          <span className="truncate">{meta.label}</span>
+          <CardLanguagePill
+            source={meta.value}
+            fallbackTag={GLOBAL_TAG}
+            selectedTag={selectedTag}
+          />
         </>
       }
       settingsComponent={

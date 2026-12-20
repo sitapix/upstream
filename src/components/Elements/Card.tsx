@@ -6,6 +6,7 @@ type RootCardProps = CardPropsType & {
   ref?: React.Ref<HTMLDivElement>
   children: React.ReactNode
   titleComponent?: React.ReactNode
+  view?: React.ReactNode
   toolbar?: React.ReactNode
   scrollKey?: string
   settingsComponent?: React.ReactNode
@@ -20,6 +21,7 @@ export function Card({
   ref,
   meta,
   titleComponent,
+  view,
   toolbar,
   scrollKey,
   settingsComponent,
@@ -30,7 +32,7 @@ export function Card({
   return (
     <div
       ref={ref}
-      className="card-shell flex snap-start flex-col overflow-hidden bg-card-bg md:rounded-[1.25rem] md:border md:border-card-border">
+      className="card-shell flex snap-start flex-col overflow-hidden bg-card-bg rounded-2xl border border-card-border">
       <div
         className={classes(
           'source-heading flex min-h-14 shrink-0 items-center gap-2 pr-2',
@@ -38,27 +40,32 @@ export function Card({
         )}>
         {mobileNavigation || (
           <>
-            <span
-              aria-hidden="true"
-              data-source={meta.value}
-              className="flex size-6 shrink-0 items-center text-2xl [&_img]:size-6 [&_img]:rounded-md [&_svg]:size-6">
-              {cardIcon(meta)}
-            </span>
+            <div className="source-icon relative shrink-0">
+              <span
+                aria-hidden="true"
+                data-source={meta.value}
+                className="flex size-[1.3125rem] items-center [&_img]:size-full [&_img]:rounded-md [&_svg]:size-full">
+                {cardIcon(meta)}
+              </span>
+              {knob}
+            </div>
             <div className="section-title flex min-w-0 flex-1 items-center gap-1.5 text-card-header-fg">
-              {titleComponent || meta.label}
+              {titleComponent || (
+                <span className="truncate" title={meta.label}>
+                  {meta.label}
+                </span>
+              )}
             </div>
           </>
         )}
-        <div className="flex shrink-0 items-center">
-          {knob}
-          {settingsComponent}
-        </div>
+        {view}
+        {settingsComponent}
       </div>
 
       {toolbar}
       <div
         key={scrollKey}
-        className="source-list app-scrollbar flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain [&>*]:shrink-0">
+        className="source-list app-scrollbar flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain [&>*]:shrink-0">
         {children}
       </div>
     </div>

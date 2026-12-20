@@ -1,17 +1,8 @@
 import { useEffect, useId, useRef } from 'react'
 import { MdOutlineDragIndicator } from 'react-icons/md'
 import { ArticleCard } from 'src/features/cards/components/ArticleCard'
-import { useUserPreferences } from 'src/stores/preferences'
+import { moveSource } from 'src/stores/preferences'
 import type { SupportedCardType } from 'src/types'
-
-function reorder(source: string, target: string): void {
-  // Saved layouts may also contain sources unavailable in this version.
-  const { cards, updateCardOrder } = useUserPreferences.getState()
-  updateCardOrder(
-    cards.findIndex((card) => card.name === source),
-    cards.findIndex((card) => card.name === target)
-  )
-}
 
 type DesktopCardsProps = {
   sources: SupportedCardType[]
@@ -71,7 +62,7 @@ export default function DesktopCards({ sources, container }: DesktopCardsProps):
       handle.removeAttribute('aria-pressed')
       column.style.transition = ''
       for (const item of columns) item.style.translate = ''
-      if (commit && to !== from) reorder(card.value, sources[to].value)
+      if (commit && to !== from) moveSource(card.value, sources[to].value)
       announce(commit ? `${card.label} dropped at position ${to + 1}.` : 'Move cancelled.')
       if (!pointer) {
         // Moving an existing DOM node can reset focus or re-snap to a different column.
@@ -195,7 +186,12 @@ export default function DesktopCards({ sources, container }: DesktopCardsProps):
       {sources.map((card, index) => {
         const Component = card.component || ArticleCard
         return (
-          <div key={card.value} data-card-wrapper>
+          <div
+            key={card.value}
+            data-card-wrapper
+            tabIndex={-1}
+            aria-label={card.label}
+            role="region">
             <Component meta={card} knob={dragHandle(card, index)} />
           </div>
         )

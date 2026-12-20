@@ -270,3 +270,17 @@ test('feed timestamps keep their labels across past and future unit boundaries',
   assert.equal(label(-31 * 86400), '1 month ago')
   assert.equal(label(-365 * 86400), '1 year ago')
 })
+
+test('dashboard timestamps distinguish minutes from months and preserve future dates', () => {
+  const now = Date.UTC(2026, 6, 1)
+  const label = (seconds: number) => relativeTime(now + seconds * 1000, now, 'short')
+  assert.equal(label(-9), 'now')
+  assert.equal(label(-10), '10s')
+  assert.equal(label(-60), '1m')
+  assert.equal(label(-3600), '1h')
+  assert.equal(label(-6 * 86400), '6d')
+  assert.equal(label(-7 * 86400), '1w')
+  assert.equal(label(-31 * 86400), '1mo')
+  assert.equal(label(-365 * 86400), '1y')
+  assert.equal(label(3600), 'in 1h')
+})

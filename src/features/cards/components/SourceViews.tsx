@@ -1,41 +1,50 @@
-import type { ReactNode } from 'react'
+import { MenuItem, MenuRadioGroup } from '@szhsin/react-menu'
+import { FiChevronDown } from 'react-icons/fi'
+import { MENU_ITEM_CLASS, PopupMenu } from 'src/components/Elements/PopupMenu'
+import type { Option } from 'src/types'
 
 type SourceViewsProps<T extends string> = {
   label: string
-  options: readonly T[]
-  labels: Record<T, string>
-  descriptions: Record<T, string>
+  options: readonly (Option & { value: T; description?: string })[]
   value: T
   onSelect: (value: T) => void
-  children?: ReactNode
 }
 
 export function SourceViews<T extends string>({
   label,
   options,
-  labels,
-  descriptions,
   value,
   onSelect,
-  children,
 }: SourceViewsProps<T>) {
+  const current = options.find((option) => option.value === value) ?? options[0]
   return (
-    <div className="@container shrink-0 px-4">
-      <div role="group" aria-label={label} className="segments flex flex-wrap items-center">
+    <PopupMenu
+      menuButton={
+        <button
+          type="button"
+          className="source-view pressable inline-flex min-w-0 items-center gap-1 rounded-full bg-button-bg px-2.5 font-medium text-text-secondary hover:bg-button-bg-hover hover:text-text-primary"
+          title={current.description || label}
+          aria-label={label + ', ' + current.label}>
+          <span className="truncate">{current.label}</span>
+          <FiChevronDown aria-hidden="true" className="shrink-0" />
+        </button>
+      }>
+      <MenuRadioGroup
+        aria-label={label}
+        value={current.value}
+        onRadioChange={({ value }) => onSelect(value)}>
         {options.map((option) => (
-          <button
-            key={option}
-            type="button"
-            title={descriptions[option]}
-            aria-pressed={option === value}
-            className="grow whitespace-nowrap px-0.5 font-medium focus-visible:-outline-offset-2 @min-[18rem]:px-1"
-            onClick={() => onSelect(option)}>
-            {labels[option]}
-          </button>
+          <MenuItem
+            key={option.value}
+            type="radio"
+            value={option.value}
+            className={MENU_ITEM_CLASS}
+            title={option.description}>
+            {option.icon} {option.label}
+          </MenuItem>
         ))}
-      </div>
-      {children}
-    </div>
+      </MenuRadioGroup>
+    </PopupMenu>
   )
 }
 

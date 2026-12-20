@@ -21,8 +21,8 @@ export const githubLabels: Record<GithubView, string> = {
   discover: 'Discover',
   rising: 'Rising',
   daily: 'Today',
-  weekly: 'Week',
-  monthly: 'Month',
+  weekly: 'This week',
+  monthly: 'This month',
   new: 'New',
 }
 

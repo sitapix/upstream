@@ -1,5 +1,5 @@
 import { type ComponentProps, useState } from 'react'
-import { BiBookmarkMinus, BiBookmarkPlus, BiCheckDouble, BiCopy } from 'react-icons/bi'
+import { FiBookmark } from 'react-icons/fi'
 import type { BookmarkedPost } from 'src/features/bookmarks/types'
 import { useBookmarks } from 'src/stores/bookmarks'
 import { useReadPosts } from 'src/stores/readPosts'
@@ -7,23 +7,13 @@ import type { BaseEntry } from 'src/types'
 import { classes } from 'src/utils/classes'
 import { getSafeHttpUrl } from 'src/utils/UrlUtils'
 import { PostMetadata } from '../CardMeta/PostMetadata'
-import { ColoredLanguagesBadge } from '../ColoredLanguagesBadge'
 import { showToast } from '../Toast'
-
-const POST_ACTION_BUTTON_CLASS =
-  'post-action inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-lg text-card-action-fg hover:bg-card-action-bg hover:text-text-primary focus-visible:outline-2 focus-visible:-outline-offset-2'
 
 type PostActionButtonProps = ComponentProps<'button'> & { label: string }
 
 export function PostActionButton({ label, ...props }: PostActionButtonProps): React.JSX.Element {
   return (
-    <button
-      type="button"
-      className={POST_ACTION_BUTTON_CLASS}
-      title={label}
-      aria-label={label}
-      {...props}
-    />
+    <button type="button" className="post-action" title={label} aria-label={label} {...props} />
   )
 }
 
@@ -32,7 +22,7 @@ type CardItemWithActionsProps = {
   rssSource?: string
   children: React.ReactNode
   metadata?: React.ReactNode
-  tags?: string[]
+  details?: React.ReactNode
   renderAction?: (onOpenChange: (open: boolean) => void) => React.ReactNode
   containerClassName?: string
 }
@@ -40,7 +30,7 @@ type CardItemWithActionsProps = {
 export function CardItemWithActions({
   children,
   metadata,
-  tags,
+  details,
   item,
   rssSource,
   renderAction,
@@ -54,7 +44,6 @@ export function CardItemWithActions({
   )
   const isRead = useReadPosts((state) => state.readPostIdSet.has(item.id))
   const bookmarkLabel = isBookmarked ? 'Remove bookmark' : 'Bookmark post'
-  const readLabel = isRead ? 'Mark as unread' : 'Mark as read'
 
   function toggleRead() {
     const { markAsUnread, markAsRead } = useReadPosts.getState()
@@ -91,25 +80,12 @@ export function CardItemWithActions({
     showToast('Link copied')
   }
 
-  const toolbar = (
-    <>
-      {renderAction ? (
-        renderAction(setActionMenuOpen)
-      ) : (
-        <PostActionButton
-          label={bookmarkLabel}
-          onClick={toggleBookmark}
-          aria-pressed={isBookmarked}>
-          {isBookmarked ? <BiBookmarkMinus /> : <BiBookmarkPlus />}
-        </PostActionButton>
-      )}
-      <PostActionButton label={readLabel} onClick={toggleRead} aria-pressed={isRead}>
-        <BiCheckDouble />
-      </PostActionButton>
-      <PostActionButton label="Copy link" onClick={copyLink}>
-        <BiCopy />
-      </PostActionButton>
-    </>
+  const primaryAction = renderAction ? (
+    renderAction(setActionMenuOpen)
+  ) : (
+    <PostActionButton label={bookmarkLabel} onClick={toggleBookmark} aria-pressed={isBookmarked}>
+      <FiBookmark aria-hidden="true" fill={isBookmarked ? 'currentColor' : 'none'} />
+    </PostActionButton>
   )
 
   return (
@@ -117,17 +93,20 @@ export function CardItemWithActions({
       data-actions-open={actionMenuOpen || undefined}
       className={classes(
         'post-row @container relative px-4 transition-colors hover:bg-card-focus',
-        !metadata && 'compact-row py-2',
-        !!metadata &&
-          (tags?.length
-            ? 'py-3.5'
-            : 'pt-3.5 pb-0.5 [@media(hover:hover)_and_(pointer:fine)]:pb-2.5'),
+        metadata ? 'py-3.5' : 'compact-row py-2',
         isRead && '[&_a]:text-text-secondary',
         containerClassName
       )}>
       {children}
-      <PostMetadata toolbar={toolbar}>{metadata}</PostMetadata>
-      {!!tags?.length && <ColoredLanguagesBadge languages={tags} />}
+      <PostMetadata
+        primaryAction={primaryAction}
+        details={details}
+        read={isRead}
+        toggleRead={toggleRead}
+        copyLink={copyLink}
+        onOpenChange={setActionMenuOpen}>
+        {metadata}
+      </PostMetadata>
     </div>
   )
 }

@@ -1,12 +1,8 @@
+import { MenuDivider, MenuHeader, MenuItem } from '@szhsin/react-menu'
 import { memo } from 'react'
-import { FiClock, FiUsers } from 'react-icons/fi'
-import {
-  Card,
-  CardItemWithActions,
-  CardLink,
-  CardMetaItem,
-  ClickableItem,
-} from 'src/components/Elements'
+import { FiExternalLink } from 'react-icons/fi'
+import { MENU_ITEM_CLASS } from 'src/components/Elements/PopupMenu'
+import { Card, CardItemWithActions, CardLink, CardMetaItem } from 'src/components/Elements'
 import { ListComponent } from 'src/components/List'
 import { useHiddenPostIds } from 'src/components/List/usePagedList'
 import {
@@ -27,9 +23,9 @@ import { SourceViews } from './SourceViews'
 const labels = {
   trending: 'Trending',
   early: 'Early',
-  funded: 'Funding',
+  funded: 'Most funded',
   newest: 'Newest',
-  ending: 'Ending',
+  ending: 'Ending soon',
 }
 const descriptions = {
   trending: 'Daily backer gains or, when unavailable, average per day since launch',
@@ -39,6 +35,12 @@ const descriptions = {
   newest: 'Latest launches in these lists',
   ending: 'Soonest campaign deadlines',
 }
+const views = campaignViews.map((value) => ({
+  value,
+  label: labels[value],
+  description: descriptions[value],
+}))
+
 const money = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
@@ -62,17 +64,23 @@ function BackerRate({ item, now }: { item: Campaign; now: number }): React.JSX.E
   let rate: string
   let details: string
   if (gain === undefined) {
-    rate = average.format(pace) + '/day avg'
-    details = 'Average backers per day since launch, counting at least one day'
+    rate = average.format(pace >= 10 ? Math.round(pace) : pace) + ' backers/day avg'
+    details = average.format(pace) + ' backers per day since launch, counting at least one day'
   } else {
     const change = (gain > 0 ? '+' : '') + gain.toLocaleString()
-    rate = change + (item.reportedDay ? ' last day' : ' in 24h')
+    rate =
+      change +
+      (Math.abs(gain) === 1 ? ' backer' : ' backers') +
+      (item.reportedDay ? ' last day' : ' in 24h')
     details = item.reportedDay
       ? 'Net backers between daily reports through ' + item.reportedDay
       : 'Net backers in the 24 hours ending ' + new Date(item.snapshot!).toLocaleString()
   }
   return (
-    <CardMetaItem noWrap title={details} className={pace > 0 ? 'font-medium !text-success' : ''}>
+    <CardMetaItem
+      noWrap
+      title={details}
+      className={gain !== undefined && gain > 0 ? 'font-medium !text-success' : ''}>
       {rate}
     </CardMetaItem>
   )
@@ -93,38 +101,50 @@ const CampaignItem = memo(function CampaignItem({ item, now, view }: CampaignIte
   const launched = launchDate.format(item.published_at)
   const countsAsOf = new Date(item.measuredAt ?? item.seenAt).toLocaleString()
   const funding = fundingDetails(item, now)
-  let metric = <BackerRate item={item} now={now} />
-  if (view === 'newest') {
-    metric = (
-      <CardMetaItem noWrap title={new Date(item.published_at).toLocaleString()}>
-        Launched {launched}
-      </CardMetaItem>
-    )
-  } else if (view === 'funded' && compact) {
-    metric = (
-      <CardMetaItem noWrap title={funding}>
-        {money.format(item.pledged)} pledged
-      </CardMetaItem>
-    )
-  }
+  const backers =
+    item.points_count.toLocaleString() + (item.points_count === 1 ? ' backer' : ' backers')
   return (
     <CardItemWithActions
       item={item}
+      details={
+        <>
+          {item.tags[0] && <span>{item.tags[0]} · </span>}Launched {launched}
+          <br />
+          {funding}
+          <br />
+          {backers} · {item.measuredAt ? 'Reported ' : 'Last seen '}
+          {countsAsOf}
+        </>
+      }
       metadata={
         <>
-          {metric}
+          <CardMetaItem noWrap title={funding}>
+            {money.format(item.pledged)}
+            <span className="sr-only"> pledged</span>
+          </CardMetaItem>
+          {view === 'newest' ? (
+            <CardMetaItem noWrap title={new Date(item.published_at).toLocaleString()}>
+              Launched {launched}
+            </CardMetaItem>
+          ) : view === 'funded' || view === 'ending' ? (
+            <CardMetaItem noWrap title={countsAsOf}>
+              {backers}
+            </CardMetaItem>
+          ) : (
+            <BackerRate item={item} now={now} />
+          )}
           <CardMetaItem
             noWrap
-            icon={<FiUsers />}
-            title={(item.measuredAt ? 'Reported ' : 'Last seen ') + countsAsOf}>
-            {item.points_count.toLocaleString()} {item.points_count === 1 ? 'backer' : 'backers'}
-          </CardMetaItem>
-          <CardMetaItem noWrap icon={<FiClock />} title={new Date(item.deadline).toLocaleString()}>
+            className="remaining"
+            title={new Date(item.deadline).toLocaleString()}>
             {remaining} left
           </CardMetaItem>
         </>
       }>
       <CardLink link={item.url} className="items-start gap-2.5">
+        <span className="min-w-0 flex-1" title={item.description}>
+          {item.title}
+        </span>
         {!compact && item.image_url && (
           <img
             src={item.thumbnail || item.image_url}
@@ -137,15 +157,6 @@ const CampaignItem = memo(function CampaignItem({ item, now, view }: CampaignIte
             className="mt-0.5 h-12 w-[72px] shrink-0 rounded-md object-cover"
           />
         )}
-        <span className="min-w-0 flex-1" title={item.description}>
-          <span className="block wrap-anywhere">{item.title}</span>
-          {!compact && (
-            <span className="mt-1 flex flex-wrap gap-x-2 text-xs font-normal tracking-normal text-text-secondary">
-              <span>{view === 'early' ? 'Launched ' + launched : item.tags[0]}</span>
-              <span title={funding}>{money.format(item.pledged)} pledged</span>
-            </span>
-          )}
-        </span>
       </CardLink>
     </CardItemWithActions>
   )
@@ -159,6 +170,7 @@ export default function KickstarterCard(props: CardPropsType) {
   const hidden = useHiddenPostIds()
   const count = hidden ? data.filter((item) => !hidden.has(item.id)).length : data.length
   const setCardSettings = useUserPreferences((s) => s.setCardSettings)
+  const newTab = useUserPreferences((state) => state.openLinksNewTab)
   const projects = count === 1 ? 'project' : 'projects'
   const countLabel = count + (hidden ? ' unread' : ' ' + projects)
   const loading = progress ? 'Loading ' + progress : 'Loading campaigns…'
@@ -170,31 +182,22 @@ export default function KickstarterCard(props: CardPropsType) {
       ref={ref}
       {...props}
       scrollKey={view}
-      toolbar={
+      titleComponent="Kickstarter"
+      view={
         <SourceViews
           label="Kickstarter technology campaigns"
-          options={campaignViews}
-          labels={labels}
-          descriptions={descriptions}
+          options={views}
           value={view}
-          onSelect={(sortBy) => setCardSettings(meta.value, { sortBy })}>
-          <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-2 pt-1 text-xs text-text-secondary">
-            <span role="status" aria-busy={busy}>
-              {busy ? loading : countLabel}
+          onSelect={(sortBy) => setCardSettings(meta.value, { sortBy })}
+        />
+      }
+      toolbar={
+        <>
+          {busy && (
+            <span role="status" className="px-4 pt-2 text-xs text-text-secondary">
+              {loading}
             </span>
-            <div className="flex gap-3">
-              <ClickableItem
-                className="text-text-secondary hover:text-accent hover:underline"
-                link="https://www.pledgebox.com/tracker-list?category=technology">
-                PledgeBox
-              </ClickableItem>
-              <ClickableItem
-                className="text-text-secondary hover:text-accent hover:underline"
-                link="https://kicksonar.com/live-intel">
-                Kicksonar
-              </ClickableItem>
-            </div>
-          </div>
+          )}
           {retry && !busy && (
             <p
               role="status"
@@ -205,9 +208,28 @@ export default function KickstarterCard(props: CardPropsType) {
               </button>
             </p>
           )}
-        </SourceViews>
+        </>
       }
-      settingsComponent={<CardSettings meta={meta} />}>
+      settingsComponent={
+        <CardSettings meta={meta}>
+          <MenuHeader>{countLabel} · Technology</MenuHeader>
+          <MenuItem
+            className={MENU_ITEM_CLASS}
+            target={newTab ? '_blank' : '_self'}
+            rel="noopener noreferrer"
+            href="https://www.pledgebox.com/tracker-list?category=technology">
+            <FiExternalLink /> PledgeBox
+          </MenuItem>
+          <MenuItem
+            className={MENU_ITEM_CLASS}
+            target={newTab ? '_blank' : '_self'}
+            rel="noopener noreferrer"
+            href="https://kicksonar.com/live-intel">
+            <FiExternalLink /> Kicksonar
+          </MenuItem>
+          <MenuDivider />
+        </CardSettings>
+      }>
       <ListComponent<Campaign>
         items={data}
         error={error}

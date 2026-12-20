@@ -207,6 +207,15 @@ export const useUserPreferences = createSharedStore<Preferences, PreferenceEdit>
   }
 )
 
+export function moveSource(source: string, target: string): void {
+  // Saved layouts may also contain sources unavailable in this version.
+  const { cards, updateCardOrder } = useUserPreferences.getState()
+  updateCardOrder(
+    cards.findIndex((card) => card.name === source),
+    cards.findIndex((card) => card.name === target)
+  )
+}
+
 export function useCompactMode(): boolean {
   return useUserPreferences((state) => state.listingMode === 'compact')
 }

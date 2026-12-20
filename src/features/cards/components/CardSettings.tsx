@@ -1,15 +1,15 @@
-import { Menu, MenuDivider, MenuItem, MenuRadioGroup, SubMenu } from '@szhsin/react-menu'
-import '@szhsin/react-menu/dist/index.css'
-import '@szhsin/react-menu/dist/transitions/zoom.css'
-import { memo } from 'react'
+import { MenuDivider, MenuItem, MenuRadioGroup, SubMenu } from '@szhsin/react-menu'
+import { memo, useRef } from 'react'
 import { AiOutlineCode } from 'react-icons/ai'
 import { BsBoxArrowInUpRight } from 'react-icons/bs'
-import { FiSliders } from 'react-icons/fi'
+import { FiArrowLeft, FiArrowRight, FiMoreHorizontal } from 'react-icons/fi'
 import { IoTrashBinOutline } from 'react-icons/io5'
 import { LiaSortSolid } from 'react-icons/lia'
 import { MdDateRange } from 'react-icons/md'
+import { MENU_CLASS, MENU_ITEM_CLASS, PopupMenu } from 'src/components/Elements/PopupMenu'
+import { availableCards } from 'src/config/supportedCards'
 import type { Tag } from 'src/config/topics'
-import { useUserPreferences } from 'src/stores/preferences'
+import { moveSource, useUserPreferences } from 'src/stores/preferences'
 import type { CardPropsType, Option } from 'src/types'
 import { getSafeHttpUrl } from 'src/utils/UrlUtils'
 import { myStack } from '../hooks/useSelectedTags'
@@ -20,13 +20,10 @@ type CardSettingsProps = {
   globalTag?: Tag
   language?: string
   sortOptions?: Option[]
+  children?: React.ReactNode
 }
 
 export const NEWEST = { label: 'Newest', value: 'published_at', icon: <MdDateRange /> }
-export const CARD_MENU_ITEM_CLASS =
-  'card-menu-item flex w-full flex-row items-center gap-2 font-sans text-sm [&_svg]:text-[1.1em]'
-export const CARD_MENU_CLASS =
-  'source-menu !rounded-lg !border !border-card-border !text-text-primary !shadow-lg'
 
 // Both menus mount their children on demand. Only sort topics when a menu opens.
 export const LanguageOptions = memo(function LanguageOptions({
@@ -42,7 +39,7 @@ export const LanguageOptions = memo(function LanguageOptions({
 }) {
   const tags = useUserPreferences((state) => state.userSelectedTags)
   const option = (tag: Tag) => (
-    <MenuItem key={tag.value} className={CARD_MENU_ITEM_CLASS} type="radio" value={tag.value}>
+    <MenuItem key={tag.value} className={MENU_ITEM_CLASS} type="radio" value={tag.value}>
       {tag.label}
     </MenuItem>
   )
@@ -61,13 +58,45 @@ export const LanguageOptions = memo(function LanguageOptions({
   )
 })
 
+function MoveOptions({ id, onMove }: { id: string; onMove: () => void }) {
+  const cards = useUserPreferences((s) => s.cards)
+  const custom = useUserPreferences((s) => s.userCustomCards)
+  const sources = availableCards(cards, custom, 'cards')
+  const index = sources.findIndex((s) => s.value === id)
+  if (index < 0 || sources.length < 2) return null
+
+  function move(direction: number) {
+    const target = sources[index + direction]
+    if (!target) return
+    moveSource(id, target.value)
+    requestAnimationFrame(onMove)
+  }
+
+  return (
+    <>
+      <MenuItem className={MENU_ITEM_CLASS} disabled={index === 0} onClick={() => move(-1)}>
+        <FiArrowLeft /> Move left
+      </MenuItem>
+      <MenuItem
+        className={MENU_ITEM_CLASS}
+        disabled={index === sources.length - 1}
+        onClick={() => move(1)}>
+        <FiArrowRight /> Move right
+      </MenuItem>
+      <MenuDivider />
+    </>
+  )
+}
+
 export const CardSettings = memo(function CardSettings({
   meta: { value: id, link: url },
   sortBy,
   globalTag,
   language,
   sortOptions,
+  children,
 }: CardSettingsProps): React.JSX.Element {
+  const trigger = useRef<HTMLButtonElement>(null)
   const openLinksNewTab = useUserPreferences((state) => state.openLinksNewTab)
   const removeCard = useUserPreferences((state) => state.removeCard)
   const setCardSettings = useUserPreferences((state) => state.setCardSettings)
@@ -76,23 +105,23 @@ export const CardSettings = memo(function CardSettings({
   const link = getSafeHttpUrl(url)
 
   return (
-    <Menu
+    <PopupMenu
       menuButton={
         <button
           type="button"
+          ref={trigger}
           className="icon-control shrink-0 md:!min-w-8"
           aria-label={`Settings for ${id}`}
           title="Source settings">
-          <FiSliders aria-hidden="true" size={16} />
+          <FiMoreHorizontal aria-hidden="true" size={19} />
         </button>
-      }
-      portal
-      menuClassName={CARD_MENU_CLASS}
-      transition>
+      }>
+      {children}
       {showLanguage && (
         <SubMenu
-          itemProps={{ className: CARD_MENU_ITEM_CLASS }}
-          menuClassName={CARD_MENU_CLASS}
+          itemProps={{ className: MENU_ITEM_CLASS }}
+          menuClassName={MENU_CLASS}
+          overflow="auto"
           label={
             <span className="flex w-full items-center gap-2">
               <AiOutlineCode /> Language
@@ -103,37 +132,51 @@ export const CardSettings = memo(function CardSettings({
       )}
       {sortOptions && (
         <SubMenu
-          itemProps={{ className: CARD_MENU_ITEM_CLASS }}
-          menuClassName={CARD_MENU_CLASS}
+          itemProps={{ className: MENU_ITEM_CLASS }}
+          menuClassName={MENU_CLASS}
           label={
             <span className="flex w-full items-center gap-2">
               <LiaSortSolid /> Sort by
             </span>
           }>
-          {sortOptions.map((option) => (
-            <MenuItem
-              className={CARD_MENU_ITEM_CLASS}
-              key={option.value}
-              disabled={sortBy === option.value}
-              onClick={() => setCardSettings(id, { sortBy: option.value })}>
-              {option.icon} {option.label}
-            </MenuItem>
-          ))}
+          <MenuRadioGroup
+            aria-label="Sort by"
+            value={sortBy}
+            onRadioChange={({ value }) => setCardSettings(id, { sortBy: value })}>
+            {sortOptions.map((option) => (
+              <MenuItem
+                className={MENU_ITEM_CLASS}
+                key={option.value}
+                type="radio"
+                value={option.value}>
+                {option.icon} {option.label}
+              </MenuItem>
+            ))}
+          </MenuRadioGroup>
         </SubMenu>
       )}
       {(sortOptions || showLanguage) && <MenuDivider className="!bg-card-border" />}
-      <MenuItem className={CARD_MENU_ITEM_CLASS} onClick={() => removeCard(id)}>
-        <IoTrashBinOutline /> Remove source
-      </MenuItem>
+      <MoveOptions
+        id={id}
+        onMove={() => {
+          trigger.current
+            ?.closest('[data-card-wrapper]')
+            ?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
+          trigger.current?.focus({ preventScroll: true })
+        }}
+      />
       {link && (
         <MenuItem
-          className={CARD_MENU_ITEM_CLASS}
+          className={MENU_ITEM_CLASS}
           onClick={() =>
             window.open(link, openLinksNewTab ? '_blank' : '_self', 'noopener,noreferrer')
           }>
           <BsBoxArrowInUpRight /> {openLinksNewTab ? 'Open in new tab' : 'Open source'}
         </MenuItem>
       )}
-    </Menu>
+      <MenuItem className={MENU_ITEM_CLASS} onClick={() => removeCard(id)}>
+        <IoTrashBinOutline /> Remove source
+      </MenuItem>
+    </PopupMenu>
   )
 })

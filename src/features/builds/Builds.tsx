@@ -58,7 +58,7 @@ export default function Builds() {
           </div>
         </>
       ) : (
-        <CardTrack count={BUILD_CARDS.length} header={header}>
+        <CardTrack sources={BUILD_CARDS} header={header}>
           {() =>
             BUILD_CARDS.map((card) => (
               <div key={card.value} data-card-wrapper>

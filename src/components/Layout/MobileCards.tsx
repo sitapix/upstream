@@ -1,20 +1,14 @@
-import {
-  MobileSourceNavigation,
-  type MobileSourceNavigationProps,
-} from '../Elements/MobileSourceNavigation'
 import { ArticleCard } from 'src/features/cards/components/ArticleCard'
+import type { SupportedCardType } from 'src/types'
 
-export default function MobileCards({ sources, selected, onSelect }: MobileSourceNavigationProps) {
-  const active = sources.find((source) => source.value === selected) ?? sources[0]
-  if (!active) return null
-  const Component = active.component || ArticleCard
-  return (
-    <Component
-      key={active.value}
-      meta={active}
-      mobileNavigation={
-        <MobileSourceNavigation sources={sources} selected={active.value} onSelect={onSelect} />
-      }
-    />
-  )
+// Keep mounted columns in the native scroll track so swiping back restores the reading position.
+export default function MobileCards({ sources }: { sources: SupportedCardType[] }) {
+  return sources.map((card) => {
+    const Component = card.component || ArticleCard
+    return (
+      <div key={card.value} data-card-wrapper tabIndex={-1} aria-label={card.label} role="region">
+        <Component meta={card} />
+      </div>
+    )
+  })
 }

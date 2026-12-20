@@ -5,7 +5,7 @@ import { FeedItem } from './FeedItem'
 
 const FEED_LAYOUT_CLASS =
   'grid auto-rows-max grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))] gap-(--cards-gap)'
-const FEED_ITEM_CLASS = 'min-w-0 overflow-hidden rounded-xl border border-card-border bg-card-bg'
+const FEED_ITEM_CLASS = 'min-w-0 overflow-hidden rounded-2xl border border-card-border bg-card-bg'
 
 export default function Feed() {
   const { data: feed, isLoading, error } = useGetFeed()

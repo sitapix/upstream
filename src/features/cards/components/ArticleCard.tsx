@@ -7,6 +7,7 @@ import { Card } from 'src/components/Elements'
 import { ListComponent } from 'src/components/List'
 import { articleSort, articleTopic, globalTopic } from 'src/features/sources/articleSettings'
 import { articlesQuery, rssQuery } from 'src/features/sources/queries'
+import { useUserPreferences } from 'src/stores/preferences'
 import type { Article, CardPropsType, Option } from 'src/types'
 import { useLazyListLoad } from '../hooks/useLazyListLoad'
 import { useSelectedTags } from '../hooks/useSelectedTags'
@@ -14,8 +15,9 @@ import { ArticleItem } from './ArticleItem'
 import { CardLanguagePill } from './CardLanguagePill'
 import { CardSettings, NEWEST } from './CardSettings'
 import { DiscussionItem } from './DiscussionItem'
+import { SourceViews } from './SourceViews'
 
-const defaultOrder = { label: 'Default order', value: 'ranking' }
+const defaultOrder = { label: 'Top', value: 'ranking', description: 'Publisher order' }
 const reactions = (icon: React.ReactNode) => [
   defaultOrder,
   NEWEST,
@@ -45,6 +47,8 @@ export function ArticleCard(props: CardPropsType) {
     fallbackTag: globalTag ?? globalTopic,
   })
   const sortBy = articleSort(cardSettings?.sortBy)
+  const options = sortOptions[source]
+  const setCardSettings = useUserPreferences((s) => s.setCardSettings)
   const query = rss
     ? rssQuery(meta.feedUrl || '')
     : articlesQuery(source, { tags: queryTags, sortBy })
@@ -63,22 +67,27 @@ export function ArticleCard(props: CardPropsType) {
     <Card
       {...props}
       ref={ref}
+      scrollKey={selectedTag.value + sortBy}
       titleComponent={
         <>
           <span className="truncate">{meta.label}</span>
-          {globalTag && selectedTag.value !== globalTag.value && (
+          {globalTag && (
             <CardLanguagePill source={source} fallbackTag={globalTag} selectedTag={selectedTag} />
           )}
         </>
       }
+      view={
+        options && (
+          <SourceViews
+            label={meta.label + ' order'}
+            options={options}
+            value={sortBy}
+            onSelect={(sortBy) => setCardSettings(source, { sortBy })}
+          />
+        )
+      }
       settingsComponent={
-        <CardSettings
-          meta={meta}
-          sortBy={sortBy}
-          sortOptions={sortOptions[source]}
-          globalTag={globalTag}
-          language={selectedTag.value}
-        />
+        <CardSettings meta={meta} globalTag={globalTag} language={selectedTag.value} />
       }>
       <ListComponent
         items={items}

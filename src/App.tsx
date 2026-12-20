@@ -34,7 +34,7 @@ export function App(): React.JSX.Element {
     )
   } else if (layout === 'grid') {
     content = (
-      <div className="mx-[var(--page-gutter)] flex min-h-0 flex-1 flex-col pb-4 max-md:pt-3">
+      <div className="mx-[var(--page-gutter)] flex min-h-0 flex-1 flex-col pb-4">
         <UserTags />
         <Feed />
       </div>
@@ -47,7 +47,7 @@ export function App(): React.JSX.Element {
     <main
       className={classes(
         'relative flex h-full min-h-0 flex-col',
-        layout === 'cards' && 'md:mx-[var(--page-gutter)]'
+        layout === 'cards' && 'mx-[var(--page-gutter)]'
       )}>
       <h1 className="sr-only">Developer news dashboard</h1>
       {content}

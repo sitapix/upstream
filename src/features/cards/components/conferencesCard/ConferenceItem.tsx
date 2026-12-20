@@ -1,4 +1,4 @@
-import { Menu, MenuItem } from '@szhsin/react-menu'
+import { MenuItem } from '@szhsin/react-menu'
 import { IoIosPin } from 'react-icons/io'
 import { LiaCalendarPlus } from 'react-icons/lia'
 import { MdAccessTime } from 'react-icons/md'
@@ -7,10 +7,11 @@ import {
   CardLink,
   CardMetaItem,
   PostActionButton,
+  tagLabel,
 } from 'src/components/Elements'
 import { useCompactMode, useUserPreferences } from 'src/stores/preferences'
 import type { Conference } from 'src/types'
-import { CARD_MENU_CLASS, CARD_MENU_ITEM_CLASS } from '../CardSettings'
+import { MENU_ITEM_CLASS, PopupMenu } from 'src/components/Elements/PopupMenu'
 import { addToCalendar, calendars, locationLabel } from './calendar'
 
 const dates = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric' })
@@ -30,29 +31,26 @@ export default function ConferenceItem({ item }: { item: Conference }) {
     <CardItemWithActions
       item={item}
       renderAction={(onOpenChange) => (
-        <Menu
+        <PopupMenu
           menuButton={
             <PostActionButton label="Add to calendar">
               <LiaCalendarPlus />
             </PostActionButton>
           }
-          portal
-          onMenuChange={({ open }) => onOpenChange(open)}
-          transition
-          menuClassName={CARD_MENU_CLASS}>
+          onMenuChange={({ open }) => onOpenChange(open)}>
           {calendars.map((provider) => (
             <MenuItem
               key={provider}
-              className={CARD_MENU_ITEM_CLASS}
+              className={MENU_ITEM_CLASS}
               onClick={() =>
                 addToCalendar(provider, item, useUserPreferences.getState().openLinksNewTab)
               }>
               {provider} Calendar
             </MenuItem>
           ))}
-        </Menu>
+        </PopupMenu>
       )}
-      tags={compact ? undefined : item.tags}
+      details={item.tags.map(tagLabel).join(' · ')}
       metadata={
         <>
           {location && <CardMetaItem icon={<IoIosPin />}>{location}</CardMetaItem>}

@@ -1,3 +1,4 @@
+import { MenuHeader } from '@szhsin/react-menu'
 import { VscRepoForked, VscStarFull } from 'react-icons/vsc'
 import { Card } from 'src/components/Elements'
 import { ListComponent } from 'src/components/List'
@@ -27,6 +28,12 @@ const descriptions: Record<GithubView, string> = {
   new: 'Repositories created in the past 30 days with at least 100 stars',
 }
 
+const views = githubViews.map((value) => ({
+  value,
+  label: githubLabels[value],
+  description: descriptions[value],
+}))
+
 const renderItem = (item: Repository) => <RepoItem item={item} key={item.id} />
 
 export default function GithubCard(props: CardPropsType) {
@@ -50,21 +57,18 @@ export default function GithubCard(props: CardPropsType) {
             fallbackTag={GLOBAL_TAG}
             selectedTag={selectedTag}
           />
-          {!!data.length && (
-            <span className="shrink-0 text-xs font-normal tracking-normal tabular-nums text-text-secondary">
-              {data.length} repos
-            </span>
-          )}
         </>
       }
-      toolbar={
+      view={
         <SourceViews
           label="GitHub projects"
-          options={githubViews}
-          labels={githubLabels}
-          descriptions={descriptions}
+          options={views}
           value={view}
-          onSelect={(dateRange) => setCardSettings(meta.value, { dateRange })}>
+          onSelect={(dateRange) => setCardSettings(meta.value, { dateRange })}
+        />
+      }
+      toolbar={
+        <div className="px-4">
           {view === 'rising' && (
             <RisingFilter
               unit="Stars"
@@ -81,7 +85,7 @@ export default function GithubCard(props: CardPropsType) {
                 .join(', ')}
             </p>
           )}
-        </SourceViews>
+        </div>
       }
       settingsComponent={
         <CardSettings
@@ -89,8 +93,13 @@ export default function GithubCard(props: CardPropsType) {
           globalTag={GLOBAL_TAG}
           sortBy={sortBy}
           language={selectedTag.value}
-          sortOptions={view === 'rising' ? undefined : options}
-        />
+          sortOptions={view === 'rising' ? undefined : options}>
+          {!!data.length && (
+            <MenuHeader>
+              {data.length} repositories · {selectedTag.label}
+            </MenuHeader>
+          )}
+        </CardSettings>
       }>
       <ListComponent<Repository>
         items={data}

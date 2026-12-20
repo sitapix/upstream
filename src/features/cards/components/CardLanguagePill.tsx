@@ -1,55 +1,31 @@
 import { FiChevronDown } from 'react-icons/fi'
-import { ControlledMenu, useHover, useMenuState } from '@szhsin/react-menu'
-import { useRef } from 'react'
+import { PopupMenu } from 'src/components/Elements/PopupMenu'
 import type { Tag } from 'src/config/topics'
 import { useUserPreferences } from 'src/stores/preferences'
-import { CARD_MENU_CLASS, LanguageOptions } from './CardSettings'
+import { LanguageOptions } from './CardSettings'
 
 type CardLanguagePillProps = { source: string; fallbackTag: Tag; selectedTag: Tag }
 
+// Only an override needs a second indicator beside the source name.
 export function CardLanguagePill({ source, fallbackTag, selectedTag }: CardLanguagePillProps) {
   const hasTopics = useUserPreferences((state) => state.userSelectedTags.length > 0)
-  const label = 'Change ' + source + ' language'
-  const anchorRef = useRef<HTMLButtonElement>(null!)
-  const [menuProps, toggleMenu] = useMenuState({ transition: true })
-  const { anchorProps, hoverProps } = useHover(menuProps.state, toggleMenu)
-  if (!hasTopics) return null
+  const active = useUserPreferences((state) => state.activeUserTag)
+  if (!hasTopics || selectedTag.value === (active ?? fallbackTag.value)) return null
   return (
-    <>
-      <button
-        {...anchorProps}
-        ref={anchorRef}
-        type="button"
-        aria-label={label}
-        aria-haspopup="menu"
-        aria-expanded={menuProps.state === 'open' || menuProps.state === 'opening'}
-        className="inline-flex min-w-0 max-w-28 items-center gap-1 rounded-full bg-chip-bg px-1.5 py-1 text-xs font-normal tracking-normal text-text-secondary transition-colors hover:bg-card-focus focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        onKeyDown={(event) => {
-          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            event.preventDefault()
-            toggleMenu(true)
-          }
-        }}>
-        <span className="truncate" title={selectedTag.label}>
-          {selectedTag.label}
-        </span>
-        <FiChevronDown aria-hidden="true" className="shrink-0" />
-      </button>
-      <ControlledMenu
-        {...menuProps}
-        {...hoverProps}
-        anchorRef={anchorRef}
-        aria-label={label}
-        menuClassName={CARD_MENU_CLASS}
-        portal
-        direction="bottom"
-        align="start"
-        onClose={(event) => {
-          toggleMenu(false)
-          if (event.key) anchorRef.current?.focus()
-        }}>
-        <LanguageOptions id={source} globalTag={fallbackTag} language={selectedTag.value} />
-      </ControlledMenu>
-    </>
+    <PopupMenu
+      align="start"
+      menuButton={
+        <button
+          type="button"
+          aria-label={'Change ' + source + ' language, ' + selectedTag.label}
+          className="pressable inline-flex min-h-8 min-w-0 max-w-24 items-center gap-1 rounded-full bg-chip-bg px-1.5 text-xs font-normal tracking-normal text-text-secondary hover:bg-card-focus pointer-coarse:min-h-11">
+          <span className="truncate" title={selectedTag.label}>
+            {selectedTag.label}
+          </span>
+          <FiChevronDown aria-hidden="true" className="shrink-0" />
+        </button>
+      }>
+      <LanguageOptions id={source} globalTag={fallbackTag} language={selectedTag.value} />
+    </PopupMenu>
   )
 }
