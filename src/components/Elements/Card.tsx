@@ -26,7 +26,6 @@ export function Card({
   scrollKey,
   settingsComponent,
   children,
-  knob,
   mobileNavigation,
 }: RootCardProps): React.JSX.Element {
   return (
@@ -40,15 +39,12 @@ export function Card({
         )}>
         {mobileNavigation || (
           <>
-            <div className="source-icon relative shrink-0">
-              <span
-                aria-hidden="true"
-                data-source={meta.value}
-                className="flex size-[1.3125rem] items-center [&_img]:size-full [&_img]:rounded-md [&_svg]:size-full">
-                {cardIcon(meta)}
-              </span>
-              {knob}
-            </div>
+            <span
+              aria-hidden="true"
+              data-source={meta.value}
+              className="flex size-[1.3125rem] shrink-0 items-center [&_img]:size-full [&_img]:rounded-md [&_svg]:size-full">
+              {cardIcon(meta)}
+            </span>
             <div className="section-title flex min-w-0 flex-1 items-center gap-1.5 text-card-header-fg">
               {titleComponent || (
                 <span className="truncate" title={meta.label}>

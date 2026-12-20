@@ -20,10 +20,19 @@ function appAssets(platform) {
   return {
     name: 'upstream-assets',
     transformIndexHtml() {
-      if (!web) return [{ tag: 'title', children: 'Upstream' }]
+      if (!web) return [{ tag: 'title', children: 'New Tab' }]
       const description = 'Follow developer news and new projects from your favorite sources.'
       return [
         { tag: 'title', children: 'Upstream — Developer news in your new tab' },
+        {
+          tag: 'link',
+          attrs: {
+            rel: 'icon',
+            type: 'image/svg+xml',
+            sizes: 'any',
+            href: '/logos/logoVector.svg',
+          },
+        },
         { tag: 'link', attrs: { rel: 'manifest', href: '/web_manifest.json' } },
         { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/logos/logo192.png' } },
         { tag: 'meta', attrs: { name: 'description', content: description } },

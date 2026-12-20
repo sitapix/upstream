@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
-import { MdOutlineDragIndicator } from 'react-icons/md'
 import { ArticleCard } from 'src/features/cards/components/ArticleCard'
+import { type ColumnDrag, ColumnMoveContext } from 'src/providers/ColumnMoveContext'
 import { moveSource } from 'src/stores/preferences'
 import type { SupportedCardType } from 'src/types'
 
@@ -20,8 +20,9 @@ export default function DesktopCards({ sources, container }: DesktopCardsProps):
     if (announcement.current) announcement.current.textContent = message
   }
 
-  function start(from: number, handle: HTMLButtonElement, pointer?: PointerEvent) {
+  function start(from: number, restoreFocus: () => void, drag?: ColumnDrag) {
     if (!container || cancel.current) return
+    const pointer = drag?.pointer
     const track = container
     const columns = Array.from(track.querySelectorAll<HTMLElement>(':scope > [data-card-wrapper]'))
     const column = columns[from]
@@ -29,6 +30,7 @@ export default function DesktopCards({ sources, container }: DesktopCardsProps):
     const bounds = track.getBoundingClientRect()
     const { width, height } = column.getBoundingClientRect()
     const step = width + parseFloat(getComputedStyle(track).columnGap)
+    const initialScroll = track.scrollLeft
     const maxScroll = track.scrollWidth - track.clientWidth
     const controller = new AbortController()
     const { signal } = controller
@@ -38,8 +40,11 @@ export default function DesktopCards({ sources, container }: DesktopCardsProps):
 
     function preview(index: number) {
       if (active && to === index) return
-      active = true
-      handle.ariaPressed = 'true'
+      if (!active) {
+        active = true
+        column.dataset.moving = ''
+        drag?.closeMenu()
+      }
       to = index
       // All columns share a width. Shift the intervening cards without remounting their feeds.
       const offset = from < to ? -step : step
@@ -55,22 +60,24 @@ export default function DesktopCards({ sources, container }: DesktopCardsProps):
       controller.abort()
       cancelAnimationFrame(frame)
       cancel.current = null
-      if (pointer && handle.hasPointerCapture(pointer.pointerId)) {
-        handle.releasePointerCapture(pointer.pointerId)
+      if (pointer && column.hasPointerCapture(pointer.pointerId)) {
+        column.releasePointerCapture(pointer.pointerId)
       }
       if (!active) return
-      handle.removeAttribute('aria-pressed')
+      const scroll = commit ? track.scrollLeft : initialScroll
+      delete column.dataset.moving
       column.style.transition = ''
       for (const item of columns) item.style.translate = ''
       if (commit && to !== from) moveSource(card.value, sources[to].value)
       announce(commit ? `${card.label} dropped at position ${to + 1}.` : 'Move cancelled.')
-      if (!pointer) {
-        // Moving an existing DOM node can reset focus or re-snap to a different column.
-        requestAnimationFrame(() => {
-          handle.focus({ preventScroll: true })
+      // Firefox can re-snap to the moved column when its position changes.
+      requestAnimationFrame(() => {
+        if (!column.isConnected || cancel.current) return
+        if (!pointer) return restoreFocus()
+        track.scrollLeft = scroll
+        if (commit)
           column.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' })
-        })
-      }
+      })
     }
 
     function keyDown(event: KeyboardEvent): void {
@@ -109,7 +116,6 @@ export default function DesktopCards({ sources, container }: DesktopCardsProps):
       return
     }
 
-    const initialScroll = track.scrollLeft
     const edge = bounds.width * 0.15
     const { pointerId, clientX, clientY } = pointer
     let overTrack = true
@@ -139,10 +145,12 @@ export default function DesktopCards({ sources, container }: DesktopCardsProps):
       move()
     }
 
-    handle.setPointerCapture(pointerId)
-    handle.addEventListener('lostpointercapture', stop, { signal })
-    handle.addEventListener('pointermove', pointerMove, { signal })
-    handle.addEventListener(
+    // The menu is portaled and closes as soon as the column starts moving.
+    column.setPointerCapture(pointerId)
+    column.addEventListener('lostpointercapture', stop, { signal })
+    column.addEventListener('pointercancel', stop, { signal })
+    column.addEventListener('pointermove', pointerMove, { signal })
+    column.addEventListener(
       'pointerup',
       (event) => {
         if (event.pointerId === pointerId) finish(overTrack)
@@ -151,39 +159,14 @@ export default function DesktopCards({ sources, container }: DesktopCardsProps):
     )
   }
 
-  function dragHandle(card: SupportedCardType, index: number): React.JSX.Element {
-    return (
-      <button
-        type="button"
-        className="drag-handle icon-control !min-w-6 shrink-0 !cursor-grab touch-none active:!cursor-grabbing"
-        aria-label={`Move ${card.label}`}
-        aria-roledescription="sortable"
-        aria-describedby={instructions}
-        title="Drag to reorder sources"
-        onPointerDown={(event) => {
-          if (event.isPrimary && event.button === 0)
-            start(index, event.currentTarget, event.nativeEvent)
-        }}
-        onKeyDown={(event) => {
-          if (event.repeat || cancel.current) return
-          if (event.key !== ' ' && event.key !== 'Enter') return
-          event.preventDefault()
-          event.stopPropagation()
-          start(index, event.currentTarget)
-        }}>
-        <MdOutlineDragIndicator />
-      </button>
-    )
-  }
-
   return (
-    <>
+    <ColumnMoveContext value={{ instructions, start }}>
       <span id={instructions} className="sr-only">
         Press Space or Enter to pick up a source. Move with the left and right arrows. Press Space
         or Enter to drop it, or Escape to cancel.
       </span>
       <span ref={announcement} className="sr-only" aria-live="assertive" />
-      {sources.map((card, index) => {
+      {sources.map((card) => {
         const Component = card.component || ArticleCard
         return (
           <div
@@ -192,10 +175,10 @@ export default function DesktopCards({ sources, container }: DesktopCardsProps):
             tabIndex={-1}
             aria-label={card.label}
             role="region">
-            <Component meta={card} knob={dragHandle(card, index)} />
+            <Component meta={card} />
           </div>
         )
       })}
-    </>
+    </ColumnMoveContext>
   )
 }

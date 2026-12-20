@@ -70,7 +70,6 @@ export type SupportedCardType = {
 export type CardPropsType = {
   meta: Omit<SupportedCardType, 'component'>
   mobileNavigation?: React.ReactNode
-  knob?: React.ReactNode
 }
 
 export type CardSettingsType = {
