@@ -1,8 +1,8 @@
 # Upstream
 
-Upstream is an ad-free new tab for developer news. Follow projects and articles side by side or combine your sources into a single feed.
+Upstream is an ad-free new tab for Firefox and Chrome that also runs as a web app. Read developer news, track trending repositories, and discover new projects in side-by-side columns or a single feed.
 
-![Upstream showing Hacker News, GitHub and Kickstarter](public/screenshots/screenshot_desktop_1.webp)
+![Upstream showing DEV.to, GitHub, Kickstarter, and Medium in four columns](docs/upstream.png)
 
 ## Getting started
 
@@ -65,6 +65,8 @@ Open the local URL printed by Vite. Run `pnpm check` to type-check the applicati
 
 Each build type-checks the project before compiling. To reproduce the Firefox build, extract `source_code.zip` into an empty directory, run `pnpm install --frozen-lockfile` there, then run `pnpm build:firefox`.
 
-## License
+## Credits and license
+
+Upstream is based on [Hackertab](https://github.com/medyo/hackertab.dev) by Mehdi Sakout and contributors. It adds a redesigned dashboard, direct feed fetching, and local storage for preferences and bookmarks.
 
 Upstream is licensed under the [Apache License, Version 2.0](LICENSE).
