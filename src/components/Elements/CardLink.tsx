@@ -3,10 +3,13 @@ import { readKey, useReadPosts } from 'src/stores/readPosts'
 import { useUserPreferences } from 'src/stores/preferences'
 import { classes } from 'src/utils/classes'
 import { getSafeHttpUrl } from 'src/utils/UrlUtils'
+import { useQueryClient } from '@tanstack/react-query'
+import type { BaseEntry } from 'src/types'
 
 type ClickableItemProps = {
   link: string
   readId?: string
+  savedSource?: string
   className?: string
   title?: string
   children: React.ReactNode
@@ -15,15 +18,29 @@ type ClickableItemProps = {
 export function ClickableItem({
   link,
   readId,
+  savedSource,
   className,
   title,
   children,
 }: ClickableItemProps): React.JSX.Element {
   const openLinksNewTab = useUserPreferences((state) => state.openLinksNewTab)
   const href = getSafeHttpUrl(link) ?? undefined
+  const client = useQueryClient()
   function markOpened() {
-    if (readId && href && !useReadPosts.getState().readPostIdSet.has(readKey(readId)))
-      useReadPosts.getState().markAsRead(readId)
+    if (!href) return
+    let id = readId
+    // Bookmarks exported before story IDs were saved may still match a cached item.
+    if (!id && savedSource !== undefined) {
+      for (const [, posts] of client.getQueriesData<BaseEntry[]>({ queryKey: ['direct'] })) {
+        const match = posts?.find((post) => post.url === href)
+        if (match) {
+          id = match.id
+          if (match.source === savedSource) break
+        }
+      }
+    }
+    const history = useReadPosts.getState()
+    if (id && !history.readPostIdSet.has(readKey(id))) history.markAsRead(id)
   }
   return (
     <a

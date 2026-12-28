@@ -8,9 +8,9 @@ import { measureGains } from './pace'
 import { parseConsole } from './console'
 import { loadHackerNews, type NewsPage } from './hackernews'
 import { isPublisherStory, parseSyndication } from './parsers'
-import { sitePattern } from './access'
+import { customFeedUrl, sitePattern, subscriptionUrl } from './access'
 import { checkSite, requestSites } from './permissions'
-import { customFeedUrl, fetchText, loadSource } from './transport'
+import { fetchCustomFeed, fetchText, loadSource } from './transport'
 
 function unique<T extends { id: string }>(items: T[]) {
   return [...new Map(items.map((item) => [item.id, item])).values()]
@@ -66,10 +66,13 @@ export function reposQuery(tag: string, range: GithubWindow) {
   })
 }
 
-async function getCustomFeed({ href: url }: URL, signal?: AbortSignal) {
+async function getCustomFeed(feed: URL, signal?: AbortSignal) {
+  const url = feed.href
   const builtin = Object.keys(feeds).find((source) => feeds[source] === url)
-  const xml = builtin ? await loadSource(builtin, '', signal) : await fetchText(url, url, signal)
-  return parseSyndication(xml, url, 'customFeed')
+  const { text, base } = builtin
+    ? { text: await loadSource(builtin, '', signal), base: url }
+    : await fetchCustomFeed(url, signal)
+  return { ...parseSyndication(text, base, 'customFeed'), feedUrl: subscriptionUrl(feed, base) }
 }
 
 export function rssQuery(url: string) {
@@ -80,14 +83,14 @@ export function rssQuery(url: string) {
   })
 }
 
-export async function addCustomFeed(url: URL, signal: AbortSignal) {
+export async function addCustomFeed(url: URL, signal: AbortSignal, onChecking: () => void) {
   await requestSites([sitePattern(url)])
   signal.throwIfAborted()
-  const { items, title, link } = await getCustomFeed(url, signal)
+  onChecking()
+  const { items, title, link, feedUrl } = await getCustomFeed(url, signal)
   signal.throwIfAborted()
-  if (!items.length) throw new Error('This feed has no readable entries yet.')
-  queryClient.setQueryData(rssQuery(url.href).queryKey, items)
-  return { feedUrl: url.href, label: title, link }
+  queryClient.setQueryData(rssQuery(feedUrl).queryKey, items)
+  return { feedUrl, label: title, link }
 }
 
 const conferenceTopics = new Set(
@@ -105,10 +108,12 @@ const confAliases: Record<string, string> = {
   'data science': 'data',
 }
 
+export function conferenceFilters(tags: string[]) {
+  return [...new Set(tags.map((t) => confAliases[t] || t).filter((t) => conferenceTopics.has(t)))]
+}
+
 export function conferencesQuery(tags: string[]) {
-  const topics = [
-    ...new Set(tags.map((t) => confAliases[t] || t).filter((t) => conferenceTopics.has(t))),
-  ]
+  const topics = conferenceFilters(tags)
   if (!topics.length) topics.push('general', 'javascript', 'devops', 'data')
   const now = new Date()
   const year = now.getFullYear()

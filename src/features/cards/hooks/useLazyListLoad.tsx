@@ -18,8 +18,7 @@ export function useLazyListLoad() {
       bounds.top < Math.min(window.innerHeight, track?.bottom ?? Infinity) &&
       bounds.left < Math.min(window.innerWidth, track?.right ?? Infinity)
 
-    // IntersectionObserver callbacks run asynchronously. Start loading cards
-    // already in the viewport during layout so their request is not delayed.
+    // Render visible rows before paint. Off-screen columns still share the dashboard queries.
     if (isInitiallyVisible) {
       setIsVisible(true)
       return

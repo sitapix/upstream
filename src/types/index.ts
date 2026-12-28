@@ -33,7 +33,7 @@ export type Article = BaseEntry & {
   canonical_url?: string
 }
 
-export type FeedItemData = (Article | Repository) & { rssLabel?: string }
+export type FeedItemData = (Article | Repository | Conference) & { rssLabel?: string }
 
 export type Repository = BaseEntry & {
   technology: string
@@ -68,6 +68,7 @@ export type CardPropsType = {
 
 export type CardSettingsType = {
   language?: string
+  languageForTopic?: string
   sortBy?: string
   dateRange?: string
   under1k?: boolean
@@ -76,6 +77,7 @@ export type CardSettingsType = {
 }
 
 export type Option = {
+  feedUrl?: string
   label: string
   value: string
   icon?: React.ReactNode

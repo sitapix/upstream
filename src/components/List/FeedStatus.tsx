@@ -57,11 +57,7 @@ export function ReadingControls() {
         aria-pressed={!showRead}
         title="Show unread posts only"
         onClick={() => setShowRead(!showRead)}>
-        {showRead ? (
-          <span className="size-2 rounded-full bg-accent" />
-        ) : (
-          <FiCheck aria-hidden="true" />
-        )}
+        {!showRead && <FiCheck className="size-3.5 max-[359px]:hidden" aria-hidden="true" />}
         Unread
       </button>
       <button

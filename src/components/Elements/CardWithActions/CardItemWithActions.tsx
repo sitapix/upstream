@@ -60,6 +60,7 @@ export function CardItemWithActions({
     if (!url) return showToast('Unable to save this link', 'error')
     const { bookmarkPost } = useBookmarks.getState()
     const post: BookmarkedPost = {
+      storyId: item.id,
       title: item.title,
       url,
       source: rssSource ?? item.source,
@@ -99,6 +100,7 @@ export function CardItemWithActions({
 
   return (
     <div
+      data-story-id={item.id}
       data-actions-open={actionMenuOpen || undefined}
       className={classes(
         'post-row @container relative px-4 transition-colors hover:bg-card-focus',

@@ -12,6 +12,7 @@ const saved = {
 test('import keeps existing titles and ignores repeat links, including URL variants', () => {
   const second = {
     title: 'Saved story',
+    storyId: 'rss:123:saved',
     url: 'https://news.example/story',
     source: 'rss:123',
     sourceType: 'rss',
@@ -31,7 +32,14 @@ test('import validates the file structure and skips malformed or unusable entrie
       { url: 'https://example.org' },
       { title: ' ', url: 'https://example.org' },
       { title: 'Skip this', url: 'javascript:void(0)' },
-      { title: '  Story ', url: 'https://example.net', source: 1, sourceType: 'other', extra: 123 },
+      {
+        title: '  Story ',
+        url: 'https://example.net',
+        source: 1,
+        sourceType: 'other',
+        storyId: 34,
+        extra: 123,
+      },
     ],
     []
   )

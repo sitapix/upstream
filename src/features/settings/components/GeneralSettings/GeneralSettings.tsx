@@ -39,6 +39,17 @@ export default function GeneralSettings(): React.JSX.Element {
           options={layouts}
           onChange={preferences.setLayout}
         />
+        {preferences.layout === 'cards' && (
+          <SettingsToggle
+            title="Show a combined column"
+            checked={preferences.cards.some(
+              (card) => card.name === 'ai' && card.type === 'supported'
+            )}
+            onChange={(checked) =>
+              checked ? preferences.addCard('ai', 'supported') : preferences.removeCard('ai')
+            }
+          />
+        )}
         {preferences.layout === 'cards' && !mobile && (
           <SettingsChoices
             title="Maximum columns"

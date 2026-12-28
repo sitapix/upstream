@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { resolveTags } from '../src/features/cards/hooks/useSelectedTags'
+import { resolveTags, sourceLanguage } from '../src/features/cards/hooks/useSelectedTags'
 import { programming } from '../src/features/sources/articleSettings'
 import { useUserPreferences } from '../src/stores/preferences'
 import { migratePreferences } from '../src/stores/upgradeSources'
@@ -82,7 +82,7 @@ test('upgrading from 2.1 removes retired built-ins and keeps user-added feeds an
   )
 })
 
-test('dashboard topics leave sort choices intact without copying filters into every source', (t) => {
+test('dashboard topics temporarily override source languages and preserve sort choices', (t) => {
   const store = useUserPreferences
   t.after(() => store.setState(store.initialState))
   const swift = { label: 'Swift', value: 'swift' }
@@ -93,14 +93,22 @@ test('dashboard topics leave sort choices intact without copying filters into ev
     userSelectedTags: [swift, python],
     cardsSettings: { github: { ...github, language: 'python' }, apple: { language: 'swift' } },
   })
+  const saved = store.getState().cardsSettings
+  const language = () =>
+    sourceLanguage(store.getState().cardsSettings.github, store.getState().activeUserTag)
   store.getState().setActiveUserTag('swift')
-  assert.deepEqual(store.getState().cardsSettings, { github })
+  assert.equal(language(), 'swift')
+  assert.deepEqual(store.getState().cardsSettings, saved)
+  store.getState().setActiveUserTag(null)
+  assert.equal(language(), 'python')
+  store.getState().setActiveUserTag('swift')
   store.getState().addCard('devto', 'supported')
   store.getState().removeCard('github')
   assert.equal(store.getState().activeUserTag, 'swift')
-  assert.deepEqual(store.getState().cardsSettings, { github })
+  assert.deepEqual(store.getState().cardsSettings, saved)
 
   store.getState().setCardSettings('devto', { language: 'python', sortBy: 'points_count' })
+  assert.equal(sourceLanguage(store.getState().cardsSettings.devto, 'swift'), 'python')
   store.getState().setCardSettings('github', { language: 'swift' })
   store.getState().unfollowTag(swift)
   assert.equal(store.getState().activeUserTag, null)

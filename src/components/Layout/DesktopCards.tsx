@@ -44,7 +44,7 @@ export default function DesktopCards({ sources, container }: DesktopCardsProps):
       if (!active) {
         active = true
         column.dataset.moving = ''
-        drag?.closeMenu()
+        drag?.closeMenu?.()
       }
       to = index
       // All columns share a width. Shift the intervening cards without remounting their feeds.
@@ -64,7 +64,10 @@ export default function DesktopCards({ sources, container }: DesktopCardsProps):
       if (pointer && column.hasPointerCapture(pointer.pointerId)) {
         column.releasePointerCapture(pointer.pointerId)
       }
-      if (!active) return
+      if (!active) {
+        if (commit) drag?.onTap?.()
+        return
+      }
       const scroll = commit ? track.scrollLeft : initialScroll
       delete column.dataset.moving
       column.style.transition = ''
@@ -161,7 +164,7 @@ export default function DesktopCards({ sources, container }: DesktopCardsProps):
   }
 
   return (
-    <ColumnMoveContext value={{ instructions, start }}>
+    <ColumnMoveContext value={{ instructions, start, sources }}>
       <span id={instructions} className="sr-only">
         Press Space or Enter to pick up a source. Move with the left and right arrows. Press Space
         or Enter to drop it, or Escape to cancel.
@@ -172,7 +175,7 @@ export default function DesktopCards({ sources, container }: DesktopCardsProps):
         return (
           <div
             key={card.value}
-            data-card-wrapper
+            data-card-wrapper={card.value}
             tabIndex={-1}
             aria-label={card.label}
             role="region">

@@ -23,43 +23,57 @@ function conferenceStatus(item: Conference, now: number): string {
   return days > 0 ? `In ${days} day${days === 1 ? '' : 's'}` : 'Ongoing'
 }
 
-export default function ConferenceItem({ item }: { item: Conference }) {
+export function ConferenceMeta({ item }: { item: Conference }) {
   const compact = useCompactMode()
   const location = locationLabel(item)
   const date = dates.formatRange(item.start_date, item.end_date)
 
   return (
+    <>
+      {location && <CardMetaItem icon={<IoIosPin />}>{location}</CardMetaItem>}
+      <CardMetaItem icon={<MdAccessTime />}>
+        {compact ? date : `${conferenceStatus(item, Date.now())}, ${date}`}
+      </CardMetaItem>
+    </>
+  )
+}
+
+export function CalendarMenu({
+  item,
+  onOpenChange,
+}: {
+  item: Conference
+  onOpenChange?: (open: boolean) => void
+}) {
+  return (
+    <PopupMenu
+      menuButton={
+        <PostActionButton label="Add to calendar">
+          <LiaCalendarPlus />
+        </PostActionButton>
+      }
+      onMenuChange={({ open }) => onOpenChange?.(open)}>
+      {calendars.map((provider) => (
+        <MenuItem
+          key={provider}
+          className={MENU_ITEM_CLASS}
+          onClick={() =>
+            addToCalendar(provider, item, useUserPreferences.getState().openLinksNewTab)
+          }>
+          {provider} Calendar
+        </MenuItem>
+      ))}
+    </PopupMenu>
+  )
+}
+
+export default function ConferenceItem({ item }: { item: Conference }) {
+  return (
     <CardItemWithActions
       item={item}
-      renderAction={(onOpenChange) => (
-        <PopupMenu
-          menuButton={
-            <PostActionButton label="Add to calendar">
-              <LiaCalendarPlus />
-            </PostActionButton>
-          }
-          onMenuChange={({ open }) => onOpenChange(open)}>
-          {calendars.map((provider) => (
-            <MenuItem
-              key={provider}
-              className={MENU_ITEM_CLASS}
-              onClick={() =>
-                addToCalendar(provider, item, useUserPreferences.getState().openLinksNewTab)
-              }>
-              {provider} Calendar
-            </MenuItem>
-          ))}
-        </PopupMenu>
-      )}
+      renderAction={(onOpenChange) => <CalendarMenu item={item} onOpenChange={onOpenChange} />}
       details={item.tags.map(tagLabel).join(' · ')}
-      metadata={
-        <>
-          {location && <CardMetaItem icon={<IoIosPin />}>{location}</CardMetaItem>}
-          <CardMetaItem icon={<MdAccessTime />}>
-            {compact ? date : `${conferenceStatus(item, Date.now())}, ${date}`}
-          </CardMetaItem>
-        </>
-      }>
+      metadata={<ConferenceMeta item={item} />}>
       <CardLink readId={item.id} link={item.url}>
         {item.title}
       </CardLink>

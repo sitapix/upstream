@@ -10,6 +10,8 @@ import { ScrollCardsNavigator } from './ScrollCardsNavigator'
 const MobileCards = lazy(() => import('./MobileCards'))
 const DesktopCards = lazy(() => import('./DesktopCards'))
 
+let leadingSource: string | undefined
+
 export const CardsLayout = ({ sources }: { sources: SupportedCardType[] }) => {
   const mobile = useIsMobile()
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
@@ -19,6 +21,21 @@ export const CardsLayout = ({ sources }: { sources: SupportedCardType[] }) => {
     document.documentElement.style.setProperty('--user-cards-count', String(columns))
   }, [columns])
 
+  useLayoutEffect(() => {
+    if (!container) return
+    const wrappers = () =>
+      Array.from(container.querySelectorAll<HTMLElement>(':scope > [data-card-wrapper]'))
+    const saved = wrappers().find((el) => el.dataset.cardWrapper === leadingSource)
+    if (saved) container.scrollLeft = saved.offsetLeft
+    const remember = () => {
+      const left = container.scrollLeft
+      const column = wrappers().find((el) => el.offsetLeft + el.offsetWidth / 2 > left)
+      leadingSource = column?.dataset.cardWrapper
+    }
+    container.addEventListener('scroll', remember, { passive: true })
+    return () => container.removeEventListener('scroll', remember)
+  }, [container, mobile])
+
   return (
     <>
       <UserTags>
@@ -27,6 +44,7 @@ export const CardsLayout = ({ sources }: { sources: SupportedCardType[] }) => {
       <div
         ref={setContainer}
         data-cards-container="true"
+        data-columns={columns}
         className="cards-track relative box-border flex h-full flex-1 flex-nowrap gap-[var(--cards-gap)] overflow-x-auto overscroll-x-contain overflow-y-hidden pb-4 min-h-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {mobile ? (
           <MobileCards sources={sources} />

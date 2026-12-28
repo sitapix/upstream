@@ -4,8 +4,10 @@ import { cardsByName } from 'src/config/supportedCards'
 import { useGetFeed } from 'src/features/feed/api/getFeed'
 import { useBookmarks } from 'src/stores/bookmarks'
 import { useUserPreferences } from 'src/stores/preferences'
-import { useReadPosts } from 'src/stores/readPosts'
-import { getSafeHttpUrl } from 'src/utils/UrlUtils'
+import { ClickableItem } from 'src/components/Elements/CardLink'
+import { tagLabel } from 'src/components/Elements/ColoredLanguagesBadge'
+import { sourceLanguage, myStack } from 'src/features/cards/hooks/useSelectedTags'
+import { articleTopic } from 'src/features/sources/articleSettings'
 import { searchFeeds } from './matches'
 
 export default function SearchResults() {
@@ -16,8 +18,19 @@ export default function SearchResults() {
   const query = input.trim()
   const bookmarks = useBookmarks((state) => state.userBookmarks)
   const custom = useUserPreferences((state) => state.userCustomCards)
-  const newTab = useUserPreferences((state) => state.openLinksNewTab)
-  const { data, isLoading, error } = useGetFeed(!!query)
+  const [broaden, setBroaden] = useState(false)
+  const { activeUserTag, cardsSettings, userSelectedTags } = useUserPreferences()
+  const { data, isLoading, error, selected } = useGetFeed(!!query, broaden)
+  const scopes = new Set<string>()
+  for (const { value, type, label } of selected) {
+    if (type === 'rss' || !(articleTopic(value) || value === 'github' || value === 'conferences'))
+      continue
+    const language = sourceLanguage(cardsSettings[value], activeUserTag)
+    const tag =
+      language === myStack.value ? myStack : userSelectedTags.find((t) => t.value === language)
+    if (tag)
+      scopes.add(language === activeUserTag ? 'Topic · ' + tag.label : label + ' · ' + tag.label)
+  }
   const results = searchFeeds(
     query,
     query ? data : [],
@@ -58,7 +71,7 @@ export default function SearchResults() {
     if (results.length) summary = results.length + (results.length === 1 ? ' result' : ' results')
     else if (isLoading) summary = 'Checking your feeds…'
     else if (error) summary = 'Feeds unavailable. No matching bookmarks.'
-    else summary = 'No matches. Try a different word or check your topic filters.'
+    else summary = 'No matches. Try a different word.'
   }
 
   return (
@@ -81,31 +94,45 @@ export default function SearchResults() {
           }}
         />
       </label>
+      {!!scopes.size && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 text-sm text-text-secondary">
+          <span>{broaden ? 'All topics' : [...scopes].join(' / ')}</span>
+          <button
+            type="button"
+            className="min-h-10 font-medium text-accent hover:underline"
+            onClick={() => {
+              setBroaden(!broaden)
+              setLimit(30)
+              list.current?.scrollTo(0, 0)
+              field.current?.focus()
+            }}>
+            {broaden ? 'Use dashboard topics' : 'Search all topics'}
+          </button>
+        </div>
+      )}
       <p className="mb-1 mt-4 text-sm text-text-secondary" role="status">
         {summary}
       </p>
       <div
         ref={list}
         className="app-scrollbar -mx-2 max-h-[min(48dvh,28rem)] overflow-y-auto overscroll-contain px-1">
-        {visible.map(({ id, title, url, source, saved }) => {
-          const markRead = () => {
-            if (id) useReadPosts.getState().markAsRead(id)
-          }
+        {visible.map(({ id, title, url, source, saved, savedSource, matchedTag, excerpt }) => {
           return (
-            <a
+            <ClickableItem
               key={url}
-              href={getSafeHttpUrl(url) ?? undefined}
-              target={newTab ? '_blank' : '_self'}
-              rel="noopener noreferrer"
-              className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-card-focus focus-visible:-outline-offset-2 focus-visible:bg-card-focus"
-              onClick={markRead}
-              onAuxClick={(event) => {
-                if (event.button === 1) markRead()
-              }}>
+              link={url}
+              readId={id}
+              savedSource={savedSource}
+              className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-card-focus focus-visible:-outline-offset-2 focus-visible:bg-card-focus">
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 text-[0.95rem] font-medium wrap-anywhere">
                   {title}
                 </span>
+                {excerpt && (
+                  <span className="mt-1 line-clamp-2 text-xs text-text-secondary wrap-anywhere">
+                    {excerpt}
+                  </span>
+                )}
                 <span className="mt-1 flex items-center gap-1.5 text-xs text-text-secondary">
                   {saved && (
                     <FiBookmark
@@ -117,10 +144,15 @@ export default function SearchResults() {
                   <span className="truncate">
                     {source} · {new URL(url).hostname.replace(/^www\./, '')}
                   </span>
+                  {matchedTag && (
+                    <span className="max-w-[45%] shrink-0 truncate text-accent" title={matchedTag}>
+                      {tagLabel(matchedTag)}
+                    </span>
+                  )}
                 </span>
               </span>
               <FiArrowUpRight className="shrink-0 text-text-secondary" aria-hidden="true" />
-            </a>
+            </ClickableItem>
           )
         })}
         {query && results.length > limit && (

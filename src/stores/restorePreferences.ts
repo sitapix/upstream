@@ -47,7 +47,7 @@ export function restoreDraft(draft: SetupDraft | null | undefined): SetupDraft |
 
 function restoreSettings(settings: CardSettingsType): CardSettingsType {
   const restored: CardSettingsType = {}
-  for (const key of ['language', 'sortBy', 'dateRange', 'hnView'] as const) {
+  for (const key of ['language', 'languageForTopic', 'sortBy', 'dateRange', 'hnView'] as const) {
     if (typeof settings[key] === 'string') restored[key] = settings[key]
   }
   for (const key of ['under1k', 'projectsOnly'] as const) {

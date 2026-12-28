@@ -2,8 +2,13 @@
 import { BsRssFill } from 'react-icons/bs'
 import { CardItemWithActions, CardLink, PostTime, tagLabel } from 'src/components/Elements'
 import { cardsByName } from 'src/config/supportedCards'
+import { DiscussionStats } from 'src/features/cards/components/DiscussionItem'
 import { PaceBadge } from 'src/features/cards/components/PaceBadge'
-import { ProjectDescription } from 'src/features/cards/components/ProjectDescription'
+import {
+  CalendarMenu,
+  ConferenceMeta,
+} from 'src/features/cards/components/conferencesCard/ConferenceItem'
+import { ArticleTitle, ProjectDescription } from 'src/features/cards/components/ProjectDescription'
 import {
   repoDetails,
   RepoName,
@@ -16,6 +21,8 @@ export function FeedItem({ item, className }: { item: FeedItemData; className?: 
   const compact = useCompactMode()
   const { source, rssLabel, description, published_at: date } = item
   const card = rssLabel === undefined ? cardsByName.get(source) : undefined
+  const discussion = source === 'hackernews' && rssLabel === undefined
+  const event = 'start_date' in item && 'end_date' in item && rssLabel === undefined ? item : null
   const isRepo = 'stars_count' in item
   const tags = rssLabel === undefined ? item.tags.filter(Boolean).map(tagLabel) : []
   const host = !description && !isRepo && new URL(item.url).hostname.replace(/^www\./, '')
@@ -36,7 +43,11 @@ export function FeedItem({ item, className }: { item: FeedItemData; className?: 
         containerClassName="flex h-full flex-col"
         details={isRepo ? repoDetails(item) : tags.join(' · ')}
         metadata={
-          compact ? (
+          event ? (
+            <ConferenceMeta item={event} />
+          ) : discussion ? (
+            <DiscussionStats item={item} />
+          ) : compact ? (
             byline
           ) : isRepo ? (
             <RepoStats item={item} />
@@ -47,11 +58,24 @@ export function FeedItem({ item, className }: { item: FeedItemData; className?: 
             </>
           )
         }>
-        {!compact && <div className="mb-2 flex">{byline}</div>}
+        {(!compact || discussion || event) && (
+          <div className="mb-2 flex items-center justify-between gap-2">
+            {byline}
+            {event && (
+              <div className="event-action -my-1.5">
+                <CalendarMenu item={event} />
+              </div>
+            )}
+          </div>
+        )}
         <div className="flow-root flex-1">
-          <CardLink readId={item.id} link={item.url} className="block!">
-            {isRepo ? <RepoName title={item.title} /> : item.title}
-          </CardLink>
+          {isRepo ? (
+            <CardLink readId={item.id} link={item.url} className="block!">
+              <RepoName title={item.title} />
+            </CardLink>
+          ) : (
+            <ArticleTitle item={item} />
+          )}
           {!compact && description && <ProjectDescription text={description} />}
         </div>
         {item.pace && <PaceBadge pace={item.pace} unit={isRepo ? 'stars' : 'pts'} />}

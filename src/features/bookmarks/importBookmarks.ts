@@ -14,6 +14,9 @@ export function newBookmarks(data: unknown, saved: readonly BookmarkedPost[]): B
     if (!url || known.has(url) || typeof item.title !== 'string' || !item.title.trim()) continue
     known.add(url)
     additions.push({
+      ...(typeof item.storyId === 'string' && item.storyId.length > 0 && item.storyId.length <= 8192
+        ? { storyId: item.storyId }
+        : {}),
       title: item.title.trim(),
       url,
       source: typeof item.source === 'string' ? item.source : '',

@@ -5,7 +5,13 @@ import test from 'node:test'
 import { parseConsole } from '../src/features/sources/console'
 import { relativeTime } from '../src/utils/relativeTime'
 import { articleFilters, orderArticles, prioritize } from '../src/features/sources/articleSettings'
-import { optionalSite, selectedSites, sitePattern } from '../src/features/sources/access'
+import {
+  customFeedUrl,
+  optionalSite,
+  selectedSites,
+  sitePattern,
+  subscriptionUrl,
+} from '../src/features/sources/access'
 import { feedUrl, feeds, MAX_BYTES, readFeed } from '../src/features/sources/endpoints'
 import { parseConferences, parseDevto } from '../src/features/sources/json'
 import { article, parseSyndication } from '../src/features/sources/parsers'
@@ -143,6 +149,15 @@ test('RSS reads direct fields and skips all remote images in excerpts', () => {
   assert.equal(post.title, 'Post')
   assert.equal(post.description, 'First paragraph')
   assert.doesNotMatch(JSON.stringify(post), /pixel|cover\.jpg/)
+})
+
+test('RSS previews skip image-only paragraphs, repeated titles and quote labels', () => {
+  const xml =
+    '<rss><channel><item><title>Post</title><link>/post</link><description><![CDATA[' +
+    '<p><img src="/media"></p><p>Post</p><blockquote><p>Quote</p><p>The actual preview.</p></blockquote>' +
+    ']]></description></item></channel></rss>'
+  const [post] = parseSyndication(xml, 'https://example.org/feed', 'duckdb').items
+  assert.equal(post.description, 'The actual preview.')
 })
 
 test('Console shows one review per tool by publication date and omits ads and review text', () => {
@@ -296,4 +311,72 @@ test('dashboard timestamps distinguish minutes from months and preserve future d
   assert.equal(label(-31 * 86400), '1mo')
   assert.equal(label(-365 * 86400), '1y')
   assert.equal(label(3600), 'in 1h')
+})
+
+test('RSS subscriptions preserve filters, omit fragments and only normalize confirmed slash redirects', () => {
+  const feed = customFeedUrl('  https://EXAMPLE.org:443/blog/feed?tag=rust#post  ')
+  assert.equal(feed.href, 'https://example.org/blog/feed?tag=rust')
+  assert.equal(
+    subscriptionUrl(feed, 'https://example.org/blog/feed/?tag=rust'),
+    'https://example.org/blog/feed/?tag=rust'
+  )
+  assert.equal(subscriptionUrl(feed, 'https://cdn.example.org/blog/feed/?tag=rust'), feed.href)
+  assert.equal(subscriptionUrl(feed, 'https://example.org/blog/feed/?signed=123'), feed.href)
+  assert.equal(subscriptionUrl(feed, 'https://example.org/other'), feed.href)
+  for (const invalid of [
+    'example.org/rss',
+    'http://example.org/feed',
+    'https://user:pw@example.org/rss',
+    'https://*/feed',
+  ]) {
+    assert.throws(() => customFeedUrl(invalid))
+  }
+})
+
+test('custom Atom handles XML bases, namespace prefixes, HTML titles and URL identifiers', () => {
+  const xml = `<?xml version="1.0"?><atom:feed xmlns:atom="http://www.w3.org/2005/Atom" xml:base="../news/">
+    <atom:title type="html">Engineering &amp;amp; &lt;i&gt;design&lt;/i&gt;</atom:title>
+    <atom:link rel="self" href="feed.xml"/><atom:link rel="alternate" href="./"/>
+    <atom:entry xml:base="posts/"><atom:title>Article one</atom:title>
+      <atom:link href="javascript:alert(1)"/><atom:link xml:base="2026/" href="one"/></atom:entry>
+    <atom:entry><atom:title>Another article</atom:title><atom:id>https://example.org/2</atom:id></atom:entry>
+    <atom:entry><atom:title>No link</atom:title><atom:id>urn:uuid:123</atom:id></atom:entry>
+  </atom:feed>`
+  const feed = parseSyndication(xml, 'https://example.org/blog/feeds/current.xml', 'customFeed')
+  assert.equal(feed.title, 'Engineering & design')
+  assert.equal(feed.link, 'https://example.org/blog/news/')
+  assert.deepEqual(
+    feed.items.map((row) => row.url),
+    ['https://example.org/blog/news/posts/2026/one', 'https://example.org/2']
+  )
+})
+
+test('custom RSS keeps a single entry per link from the first load and handles titleless stories', () => {
+  const xml = `<rss><channel>
+    <item><description><![CDATA[<p>A short <b>summary</b> &amp; a link</p>]]></description>
+    <guid>https://example.org/blog/1</guid></item>
+    <item><title>Duplicate</title><link>1</link></item>
+    <item><title>Not a link</title><guid isPermaLink="false">https://example.org/id</guid></item>
+    </channel></rss>`
+  const feed = parseSyndication(xml, 'https://example.org/blog/feed', 'customFeed')
+  assert.deepEqual(
+    feed.items.map((row) => row.title),
+    ['A short summary & a link']
+  )
+  const rdf =
+    '<rdf:RDF><channel><title>Older RSS</title></channel><item rdf:about="/entry"><title>Post</title></item></rdf:RDF>'
+  assert.equal(
+    parseSyndication(rdf, feed.link, 'customFeed').items[0].url,
+    'https://example.org/entry'
+  )
+})
+
+test('empty, unusable and non-feed refreshes fail instead of overwriting cached stories', () => {
+  const parse = (body: string) => parseSyndication(body, 'https://example.org/feed', 'customFeed')
+  assert.throws(() => parse('<rss><channel/></rss>'), /no readable entries/)
+  assert.throws(
+    () => parse('<feed><entry><title>Bad</title><link href="data:,bad"/></entry></feed>'),
+    /no readable entries/
+  )
+  assert.throws(() => parse('<html><feed><entry/></feed></html>'), /RSS or Atom/)
 })

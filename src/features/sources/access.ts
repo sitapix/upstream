@@ -25,6 +25,35 @@ export function sitePattern(url: URL) {
   return 'https://' + url.hostname + '/*'
 }
 
+export const customFeedUrl = (input: string) => {
+  let url: URL
+  try {
+    url = new URL(input.trim())
+  } catch {
+    throw new Error('Enter the full HTTPS URL of an RSS or Atom feed.')
+  }
+  if (url.protocol !== 'https:' || url.username || url.password) {
+    throw new Error('Use a public HTTPS feed URL without embedded credentials.')
+  }
+  sitePattern(url)
+  url.hash = ''
+  return url
+}
+
+// Only remember a redirect that adds or removes a trailing slash. Other targets
+// may be temporary, signed, or outside the site the reader granted access to.
+export function subscriptionUrl(requested: URL, resolved: string) {
+  const final = new URL(resolved)
+  if (
+    final.origin === requested.origin &&
+    final.search === requested.search &&
+    (final.pathname === requested.pathname + '/' || requested.pathname === final.pathname + '/')
+  ) {
+    return final.href
+  }
+  return requested.href
+}
+
 export function optionalSite(source: string) {
   return optionalPublishers.has(source) ? sitePattern(new URL(feedUrl(source))) : undefined
 }

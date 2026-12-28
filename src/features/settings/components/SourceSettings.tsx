@@ -1,5 +1,5 @@
 // Modified by the Upstream project from Hackertab (Apache-2.0).
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { FaBuilding, FaEnvelope, FaRss, FaUsers } from 'react-icons/fa'
 import { FiCheck } from 'react-icons/fi'
 import { Button, ChipsSet, ConfirmModal, Modal, showToast } from 'src/components/Elements'
@@ -7,6 +7,7 @@ import { SettingsContentLayout } from 'src/components/Layout/SettingsContentLayo
 import { matchesText } from 'src/features/search/matches'
 import { selectedSites } from 'src/features/sources/access'
 import { requestSites } from 'src/features/sources/permissions'
+import { BUILD_TARGET } from 'src/config'
 import { availableCards, SUPPORTED_CARDS } from 'src/config/supportedCards'
 import { useUserPreferences } from 'src/stores/preferences'
 import type { Option } from 'src/types'
@@ -14,22 +15,36 @@ import { CategoryButton, groupOptions, toggleCategory } from './CategoryButton'
 import { RssSetting } from './RssSetting'
 
 const SOURCE_GROUPS = [
+  { value: 'rss', label: 'Custom RSS Feeds', icon: <FaRss /> },
   { value: 'platforms', label: 'Platforms & Forums', icon: <FaUsers /> },
   { value: 'company-blogs', label: 'Engineering & Security Blogs', icon: <FaBuilding /> },
   { value: 'newsletters', label: 'Newsletters', icon: <FaEnvelope /> },
-  { value: 'rss', label: 'Custom RSS Feeds', icon: <FaRss /> },
 ]
 
 export default function SourceSettings() {
-  const { cards, addCard, removeCard, deleteFeed, userCustomCards, layout } = useUserPreferences()
+  const { cards, addCard, removeCard, deleteFeed, userCustomCards } = useUserPreferences()
   const [query, setQuery] = useState('')
   const [onlySelected, setOnlySelected] = useState(false)
   const [showAddSource, setShowAddSource] = useState(false)
+  const [addedFeed, setAddedFeed] = useState<string | null>(null)
   const [expandedCategories, setExpandedCategories] = useState(
     SOURCE_GROUPS.map((group) => group.value)
   )
   const [confirmDelete, setConfirmDelete] = useState<Option | null>(null)
-  const selected = new Set(availableCards(cards, userCustomCards, layout).map((card) => card.value))
+  const selected = new Set(availableCards(cards, userCustomCards, 'grid').map((card) => card.value))
+
+  function revealFeed(value: string) {
+    setShowAddSource(false)
+    setQuery('')
+    setExpandedCategories((groups) => (groups.includes('rss') ? groups : [...groups, 'rss']))
+    setAddedFeed(value)
+  }
+
+  useEffect(() => {
+    if (!addedFeed) return
+    document.getElementById('feed-' + addedFeed)?.focus()
+    setAddedFeed(null)
+  }, [addedFeed])
 
   async function toggle(value: string, active: boolean) {
     const feed = userCustomCards.find((card) => card.value === value)
@@ -45,12 +60,11 @@ export default function SourceSettings() {
   }
 
   const groupedSources = useMemo(() => {
-    const builtins = SUPPORTED_CARDS.filter((source) => layout !== 'grid' || source.value !== 'ai')
     const feeds = userCustomCards.map((source) => ({ ...source, icon: <FaRss /> }))
-    return groupOptions([...builtins, ...feeds], (source) =>
+    return groupOptions([...SUPPORTED_CARDS, ...feeds], (source) =>
       source.type === 'rss' ? 'rss' : source.category || 'platforms'
     )
-  }, [userCustomCards, layout])
+  }, [userCustomCards])
 
   const filtering = !!query.trim() || onlySelected
   const groups = SOURCE_GROUPS.map((group) => ({
@@ -65,7 +79,11 @@ export default function SourceSettings() {
   return (
     <SettingsContentLayout
       title="Sources"
-      description="Turn feeds on or off anytime. Some publishers need site access."
+      description={
+        BUILD_TARGET === 'extension'
+          ? 'Turn feeds on or off anytime. Some publishers need site access.'
+          : 'Turn feeds on or off anytime, or add a public RSS or Atom feed.'
+      }
       actions={
         <>
           <Button className="shrink-0 whitespace-nowrap" onClick={() => setShowAddSource(true)}>
@@ -84,12 +102,12 @@ export default function SourceSettings() {
         showModal={showAddSource}
         onClose={() => setShowAddSource(false)}
         header={{ title: 'Add RSS feed', icon: <FaRss /> }}>
-        <RssSetting active={showAddSource} onAdded={() => setShowAddSource(false)} />
+        <RssSetting active={showAddSource} onAdded={revealFeed} />
       </Modal>
       <ConfirmModal
         showModal={!!confirmDelete}
         title={confirmDelete ? `Delete ${confirmDelete.label}?` : 'Delete feed?'}
-        description="This removes the feed from your saved sources and dashboard."
+        description={`This removes ${confirmDelete?.feedUrl ?? 'the feed'} from your saved sources and dashboard.`}
         onClose={() => setConfirmDelete(null)}
         onConfirm={() => {
           if (!confirmDelete) return

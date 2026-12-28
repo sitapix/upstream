@@ -1,4 +1,9 @@
 // Modified by the Upstream project from Hackertab (Apache-2.0).
+import { ReadingKey, useReadingPosition } from '../List/readingPosition'
+import { useContext } from 'react'
+import { MdOutlineDragIndicator } from 'react-icons/md'
+import { ColumnMoveContext } from 'src/providers/ColumnMoveContext'
+import { showToast } from 'src/stores/ui'
 import { BsRssFill } from 'react-icons/bs'
 import type { CardPropsType } from 'src/types'
 
@@ -17,6 +22,36 @@ function cardIcon({ type, icon }: CardPropsType['meta']): React.ReactNode {
   return <BsRssFill />
 }
 
+function ColumnHandle({ meta }: CardPropsType) {
+  const move = useContext(ColumnMoveContext)
+  if (!move || move.sources.length < 2) return null
+  const index = move.sources.findIndex((card) => card.value === meta.value)
+  if (index < 0) return null
+  return (
+    <button
+      type="button"
+      className="column-handle"
+      aria-label={'Reorder ' + meta.label}
+      aria-describedby={move.instructions}
+      title="Drag to reorder, or press Space and use the arrow keys"
+      onPointerDown={(event) => {
+        if (!event.isPrimary || event.button !== 0) return
+        const button = event.currentTarget
+        move.start(index, () => button.focus(), {
+          pointer: event.nativeEvent,
+          onTap: () => showToast('Drag the handle to reorder columns.'),
+        })
+      }}
+      onClick={(event) => {
+        const button = event.currentTarget
+        if (event.detail) return
+        move.start(index, () => button.focus())
+      }}>
+      <MdOutlineDragIndicator aria-hidden="true" />
+    </button>
+  )
+}
+
 export function Card({
   ref,
   meta,
@@ -27,11 +62,13 @@ export function Card({
   settingsComponent,
   children,
 }: RootCardProps): React.JSX.Element {
+  const position = useReadingPosition(JSON.stringify([meta.value, scrollKey]))
   return (
     <div
       ref={ref}
       className="card-shell flex snap-start flex-col overflow-hidden bg-card-bg rounded-2xl border border-card-border">
       <div className="source-heading flex min-h-14 shrink-0 items-center gap-2 pr-2 pl-4">
+        <ColumnHandle meta={meta} />
         <span
           aria-hidden="true"
           data-source={meta.value}
@@ -51,9 +88,10 @@ export function Card({
 
       {toolbar}
       <div
-        key={scrollKey}
+        key={position.key}
+        ref={position.ref}
         className="source-list app-scrollbar flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-y-contain [&>*]:shrink-0">
-        {children}
+        <ReadingKey value={position.key}>{children}</ReadingKey>
       </div>
     </div>
   )

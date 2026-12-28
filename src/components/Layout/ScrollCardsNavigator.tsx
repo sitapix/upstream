@@ -3,6 +3,7 @@ import { MenuDivider, MenuItem } from '@szhsin/react-menu'
 import { useLayoutEffect, useState } from 'react'
 import { FiChevronDown, FiChevronLeft, FiChevronRight, FiLayers, FiSliders } from 'react-icons/fi'
 import type { SupportedCardType } from 'src/types'
+import { FilterMenuItems } from '../Elements/FilterMenuItems'
 import { MENU_ITEM_CLASS, PopupMenu } from '../Elements/PopupMenu'
 
 function cardStep(container: HTMLElement) {
@@ -76,32 +77,52 @@ export function ScrollCardsNavigator({ container, sources }: Props) {
             className="pressable source-picker flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium hover:bg-button-bg pointer-coarse:min-h-11"
             title="Jump to a source or manage sources">
             <FiLayers className="max-sm:hidden" aria-hidden="true" />
-            <span className={paged ? 'sr-only' : undefined}>Jump to source</span>
+            <span className={paged ? 'sr-only' : 'max-sm:sr-only'}>Jump to source</span>
+            {!paged && (
+              <span aria-hidden="true" className="sm:hidden">
+                Sources
+              </span>
+            )}
             {paged && (
               <span className="font-normal text-text-secondary tabular-nums">
-                {rangeLabel} of {total}
+                {rangeLabel}
+                <span className="hidden sm:inline"> of </span>
+                <span className="sm:hidden">/</span>
+                {total}
               </span>
             )}
             <FiChevronDown aria-hidden="true" />
           </button>
         }>
-        {sources.map(({ value, label }, index) => (
-          <MenuItem
-            key={value}
-            className={MENU_ITEM_CLASS}
-            onClick={() => {
-              const card = container?.querySelectorAll<HTMLElement>(':scope > [data-card-wrapper]')[
-                index
-              ]
-              card?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: behavior() })
-              card?.focus({ preventScroll: true })
-            }}>
-            <span className="truncate">{label}</span>
-            {index >= start && index < end && (
-              <span className="ml-auto text-xs text-text-secondary">Visible</span>
-            )}
-          </MenuItem>
-        ))}
+        <FilterMenuItems label="Find a source" items={sources}>
+          {(visible) =>
+            visible.map((source) => {
+              const index = sources.indexOf(source)
+              return (
+                <MenuItem
+                  data-filter-result
+                  key={source.value}
+                  className={MENU_ITEM_CLASS}
+                  onClick={() => {
+                    const card = container?.querySelectorAll<HTMLElement>(
+                      ':scope > [data-card-wrapper]'
+                    )[index]
+                    card?.scrollIntoView({
+                      block: 'nearest',
+                      inline: 'nearest',
+                      behavior: behavior(),
+                    })
+                    card?.focus({ preventScroll: true })
+                  }}>
+                  <span className="truncate">{source.label}</span>
+                  {index >= start && index < end && (
+                    <span className="ml-auto text-xs text-text-secondary">Visible</span>
+                  )}
+                </MenuItem>
+              )
+            })
+          }
+        </FilterMenuItems>
         <MenuDivider />
         <MenuItem className={MENU_ITEM_CLASS} href="#/settings/sources">
           <FiSliders /> Manage sources

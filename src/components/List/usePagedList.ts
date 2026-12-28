@@ -1,5 +1,6 @@
 // Modified by the Upstream project from Hackertab (Apache-2.0).
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { pageToRestore, ReadingKey } from './readingPosition'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useUserPreferences } from 'src/stores/preferences'
 import { readKey, useReadPosts } from 'src/stores/readPosts'
 
@@ -12,15 +13,18 @@ export function useHiddenPostIds(): ReadonlySet<string> | null {
 export function usePagedList<T extends { id: string }>(
   items: T[] | undefined,
   pageSize: number,
-  limit = Infinity
+  limit = Infinity,
+  view?: string
 ) {
-  const [count, setCount] = useState(pageSize)
+  const cardKey = useContext(ReadingKey)
+  const [requested, setCount] = useState(pageSize)
   const nextPage = useRef<HTMLDivElement>(null)
   const read = useHiddenPostIds()
   const filtered = useMemo(() => {
     if (!items) return []
     return read ? items.filter((item) => !read.has(readKey(item.id))) : items
   }, [items, read])
+  const count = Math.max(requested, pageToRestore(view ?? cardKey, filtered, pageSize))
   const hasMore = count < Math.min(filtered.length, limit)
   const visible = useMemo(() => filtered.slice(0, Math.min(count, limit)), [filtered, count, limit])
 
@@ -37,7 +41,7 @@ export function usePagedList<T extends { id: string }>(
     )
     observer.observe(marker)
     return () => observer.disconnect()
-  }, [count, hasMore, pageSize])
+  }, [count, hasMore, pageSize, view, cardKey])
 
   return { visible, nextPage: hasMore ? nextPage : null }
 }

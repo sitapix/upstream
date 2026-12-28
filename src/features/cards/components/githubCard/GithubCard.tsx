@@ -6,7 +6,8 @@ import { ListComponent } from 'src/components/List'
 import { githubLabels, githubViews, type GithubView } from 'src/features/sources/github'
 import { useUserPreferences } from 'src/stores/preferences'
 import type { CardPropsType, Option, Repository } from 'src/types'
-import { GLOBAL_TAG, useGetGithubRepos } from '../../api/getGithubRepos'
+import { useDashboardFeed } from 'src/features/feed/components/DashboardFeed'
+import { GLOBAL_TAG } from '../../api/getGithubRepos'
 import { useLazyListLoad } from '../../hooks/useLazyListLoad'
 import { CardLanguagePill } from '../CardLanguagePill'
 import { CardSettings } from '../CardSettings'
@@ -38,8 +39,9 @@ export default function GithubCard(props: CardPropsType) {
   const { meta } = props
   const { ref, isVisible } = useLazyListLoad()
   const setCardSettings = useUserPreferences((state) => state.setCardSettings)
-  const { data, error, isLoading, unavailable, selectedTag, view, sortBy, under1k } =
-    useGetGithubRepos(isVisible)
+  const { github, sources } = useDashboardFeed()
+  const { error, isLoading, unavailable, selectedTag, view, sortBy, under1k } = github
+  const data = sources.get('github')!.data as Repository[]
 
   return (
     <Card
@@ -100,7 +102,7 @@ export default function GithubCard(props: CardPropsType) {
         limit={data.length}
         error={error}
         sourceLink={meta.link}
-        isLoading={isLoading}
+        isLoading={!isVisible || isLoading}
         renderItem={renderItem}
       />
     </Card>

@@ -20,7 +20,6 @@ const sourceDetails: Record<string, string> = {
   hackernoon: 'Technology news',
   conferences: 'Developer conferences',
   freecodecamp: 'Programming tutorials',
-  ai: 'Stories from your sources',
   'company-blogs': 'Company blog',
   newsletters: 'Newsletter',
 }
@@ -39,7 +38,7 @@ export function SourcePicker({ options, selected, onChange }: Props) {
     matchesText(query, source.label, source.subtitle, sourceDetails[source.value])
   )
   const paged = options.length > 5
-  const canOpen = selected.some((name) => name !== 'ai')
+  const canOpen = selected.length > 0
 
   function scroll(direction: number) {
     if (list.current) list.current.scrollBy({ top: direction * list.current.clientHeight })
