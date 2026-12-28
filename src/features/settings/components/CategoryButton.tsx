@@ -27,6 +27,7 @@ type CategoryButtonProps = {
   icon: ReactNode
   expanded: boolean
   controls?: string
+  count?: string
   onToggle: () => void
 }
 
@@ -35,6 +36,7 @@ export function CategoryButton({
   icon,
   expanded,
   controls,
+  count,
   onToggle,
 }: CategoryButtonProps): React.JSX.Element {
   return (
@@ -50,6 +52,9 @@ export function CategoryButton({
         </span>
       )}
       <span>{label}</span>
+      {count && (
+        <span className="text-xs font-normal tabular-nums text-text-secondary">{count}</span>
+      )}
       <BsChevronDown
         className="disclosure-chevron text-xs text-text-secondary"
         aria-hidden="true"

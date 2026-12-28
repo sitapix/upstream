@@ -1,4 +1,5 @@
-import type { Tag } from 'src/config/topics'
+import { addTopics, type Tag } from 'src/config/topics'
+import type { SetupDraft } from 'src/features/onboarding/types'
 import { articleTopic } from 'src/features/sources/articleSettings'
 import type {
   CardSettingsType,
@@ -10,6 +11,7 @@ import type {
 } from 'src/types'
 import { restoreCards, restorePreferences } from './restorePreferences'
 import { createSharedStore } from './sharedStore'
+import { showToast } from './ui'
 import { migratePreferences } from './upgradeSources'
 
 type GeneralPreferences = {
@@ -25,6 +27,7 @@ export type UserPreferencesState = GeneralPreferences & {
   userSelectedTags: Tag[]
   activeUserTag: string | null
   onboardingCompleted: boolean
+  setupDraft: SetupDraft | null
   occupation: string | null
   cards: SelectedCard[]
   cardsSettings: Record<string, CardSettingsType>
@@ -39,12 +42,14 @@ type UserPreferencesStoreActions = {
   setOpenLinksNewTab: (openLinksNewTab: boolean) => void
   setListingMode: (listingMode: ListingMode) => void
   addCard: (name: string, kind: SelectedCard['type']) => void
-  removeCard: (name: string) => void
+  removeCard: (name: string, label?: string) => void
   addFeed: (feed: SupportedCardType) => void
   deleteFeed: (name: string) => void
   setActiveUserTag: (tag: string | null) => void
   followTag: (tag: Tag) => void
   unfollowTag: (tag: Tag) => void
+  updateTopics: (tags: Tag[], follow: boolean) => void
+  saveSetupDraft: (draft: SetupDraft) => void
   setMaxVisibleCards: (maxVisibleCards: number) => void
   setCardSettings: (card: string, settings: CardSettingsType) => void
   completeOnboarding: (preset: OnboardingPreset, cards: SelectedCard[]) => void
@@ -55,11 +60,11 @@ type UserPreferencesStoreActions = {
 // Cards inherit the dashboard topic unless the user chooses a per-source override.
 function clearCardTopics(
   state: UserPreferencesState,
-  removed?: string
+  removed?: Set<string>
 ): Record<string, CardSettingsType> {
   const settings = { ...state.cardsSettings }
   for (const [name, { language, ...other }] of Object.entries(settings)) {
-    if (language === undefined || (removed !== undefined && language !== removed)) continue
+    if (language === undefined || (removed && !removed.has(language))) continue
     if (Object.keys(other).length) settings[name] = other
     else delete settings[name]
   }
@@ -69,13 +74,21 @@ function clearCardTopics(
 type Preferences = UserPreferencesState & UserPreferencesStoreActions
 type PreferenceEdit =
   | { type: 'preference'; patch: Partial<GeneralPreferences> }
-  | { type: 'add'; name: string; kind: SelectedCard['type']; feed?: SupportedCardType }
+  | {
+      type: 'add'
+      name: string
+      kind: SelectedCard['type']
+      feed?: SupportedCardType
+      index?: number
+    }
   | { type: 'remove'; name: string; deleteFeed?: boolean }
   | { type: 'move'; source: string; target: string; after: boolean }
   | { type: 'settings'; card: string; settings: CardSettingsType }
   | { type: 'topic'; tag: string | null }
   | { type: 'follow'; tag: Tag }
   | { type: 'unfollow'; value: string }
+  | { type: 'topics'; tags: Tag[]; follow: boolean }
+  | { type: 'draft'; draft: SetupDraft }
   | ({ type: 'onboard'; cards: SelectedCard[] } & OnboardingPreset)
 
 function editPreferences(
@@ -91,8 +104,10 @@ function editPreferences(
       const feeds = state.userCustomCards
       if (feed && feeds.some((c) => c.value === name || c.feedUrl === feed.feedUrl)) return state
       if (kind === 'rss' && !feed && !feeds.some((c) => c.value === name)) return state
+      const cards = [...state.cards]
+      cards.splice(edit.index ?? cards.length, 0, { name, type: kind, id: cards.length })
       return {
-        cards: [...state.cards, { name, type: kind, id: state.cards.length }],
+        cards: restoreCards(cards),
         userCustomCards: feed ? [...feeds, feed] : feeds,
       }
     }
@@ -126,26 +141,39 @@ function editPreferences(
         ? state
         : { userSelectedTags: [...state.userSelectedTags, edit.tag] }
     case 'unfollow':
-      return {
-        cardsSettings: clearCardTopics(state, edit.value),
-        activeUserTag: state.activeUserTag === edit.value ? null : state.activeUserTag,
-        userSelectedTags: state.userSelectedTags.filter((tag) => tag.value !== edit.value),
+    case 'topics': {
+      if (edit.type === 'topics' && edit.follow) {
+        return { userSelectedTags: addTopics(state.userSelectedTags, edit.tags) }
       }
+      const removed = new Set(
+        edit.type === 'unfollow' ? [edit.value] : edit.tags.map((tag) => tag.value)
+      )
+      const userSelectedTags = state.userSelectedTags.filter((tag) => !removed.has(tag.value))
+      if (!userSelectedTags.length) removed.add('myLangs')
+      return {
+        cardsSettings: clearCardTopics(state, removed),
+        activeUserTag: removed.has(state.activeUserTag ?? '') ? null : state.activeUserTag,
+        userSelectedTags,
+      }
+    }
+    case 'draft':
+      return state.onboardingCompleted ? state : { setupDraft: edit.draft }
     case 'onboard': {
       const { value, language, cards, tags } = edit
       const cardsSettings = clearCardTopics(state)
-      if (language) {
+      if (language && tags.some((tag) => tag.value === language)) {
         for (const { name } of cards) {
-          if (name === 'github' || name === 'hackernews') continue
-          cardsSettings[name] = { ...cardsSettings[name], sortBy: 'published_at' }
-          if (articleTopic(name)) cardsSettings[name].language = language
+          if (articleTopic(name)) {
+            cardsSettings[name] = { sortBy: 'published_at', ...cardsSettings[name], language }
+          }
         }
       }
       return {
         occupation: value,
         userSelectedTags: tags,
         activeUserTag: null,
-        cards,
+        cards: restoreCards([...cards, ...state.cards.filter((card) => card.type === 'rss')]),
+        setupDraft: null,
         cardsSettings,
         onboardingCompleted: true,
       }
@@ -163,6 +191,7 @@ export const useUserPreferences = createSharedStore<Preferences, PreferenceEdit>
     maxVisibleCards: 4,
     theme: 'dark',
     onboardingCompleted: false,
+    setupDraft: null,
     listingMode: 'normal',
     openLinksNewTab: true,
     cards: [
@@ -183,7 +212,15 @@ export const useUserPreferences = createSharedStore<Preferences, PreferenceEdit>
       send({ type: 'preference', patch: { maxVisibleCards } }),
     setShowReadPosts: (showReadPosts) => send({ type: 'preference', patch: { showReadPosts } }),
     addCard: (name, kind) => send({ type: 'add', name, kind }),
-    removeCard: (name) => send({ type: 'remove', name }),
+    removeCard: (name, label) => {
+      const card = get().cards.find((item) => item.name === name)
+      if (!card) return
+      send({ type: 'remove', name })
+      if (label)
+        showToast(label + ' removed', 'info', () =>
+          send({ type: 'add', name, kind: card.type, index: card.id })
+        )
+    },
     addFeed: (feed) => send({ type: 'add', name: feed.value, kind: 'rss', feed }),
     deleteFeed: (name) => send({ type: 'remove', name, deleteFeed: true }),
     completeOnboarding: ({ value, tags, language }, cards) =>
@@ -197,6 +234,8 @@ export const useUserPreferences = createSharedStore<Preferences, PreferenceEdit>
     },
     followTag: (tag) => send({ type: 'follow', tag }),
     unfollowTag: ({ value }) => send({ type: 'unfollow', value }),
+    updateTopics: (tags, follow) => send({ type: 'topics', tags, follow }),
+    saveSetupDraft: (draft) => send({ type: 'draft', draft }),
   }),
   {
     name: 'preferences_storage',

@@ -20,29 +20,33 @@ Run `pnpm package:stores` in the checkout to prepare the extensions, reviewer so
 
 **Summary**
 
-Read Hacker News, discover new GitHub projects and follow developer blogs and RSS feeds in your new tab.
+Make your new tab a developer dashboard with Hacker News, GitHub projects, engineering blogs and your own RSS feeds.
 
 **Description**
 
-Upstream replaces your new tab with a reading dashboard for developers. Pick a few sources, read them side by side or mix them in a single feed that skips duplicate links.
+Open a new tab to see developer news, projects and tutorials from the sources you choose. Read them side by side or switch to a single feed that skips duplicate links.
+
+Start with General, or pick Frontend, Backend, Mobile, DevOps, Data, Security or AI & ML. Choose Custom to start from scratch or Everything to browse the full catalog. Upstream saves your progress if you leave during setup.
 
 - Read Hacker News discussions, browse Show HN and find projects on GitHub by language and age.
-- Follow developer publications, company blogs and newsletters. Add your own public HTTPS RSS or Atom feeds.
+- Follow publications such as This Week in React, Android Weekly, Docker Blog, DuckDB Blog and Krebs on Security. Add your own public HTTPS RSS or Atom feeds.
+- Search topics, select the ones you care about and change them anytime. Remove a feed and undo the change in one click.
+- Preview another preset in Settings. Switching keeps your custom feeds, saved links and reading history.
 - Press / to search your feeds and bookmarks by title, topic or domain. Use the arrow keys to pick a result and Enter to open it.
 - Save links for later, hide stories you’ve read and export your bookmarks. Recent feed results stay available during outages.
 - Reorder columns, adjust reading density and switch between light, dark and system themes.
 
 No sign-in, ads or analytics. Your address bar and default search engine stay the same.
 
-Search runs locally. Your settings, saved links and read status stay in this browser. Upstream requests public feeds from your selected publishers and APIs, including topic or language filters and public story IDs when needed. Some sources and custom feeds ask for optional site access. You can decline and keep reading other feeds. Choosing an online calendar sends the public event details to that service.
+Search runs locally. Your setup choices, settings, saved links and read status stay in this browser. Upstream requests public feeds from your selected publishers and APIs, including topic or language filters and public story IDs when needed. Some sources and custom feeds ask for optional site access. You can decline and keep reading other feeds. Choosing an online calendar sends the public event details to that service.
 
 Upstream is an independent open-source project based on Hackertab. It is unaffiliated with the publishers it displays.
 
 **Suggested categories** Developer Tools on Chrome and News, RSS & Blogs on Firefox. Use English for this release.
 
-**Release notes for 2.2.0**
+**Release notes for 2.3.0**
 
-The default dashboard now works without website permission prompts. Hacker News and GitHub Projects use their public APIs. Browse new repositories by age, jump to a column or open Sources and Topics from the dashboard. We retired several discovery feeds, stopped loading remote thumbnails and kept your bookmarks and custom subscriptions.
+Each developer focus now starts with a different set of feeds. Build a dashboard from scratch with Custom or choose Everything and narrow it down. Setup remembers unfinished choices. Preview another preset in Settings, undo source removals and manage topics in bulk. New feeds include DuckDB Blog, Krebs on Security and Schneier on Security. Existing dashboards keep their selections.
 
 ## Listing artwork
 
@@ -54,7 +58,7 @@ Use the numbered screenshots in order. Each is an unedited 1280 × 800 capture o
 | [02-feed.png](02-feed.png) | Read one combined feed in light mode. |
 | [03-search.png](03-search.png) | Search feeds and saved links without sending the query anywhere. |
 | [04-sources.png](04-sources.png) | Choose individual publications or add your own feed. |
-| [05-setup.png](05-setup.png) | Pick a focus and customize your first dashboard. |
+| [05-setup.png](05-setup.png) | Pick a focus and adjust sources and topics before you start. |
 
 The [128 × 128 icon](../../public/logos/store128.png) is in both packages. Use the [440 × 280 promotional tile](promo-440x280.png) and [1400 × 560 marquee](marquee-1400x560.png) in Chrome's corresponding image fields.
 
@@ -70,7 +74,7 @@ Replace the new tab with a customizable reading dashboard for developer news, pr
 | --- | --- |
 | New tab override | Loads the packaged dashboard whenever the user opens a new tab. The toolbar button opens the same page. |
 | Required website permissions | None. The General preset uses public APIs and feeds that accept anonymous requests across origins. |
-| Optional `https://*/*` | Users can add public RSS or Atom feeds from HTTPS hosts they choose. Some built-in publishers also need cross-origin access. The extension requests only the chosen hosts when users open their selected preset, enable a source, add a feed or choose Allow access. |
+| Optional `https://*/*` | Users can add public RSS or Atom feeds from HTTPS hosts they choose. Some built-in publishers also need cross-origin access. The extension requests only the chosen hosts when users finish setup, apply a preset, enable a source, add a feed or choose Allow access. Browsing presets alone makes no feed requests. |
 
 **Remote code** No. Scripts, styles, parsers and the new tab page ship in the ZIP. Remote inputs consist of JSON, RSS and Atom data. Upstream displays text and links, ignores remote images and never executes publisher code.
 
@@ -82,7 +86,9 @@ Submit for desktop Firefox 142 or newer. The manifest declares `websiteContent` 
 
 **Reviewer instructions**
 
-No login or API key is needed. Open a new tab, keep General selected and choose Open dashboard. Switch between Columns and Feed. Save a link and press / to find it. Choose Sources, search for Lobsters and select it. Decline access to verify other feeds still work. Select it again, allow access and choose Done to read it. Adding a custom RSS or Atom feed requests access to its host and validates the address.
+No login or API key is needed. Open a new tab, choose Custom and check a feed. Reload the tab to verify the draft. Switch to General and choose Open dashboard. Switch between Columns and Feed. Save a link and press / to find it. Remove a source from its column menu and choose Undo. In Topics, try Select all, Clear all and search. Under Settings → Presets, preview a different selection and cancel the confirmation to keep the dashboard.
+
+Choose Sources, search for Lobsters and select it. Decline access to verify other feeds still work. Select it again, allow access and choose Done to read it. Adding a custom RSS or Atom feed requests access to its host and validates the address.
 
 The included source README explains how to reproduce the minified Vite build with Node.js 26.15.1 and pnpm 12.29.0. Run `pnpm install --frozen-lockfile`, then `pnpm build:firefox`. Compare `dist/firefox` with the uploaded package. See [Mozilla's source submission instructions](https://extensionworkshop.com/documentation/publish/source-code-submission/).
 

@@ -217,7 +217,7 @@ export const CardSettings = memo(function CardSettings({
           <BsBoxArrowInUpRight /> {openLinksNewTab ? 'Open in new tab' : 'Open source'}
         </MenuItem>
       )}
-      <MenuItem className={MENU_ITEM_CLASS} onClick={() => removeCard(id)}>
+      <MenuItem className={MENU_ITEM_CLASS} onClick={() => removeCard(id, label)}>
         <IoTrashBinOutline /> Remove source
       </MenuItem>
     </PopupMenu>

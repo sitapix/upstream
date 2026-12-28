@@ -7,3 +7,6 @@ export type Occupation = {
   sources: string[] | 'all'
   tags: string[] | 'all'
 }
+
+export type PresetChoices = { sources: string[]; topics: string[] }
+export type SetupDraft = { focus: string; picks: Record<string, PresetChoices> }

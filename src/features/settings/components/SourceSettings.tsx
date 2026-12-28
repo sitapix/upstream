@@ -14,7 +14,7 @@ import { RssSetting } from './RssSetting'
 
 const SOURCE_GROUPS = [
   { value: 'platforms', label: 'Platforms & Forums', icon: <FaUsers /> },
-  { value: 'company-blogs', label: 'Company Blogs', icon: <FaBuilding /> },
+  { value: 'company-blogs', label: 'Engineering & Security Blogs', icon: <FaBuilding /> },
   { value: 'newsletters', label: 'Newsletters', icon: <FaEnvelope /> },
   { value: 'rss', label: 'Custom RSS Feeds', icon: <FaRss /> },
 ]
@@ -31,10 +31,10 @@ export default function SourceSettings() {
   const selected = new Set(availableCards(cards, userCustomCards, layout).map((card) => card.value))
 
   async function toggle(value: string, active: boolean) {
-    if (!active) return removeCard(value)
     const feed = userCustomCards.find((card) => card.value === value)
     const source = feed ?? SUPPORTED_CARDS.find((card) => card.value === value)
     if (!source) return
+    if (!active) return removeCard(value, source.label)
     try {
       await requestSites(selectedSites([source]))
       addCard(value, source.type)
@@ -64,7 +64,7 @@ export default function SourceSettings() {
   return (
     <SettingsContentLayout
       title="Sources"
-      description="Choose your feeds. Some publishers need site access."
+      description="Turn feeds on or off anytime. Some publishers need site access."
       actions={
         <>
           <Button className="shrink-0 whitespace-nowrap" onClick={() => setShowAddSource(true)}>

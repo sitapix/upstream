@@ -9,7 +9,10 @@ Turn a new tab into a reading list for developer news, releases and projects. Up
 
 ## Reading
 
-- Choose a focus on first launch. Adjust your picks in **Settings → Sources**, or add a public HTTPS RSS or Atom feed. Some publishers need site access. You can decline and keep reading other feeds.
+- Start with **General**, pick a developer focus or choose **Custom** to build your own list. **Everything** selects every built-in source and topic. Setup remembers your choices if you leave and come back.
+- Choose **Settings → Presets** to preview another starting point. Applying one replaces your built-in sources and topic filters. Your custom feeds, bookmarks and read history stay saved.
+- Change individual feeds in **Sources** or add a public HTTPS RSS or Atom feed. Use **Undo** to put a removed source back in its original position, or find it again under **All sources**. Some publishers need site access. You can decline and keep reading other feeds.
+- Open **Topics** to add or remove filters. **Select all** and **Clear all** work across the catalog. When you search, the controls apply only to matching topics.
 - Choose **Columns** for separate feeds or **Feed** to mix sources and skip duplicate links. Use the column counter to jump to a source, or use the left and right arrow keys to move one column at a time.
 - Press **/** on the dashboard to find stories and bookmarks. Use **↑** and **↓** to select a result, **Enter** to open it and **Esc** to close search. The query stays in your browser.
 - Opening a story marks it read. Choose **Unread** to hide read stories. Bookmark a link to keep it. You can undo a removal or export bookmarks as JSON in Settings.
@@ -46,7 +49,7 @@ Open the URL Vite prints. The dev and preview servers relay a fixed set of feeds
 
 Open a new tab. If another extension controls new tabs, disable it in the test profile first. The Upstream toolbar button also opens the dashboard.
 
-To test the built Chrome extension in an isolated Chromium profile, run `pnpm exec playwright install --no-shell chromium` once, then `pnpm test:chrome`. Set `CHROMIUM_PATH` to use an existing Playwright Chromium executable. The smoke test covers publisher requests, optional permissions, error recovery, offline reading, search and bookmarks with fixture responses. It also verifies that a headline containing HTML appears as literal text and that the extension blocks raw HTML assignments to standard and custom elements.
+To test the built Chrome extension in an isolated Chromium profile, run `pnpm exec playwright install --no-shell chromium` once, then `pnpm test:chrome`. Set `CHROMIUM_PATH` to use an existing Playwright Chromium executable. The smoke test covers setup drafts, preset changes, topic selection, source removal and undo, publisher requests, optional permissions, error recovery, offline reading, search and bookmarks with fixture responses. It also verifies that a headline containing HTML appears as literal text and that the extension blocks raw HTML assignments to standard and custom elements.
 
 See the [submission guide](docs/store/README.md) for listing copy, screenshots, permissions and reviewer notes.
 

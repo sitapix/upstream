@@ -33,11 +33,11 @@ export function Toast() {
           ) : (
             <FiCheckCircle aria-hidden="true" className="shrink-0 text-success" />
           )}
-          {notice.message}
+          <span className="min-w-0 line-clamp-3 wrap-anywhere">{notice.message}</span>
           {notice.undo && (
             <button
               type="button"
-              className="ml-2 flex min-h-8 items-center gap-1 font-semibold text-accent hover:underline"
+              className="ml-2 flex min-h-10 shrink-0 items-center gap-1 font-semibold text-accent hover:underline"
               onClick={() => {
                 setPaused(false)
                 useUiStore.setState({ notice: null })

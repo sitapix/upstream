@@ -9,6 +9,7 @@ const optionalPublishers = new Set([
   'console',
   'docker',
   'hackernoon',
+  'krebs',
   'lobsters',
   'logrocket',
   'medium',
@@ -16,6 +17,7 @@ const optionalPublishers = new Set([
   'netflix',
   'openai',
   'producthunt',
+  'schneier',
 ])
 
 export function sitePattern(url: URL) {

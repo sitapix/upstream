@@ -1,190 +1,215 @@
-import { useRef, useState } from 'react'
-import { FiArrowRight, FiChevronDown, FiChevronUp } from 'react-icons/fi'
+import { useState } from 'react'
+import { FiArrowRight, FiCheck } from 'react-icons/fi'
+import { Button, Modal, showToast } from 'src/components/Elements'
 import { Privacy } from 'src/components/Elements/Privacy'
-import { showToast } from 'src/stores/ui'
+import { SUPPORTED_CARDS } from 'src/config/supportedCards'
+import { addTopics, topics } from 'src/config/topics'
+import { TopicPicker } from 'src/features/settings/components/TopicPicker'
 import { selectedSites } from 'src/features/sources/access'
 import { requestSites } from 'src/features/sources/permissions'
-import { SUPPORTED_CARDS } from 'src/config/supportedCards'
 import { useUserPreferences } from 'src/stores/preferences'
-import { createPresets } from '../../presets'
+import { createPresets, presetChoices, selectedOptions } from '../../presets'
+import type { PresetChoices, SetupDraft } from '../../types'
+import { SourcePicker } from '../SourcePicker'
 
 const presets = createPresets(SUPPORTED_CARDS)
 
-const sourceDetails: Record<string, string> = {
-  hackernews: 'Stories and discussions',
-  github: 'Popular new repositories',
-  producthunt: 'Product launches',
-  devto: 'Developer tutorials',
-  medium: 'Articles and essays',
-  hackernoon: 'Technology news',
-  lobsters: 'Programming discussions',
-  conferences: 'Developer conferences',
-  freecodecamp: 'Programming tutorials',
-  ai: 'Stories from your sources',
-  'company-blogs': 'Company blog',
-  newsletters: 'Newsletter',
+function initialPreview(): SetupDraft {
+  const { cards, userSelectedTags, occupation } = useUserPreferences.getState()
+  const focus = presets.find((role) => role.value === occupation)?.value ?? 'custom'
+  return {
+    focus,
+    picks: {
+      [focus]: {
+        sources: cards.filter((card) => card.type === 'supported').map((card) => card.name),
+        topics: userSelectedTags.map((tag) => tag.value),
+      },
+    },
+  }
 }
 
-type ScrollEdge = 'start' | 'end' | null
-
-function scrollEdge({ scrollTop, scrollHeight, clientHeight }: HTMLDivElement): ScrollEdge {
-  if (scrollTop <= 1) return 'start'
-  if (scrollTop + clientHeight >= scrollHeight - 1) return 'end'
-  return null
-}
-
-export function HelloTab(): React.JSX.Element {
-  const { occupation, completeOnboarding } = useUserPreferences()
-  const [focus, setFocus] = useState(
-    () => presets.find((role) => role.value === occupation) ?? presets[0]
+export function HelloTab({ editing = false }: { editing?: boolean }) {
+  const { setupDraft, saveSetupDraft, completeOnboarding } = useUserPreferences()
+  const [initial] = useState<SetupDraft>(() =>
+    editing ? initialPreview() : { focus: presets[0].value, picks: {} }
   )
-  const [exclusions, setExclusions] = useState<Record<string, string[]>>({})
-  const excluded = exclusions[focus.value] ?? []
-  const selected = focus.sources.filter(({ value }) => !excluded.includes(value))
-  const sites = selectedSites(selected)
-  const sourceList = useRef<HTMLDivElement>(null)
-  const [edge, setEdge] = useState<ScrollEdge>('start')
-
-  function scrollSources(direction: number) {
-    const list = sourceList.current
-    if (list) list.scrollBy({ top: direction * list.clientHeight })
-  }
-
-  function selectSource(name: string, checked: boolean): void {
-    setExclusions((current) => {
-      const names = current[focus.value] ?? []
-      return {
-        ...current,
-        [focus.value]: checked ? names.filter((value) => value !== name) : [...names, name],
-      }
-    })
-  }
-
+  const [preview, setPreview] = useState(initial)
+  const draft = editing ? preview : (setupDraft ?? initial)
+  const save = editing ? setPreview : saveSetupDraft
+  const focus = presets.find((role) => role.value === draft.focus) ?? presets[0]
+  const defaults = presetChoices(focus)
+  const picks = draft.picks[focus.value] ?? defaults
+  const customized =
+    picks.sources.join() !== defaults.sources.join() ||
+    picks.topics.join() !== defaults.topics.join()
+  const [editTopics, setEditTopics] = useState(false)
+  const [confirm, setConfirm] = useState(false)
   const [opening, setOpening] = useState(false)
-  const canOpen = selected.some((source) => source.value !== 'ai')
+  // Include manually added sources when previewing the current preset.
+  const current = initial.picks[focus.value]?.sources ?? []
+  const options = selectedOptions(SUPPORTED_CARDS, [
+    ...focus.sources.map((source) => source.value),
+    ...current,
+  ])
+  const selected = selectedOptions(options, picks.sources)
+  const names = selected.map((source) => source.value)
+  const tags = selectedOptions(topics, picks.topics)
+  const sites = selectedSites(selected)
+  const canOpen = names.some((name) => name !== 'ai')
+  const summary = !tags.length
+    ? 'No topics selected'
+    : tags.length === topics.length
+      ? 'All ' + topics.length + ' topics'
+      : tags
+          .slice(0, 7)
+          .map((tag) => tag.label)
+          .join(', ') + (tags.length > 7 ? ' +' + (tags.length - 7) : '')
 
-  async function openDashboard() {
+  function update(changes: Partial<PresetChoices>) {
+    save({ focus: focus.value, picks: { ...draft.picks, [focus.value]: { ...picks, ...changes } } })
+  }
+
+  async function apply() {
     if (!canOpen || opening) return
     setOpening(true)
     try {
       await requestSites(sites)
     } catch (error) {
-      // Keep the selection. A declined site can be enabled from its column later.
+      // A declined publisher can be enabled from its column later.
       showToast(error instanceof Error ? error.message : 'Some feeds need site access.', 'error')
     }
+    if (!editing && useUserPreferences.getState().onboardingCompleted) return
     completeOnboarding(
-      focus,
-      selected.map(({ value }, id) => ({ name: value, id, type: 'supported' }))
+      { value: focus.value, language: focus.language, tags },
+      names.map((name, id) => ({ name, id, type: 'supported' }))
     )
+    if (editing) location.hash = '#/'
   }
 
   return (
-    <div className="wrap">
-      <div className="setup-grid">
-        <div className="hero__text">
-          <h1>Set up your new tab</h1>
-          <p className="hero__lead">Pick a focus, then choose your news and project feeds.</p>
-          <div role="group" aria-label="Developer focus" className="focus-grid">
-            {presets.map((role) => (
+    <div className={editing ? 'preset-editor setup-grid' : 'wrap setup-grid'}>
+      <div className="hero__text">
+        {!editing && (
+          <>
+            <h1>Set up your new tab</h1>
+            <p className="hero__lead">
+              Pick a focus. Setup saves your progress. You can change sources and topics anytime.
+            </p>
+          </>
+        )}
+        <div role="group" aria-label="Developer focus" className="focus-grid">
+          {presets.map((role) => (
+            <button
+              key={role.value}
+              type="button"
+              disabled={opening}
+              aria-pressed={focus === role}
+              onClick={() => save({ ...draft, focus: role.value })}>
+              <role.icon aria-hidden="true" />
+              {role.title}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="hero__media">
+        <div className="setup-picker">
+          <SourcePicker
+            key={focus.value}
+            options={options}
+            selected={names}
+            onChange={(sources) => update({ sources })}
+          />
+          <div className="setup-topics">
+            <div className="flex items-center justify-between gap-3">
+              <span>Topics</span>
               <button
                 type="button"
-                key={role.value}
-                aria-pressed={focus === role}
-                onClick={() => {
-                  if (focus === role) return
-                  setFocus(role)
-                  setEdge('start')
-                  sourceList.current?.scrollTo({ top: 0, behavior: 'instant' })
-                }}>
-                <role.icon aria-hidden="true" />
-                {role.title}
+                className="min-h-9 text-sm font-medium text-accent hover:underline"
+                aria-haspopup="dialog"
+                onClick={() => setEditTopics(true)}>
+                Edit topics
               </button>
-            ))}
+            </div>
+            <p className="topic-preview">{summary}</p>
           </div>
         </div>
-        <div className="hero__media">
-          <div className="setup-picker" role="group" aria-labelledby="setup-sources">
-            <div className="source-picker-head">
-              <span id="setup-sources">Your sources</span>
-              {focus.sources.length > 5 && (
-                <div className="source-pager">
-                  <button
-                    type="button"
-                    className="icon-control"
-                    aria-label="Previous sources"
-                    disabled={edge === 'start'}
-                    onClick={() => scrollSources(-1)}>
-                    <FiChevronUp />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-control"
-                    aria-label="Next sources"
-                    disabled={edge === 'end'}
-                    onClick={() => scrollSources(1)}>
-                    <FiChevronDown />
-                  </button>
-                </div>
-              )}
-              <span role="status">{canOpen ? selected.length + ' selected' : 'Choose a feed'}</span>
-            </div>
-            <div
-              className="setup-sources app-scrollbar"
-              ref={sourceList}
-              onScroll={(event) => setEdge(scrollEdge(event.currentTarget))}>
-              {focus.sources.map((source, id) => {
-                const name = source.value
-                return (
-                  <label key={`${id}-${name}`} className="setup-source">
-                    <span className="setup-icon" data-source={name} aria-hidden="true">
-                      {source.icon}
-                    </span>
-                    <span className="grow">
-                      {source.label}
-                      <span className="source-description">
-                        {source.subtitle ??
-                          sourceDetails[name] ??
-                          (source.category && sourceDetails[source.category])}
-                      </span>
-                    </span>
-                    <input
-                      className="source-check"
-                      type="checkbox"
-                      checked={!excluded.includes(name)}
-                      onChange={(event) => selectSource(name, event.target.checked)}
-                    />
-                  </label>
-                )
-              })}
-            </div>
-            <div className="setup-topics">
-              <span>Topics</span>
-              <div className="topic-preview">
-                {presets.map((role) => (
-                  <p key={role.value} aria-hidden={role !== focus}>
-                    {role.summary}
-                  </p>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="setup-finish">
+      </div>
+      <div className="setup-finish">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <button
             type="button"
             className="setup-submit"
             disabled={!canOpen || opening}
-            onClick={openDashboard}>
-            {opening ? 'Opening…' : 'Open dashboard'} <FiArrowRight aria-hidden="true" />
+            onClick={() => (editing ? setConfirm(true) : void apply())}>
+            {editing ? 'Apply preset' : opening ? 'Opening…' : 'Open dashboard'}
+            {editing ? <FiCheck aria-hidden="true" /> : <FiArrowRight aria-hidden="true" />}
           </button>
-          <div className="mt-3 text-[0.8125rem] leading-relaxed text-text-secondary">
-            {sites.length
-              ? 'Your browser may ask for access to selected publishers.'
+          {customized && (
+            <button
+              type="button"
+              className="min-h-10 text-sm font-medium text-accent hover:underline"
+              onClick={() => update(defaults)}>
+              Reset preset
+            </button>
+          )}
+        </div>
+        <div className="mt-3 text-[0.8125rem] leading-relaxed text-text-secondary">
+          {!canOpen
+            ? 'Choose at least one feed to continue.'
+            : sites.length
+              ? 'Your browser may ask for access to ' +
+                sites.length +
+                (sites.length === 1 ? ' site.' : ' sites.')
               : 'Upstream checks your feeds directly with publishers.'}{' '}
-            <Privacy />
-          </div>
+          <Privacy />
         </div>
       </div>
+      {editTopics && (
+        <Modal
+          showModal
+          onClose={() => setEditTopics(false)}
+          header={{ title: 'Edit topics' }}
+          wide>
+          <TopicPicker
+            tags={tags}
+            focus={focus.value}
+            onChange={(changes, follow) => {
+              const removed = new Set(changes.map((tag) => tag.value))
+              update({
+                topics: follow
+                  ? addTopics(tags, changes).map((tag) => tag.value)
+                  : picks.topics.filter((value) => !removed.has(value)),
+              })
+            }}
+          />
+          <div className="sticky -bottom-5 -mb-3 flex justify-end bg-card-bg py-3 sm:-bottom-6">
+            <button type="button" className="setup-submit" onClick={() => setEditTopics(false)}>
+              Done
+            </button>
+          </div>
+        </Modal>
+      )}
+      {confirm && (
+        <Modal
+          showModal
+          onClose={() => setConfirm(false)}
+          header={{ title: 'Apply ' + focus.title + '?' }}>
+          <p className="text-sm leading-relaxed text-text-secondary">
+            This replaces your built-in sources and topic filters with {names.length}{' '}
+            {names.length === 1 ? 'source' : 'sources'} and {tags.length}{' '}
+            {tags.length === 1 ? 'topic' : 'topics'}. Your custom feeds, bookmarks and reading
+            history stay in place.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-end gap-2">
+            <Button data-initial-focus disabled={opening} onClick={() => setConfirm(false)}>
+              Cancel
+            </Button>
+            <button type="button" className="setup-submit" disabled={opening} onClick={apply}>
+              Apply changes
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

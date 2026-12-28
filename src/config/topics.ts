@@ -4,6 +4,12 @@ export type Tag = {
   category?: string
 }
 
+export function addTopics(current: Tag[], changes: Tag[]): Tag[] {
+  const tags = new Map(current.map((tag) => [tag.value, tag]))
+  for (const tag of changes) tags.set(tag.value, tag)
+  return [...tags.values()]
+}
+
 export const topics: Tag[] = [
   { label: 'Web dev', value: 'webdev', category: 'fullstack' },
   { label: 'Frontend', value: 'frontend', category: 'frontend' },
@@ -34,7 +40,7 @@ export const topics: Tag[] = [
   { label: 'Swift', value: 'swift', category: 'mobile' },
   { label: 'Vapor', value: 'vapor', category: 'backend' },
   { label: 'Java', value: 'java', category: 'backend' },
-  { label: 'Springboot', value: 'spring boot', category: 'backend' },
+  { label: 'Spring Boot', value: 'spring boot', category: 'backend' },
   { label: 'C#', value: 'c#', category: 'backend' },
   { label: 'Dart', value: 'dart', category: 'mobile' },
   { label: 'Lua', value: 'lua', category: 'backend' },
@@ -45,7 +51,10 @@ export const topics: Tag[] = [
   { label: 'Artificial Intelligence', value: 'artificial intelligence', category: 'ai' },
   { label: 'Machine Learning', value: 'machine learning', category: 'ai' },
   { label: 'TensorFlow', value: 'tensorflow', category: 'ai' },
-  { label: 'Rlang', value: 'r', category: 'data' },
+  { label: 'R', value: 'r', category: 'data' },
+  { label: 'SQL', value: 'sql', category: 'data' },
+  { label: 'PostgreSQL', value: 'postgresql', category: 'data' },
+  { label: 'Data engineering', value: 'data engineering', category: 'data' },
   { label: 'Data Science', value: 'data science', category: 'data' },
   { label: 'DevOps', value: 'devops', category: 'devops' },
   { label: 'Terraform', value: 'terraform', category: 'devops' },
@@ -54,7 +63,7 @@ export const topics: Tag[] = [
   { label: 'Bash', value: 'bash', category: 'devops' },
   { label: 'Shell', value: 'shell', category: 'devops' },
   { label: 'PowerShell', value: 'powershell', category: 'devops' },
-  { label: 'Database', value: 'database', category: 'devops' },
+  { label: 'Database', value: 'database', category: 'data' },
   { label: 'Jenkins', value: 'jenkins', category: 'devops' },
   { label: 'Ansible', value: 'ansible', category: 'devops' },
   { label: 'Kubernetes', value: 'kubernetes', category: 'devops' },
@@ -75,6 +84,8 @@ export const topics: Tag[] = [
   { label: 'Perl', value: 'perl' },
   { label: 'COBOL', value: 'cobol' },
   { label: 'Security', value: 'security', category: 'security' },
+  { label: 'Privacy', value: 'privacy', category: 'security' },
+  { label: 'App security', value: 'appsec', category: 'security' },
   { label: 'XSS', value: 'xss', category: 'security' },
   { label: 'AWS', value: 'aws', category: 'devops' },
   { label: 'TDD', value: 'tdd' },

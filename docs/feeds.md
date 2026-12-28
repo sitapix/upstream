@@ -6,9 +6,28 @@ Active feeds normally refresh every 15 minutes. Choose **Refresh feeds** to chec
 
 ## Choosing sources
 
-The General preset includes Hacker News, GitHub Projects, freeCodeCamp, DEV.to and This Week in React. Review the selection before choosing **Open dashboard**. Use **Sources** to change it later. Other choices include engineering blogs, newsletters, Console tool reviews, Product Hunt's Atom feed, Lobsters discussions and the [Confs.tech calendar](https://github.com/tech-conferences/conference-data).
+Start with **General** for a broad mix without website permission prompts. Choose **Custom** for an empty selection or **Everything** for the full catalog. Both let you search for sources. Choose at least one feed, then select **Open dashboard**. Upstream remembers your edits separately for each preset during setup and saves the one you finish with.
 
-Under **Topics**, choose the subjects you follow. A single topic can filter DEV.to or Medium at the publisher. A supported language can filter GitHub searches. Broader selections can move matching results to the top locally. Upcoming events uses the selected conference topics.
+| Focus | Starting sources |
+| --- | --- |
+| General | Hacker News, GitHub Projects, freeCodeCamp, DEV.to, Sentry Blog |
+| Frontend | DEV.to, This Week in React, GitHub Projects, freeCodeCamp, Sentry Blog |
+| Backend | DEV.to, GitHub Projects, Cloudflare Blog, Datadog Blog, Sentry Blog |
+| Mobile | DEV.to, Apple Developer News, Android Weekly, GitHub Projects, freeCodeCamp |
+| DevOps | DEV.to, Docker Blog, Datadog Blog, weekly.tf, GitHub Projects |
+| Data | DuckDB Blog, DEV.to, GitHub Projects, freeCodeCamp, Datadog Blog |
+| Security | DEV.to, Krebs on Security, Schneier on Security, GitHub Projects, Cloudflare Blog |
+| AI & ML | DEV.to, OpenAI News, GitHub Projects, Hacker News, freeCodeCamp |
+
+Choose **Remove source** in a column menu or deselect a feed in **Sources**. The source stays off until you turn it back on or apply a preset that includes it. Choose **Undo** to put it back in its original position. Later, you can use **Sources → All sources** to add it at the end. Your saved links remain available.
+
+Use **Settings → Presets** to preview a new selection. **Reset preset** restores the suggested choices in the preview. **Apply preset → Apply changes** replaces your built-in columns and topics. Active custom feeds remain on the dashboard. Leaving the preview without applying it keeps your current setup.
+
+## Choosing topics
+
+Use **Edit topics** during setup or **Topics** on the dashboard. Choose **Select all** or **Clear all** to change the whole list. Searching narrows the controls to matching topics. Removing a topic takes it out of your filters. Stories about it can still appear.
+
+A single topic can filter DEV.to or Medium at the publisher. A supported language can filter GitHub searches. Broader selections can move matching results to the top locally. Upcoming events uses the selected conference topics.
 
 Built-in feeds use [published feeds](../src/features/sources/endpoints.ts) and public APIs. Upstream filters direct links to common social networks and crowdfunding sites by hostname. It does not follow links to inspect their destinations. This filter leaves your custom feeds and bookmarks alone.
 

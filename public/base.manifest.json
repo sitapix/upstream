@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Upstream",
-  "description": "Read Hacker News, discover new GitHub projects and follow developer blogs and RSS feeds in your new tab.",
+  "description": "Make your new tab a developer dashboard with Hacker News, GitHub projects, engineering blogs and your own RSS feeds.",
   "chrome_url_overrides": {
     "newtab": "index.html"
   },

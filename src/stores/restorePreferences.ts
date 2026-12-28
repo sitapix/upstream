@@ -1,4 +1,5 @@
 import type { CardSettingsType, SelectedCard, SupportedCardType } from 'src/types'
+import type { SetupDraft } from 'src/features/onboarding/types'
 import { getSafeHttpUrl } from 'src/utils/UrlUtils'
 import type { UserPreferencesState } from './preferences'
 
@@ -24,6 +25,18 @@ function restoreFeeds(feeds: SupportedCardType[]): SupportedCardType[] {
 
 function isSettingsObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function restoreDraft(draft: SetupDraft | null | undefined): SetupDraft | null {
+  if (typeof draft?.focus !== 'string' || !isSettingsObject(draft.picks)) return null
+  const picks = Object.fromEntries(
+    Object.entries(draft.picks).filter(([, choice]) =>
+      [choice?.sources, choice?.topics].every(
+        (values) => Array.isArray(values) && values.every((value) => typeof value === 'string')
+      )
+    )
+  )
+  return { focus: draft.focus, picks }
 }
 
 function restoreSettings(settings: CardSettingsType): CardSettingsType {
@@ -69,6 +82,8 @@ export function restorePreferences<T extends UserPreferencesState>(saved: unknow
   for (const key of ['onboardingCompleted', 'openLinksNewTab', 'showReadPosts'] as const) {
     if (typeof data[key] === 'boolean') next[key] = data[key]
   }
+
+  next.setupDraft = next.onboardingCompleted ? null : restoreDraft(data.setupDraft)
   const columns = data.maxVisibleCards
   if (columns && Number.isSafeInteger(columns) && columns > 0) next.maxVisibleCards = columns
 

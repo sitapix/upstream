@@ -1,43 +1,162 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { topics } from '../src/config/topics'
-import { createPresets } from '../src/features/onboarding/presets'
+import { createPresets, presetChoices, selectedOptions } from '../src/features/onboarding/presets'
+import { selectedSites } from '../src/features/sources/access'
+import { feeds } from '../src/features/sources/endpoints'
 import { useUserPreferences } from '../src/stores/preferences'
+import { restorePreferences } from '../src/stores/restorePreferences'
+import { useUiStore } from '../src/stores/ui'
 
 const catalog = [
-  'new-source',
+  ...Object.keys(feeds),
   'github',
   'hackernews',
-  'freecodecamp',
-  'sentry',
-  'thisweekinreact',
   'devto',
   'medium',
+  'conferences',
   'ai',
-  'producthunt',
+  'new-source',
 ].map((value) => ({ value, label: value, type: 'supported' as const }))
 
-test('Everything includes the entire catalog once and starts without a topic filter', () => {
-  const everything = createPresets(catalog).find((preset) => preset.value === 'fullstack')
-  assert.ok(everything)
+const presets = createPresets(catalog)
+
+test('Custom and Everything show the catalog with opposite defaults', () => {
+  const [custom, everything] = presets.slice(-2)
+  assert.equal(custom.title, 'Custom')
+  assert.deepEqual(presetChoices(custom), { sources: [], topics: [] })
   assert.equal(everything.title, 'Everything')
-  const sources = everything.sources.map((source) => source.value)
-  assert.deepEqual(sources.slice(0, 5), ['devto', 'github', 'freecodecamp', 'hackernews', 'sentry'])
+  assert.deepEqual(custom.sources, everything.sources)
+  const { sources } = presetChoices(everything)
+  assert.deepEqual(sources.slice(0, 5), presetChoices(presets[0]).sources)
   assert.deepEqual(sources.sort(), catalog.map((source) => source.value).sort())
   assert.deepEqual(everything.tags, topics)
   assert.equal(everything.language, undefined)
-  assert.equal(everything.summary, `All ${topics.length} topics`)
+  assert.deepEqual(
+    selectedOptions(catalog, ['devto', 'absent', 'devto', 'github']).map((source) => source.value),
+    ['devto', 'github']
+  )
 })
 
-test('focused presets keep their ordered sources and topic defaults', () => {
-  const general = createPresets(catalog).find((preset) => preset.value === 'other')
-  assert.ok(general)
-  assert.deepEqual(
-    general.sources.map((source) => source.value),
-    ['hackernews', 'github', 'freecodecamp', 'devto', 'thisweekinreact']
+test('each focus offers distinct feeds and relevant topics with a permission-free General preset', () => {
+  const focused = presets.slice(0, -2)
+  const sources = focused.map((preset) => presetChoices(preset).sources)
+  assert.equal(new Set(sources.map((list) => list.toSorted().join(','))).size, 8)
+  assert.ok(sources.every((list) => new Set(list).size === 5))
+  assert.equal(presets[0].title, 'General')
+  assert.equal(presets[0].language, undefined)
+  assert.deepEqual(selectedSites(presets[0].sources), [])
+  assert.ok(sources[1].includes('thisweekinreact'))
+  assert.ok(sources[2].includes('datadog'))
+  assert.ok(['apple', 'androidweekly'].every((name) => sources[3].includes(name)))
+  assert.ok(['docker', 'weeklytf', 'datadog'].every((name) => sources[4].includes(name)))
+  assert.ok(sources[5].includes('duckdb') && presetChoices(presets[5]).topics.includes('sql'))
+  assert.ok(['krebs', 'schneier'].every((name) => sources[6].includes(name)))
+  assert.ok(sources[7].includes('openai'))
+  for (const preset of focused.slice(1)) assert.equal(preset.language, preset.tags[0].value)
+})
+
+test('draft choices survive rehydration and cannot overwrite a completed dashboard', (t) => {
+  const store = useUserPreferences
+  t.after(() => store.setState(store.initialState))
+  const draft = {
+    focus: 'custom',
+    picks: {
+      custom: { sources: ['github'], topics: ['rust'] },
+      fullstack: { sources: [], topics: [] },
+    },
+  }
+  store.getState().saveSetupDraft(draft)
+  const saved = JSON.parse(JSON.stringify(store.getState()))
+  assert.deepEqual(restorePreferences(saved, store.initialState).setupDraft, draft)
+  saved.setupDraft.picks.invalid = { sources: 123 }
+  assert.deepEqual(restorePreferences(saved, store.initialState).setupDraft, draft)
+  store.getState().completeOnboarding(presets[0], [{ id: 0, type: 'supported', name: 'devto' }])
+  store.getState().saveSetupDraft(draft)
+  assert.equal(store.getState().setupDraft, null)
+})
+
+test('switching a preset keeps active custom feeds, preferences and sort choices and respects excluded topics', (t) => {
+  const store = useUserPreferences
+  t.after(() => store.setState(store.initialState))
+  const feed = {
+    value: 'custom-feed',
+    label: 'My feed',
+    type: 'rss' as const,
+    feedUrl: 'https://example.org/feed',
+  }
+  const prefs = store.getState()
+  prefs.addFeed(feed)
+  prefs.setTheme('light')
+  prefs.setCardSettings('devto', { language: 'mobile', sortBy: 'comments_count' })
+  const frontend = presets[1]
+  prefs.completeOnboarding({ ...frontend, tags: frontend.tags.slice(1) }, [
+    { id: 0, name: 'devto', type: 'supported' },
+  ])
+  const state = store.getState()
+  assert.deepEqual(state.cards, [
+    { id: 0, name: 'devto', type: 'supported' },
+    { id: 1, name: feed.value, type: 'rss' },
+  ])
+  assert.deepEqual(state.userCustomCards, [feed])
+  assert.equal(state.theme, 'light')
+  assert.deepEqual(state.cardsSettings.devto, { sortBy: 'comments_count' })
+})
+
+test('undo puts a source back in its original position without losing other edits or duplicating it', (t) => {
+  const store = useUserPreferences
+  t.after(() => {
+    store.setState(store.initialState)
+    useUiStore.setState({ notice: null })
+  })
+  const prefs = store.getState()
+  prefs.removeCard('hackernews', 'Hacker News')
+  const undo = useUiStore.getState().notice?.undo
+  assert.ok(undo)
+  prefs.addCard('devto', 'supported')
+  undo()
+  undo()
+  assert.deepEqual(store.getState().cards, [
+    ...prefs.cards,
+    { id: prefs.cards.length, name: 'devto', type: 'supported' },
+  ])
+  prefs.addFeed({
+    value: 'example',
+    label: 'Example',
+    feedUrl: 'https://example.org/rss',
+    type: 'rss',
+  })
+  prefs.removeCard('example', 'Example')
+  prefs.deleteFeed('example')
+  useUiStore.getState().notice?.undo?.()
+  assert.ok(!store.getState().cards.some((card) => card.name === 'example'))
+})
+
+test('bulk topic changes use one update, keep unrelated settings and clear stale filters', (t) => {
+  const store = useUserPreferences
+  const prefs = store.getState()
+  prefs.updateTopics(topics, true)
+  prefs.setActiveUserTag('python')
+  prefs.setCardSettings('devto', { language: 'python', sortBy: 'published_at' })
+  prefs.setCardSettings('github', { language: 'myLangs' })
+  prefs.setCardSettings('freecodecamp', { language: 'swift' })
+  let changes = 0
+  const stop = store.subscribe(() => changes++)
+  t.after(() => {
+    stop()
+    store.setState(store.initialState)
+  })
+  prefs.updateTopics(
+    topics.filter((tag) => tag.value === 'python'),
+    false
   )
-  assert.equal(general.language, 'webdev')
-  assert.equal(general.summary, 'Web dev, Mobile')
+  assert.equal(store.getState().activeUserTag, null)
+  assert.equal(store.getState().cardsSettings.freecodecamp.language, 'swift')
+  assert.equal(store.getState().userSelectedTags.length, topics.length - 1)
+  prefs.updateTopics(topics, false)
+  assert.deepEqual(store.getState().userSelectedTags, [])
+  assert.deepEqual(store.getState().cardsSettings, { devto: { sortBy: 'published_at' } })
+  assert.equal(changes, 2)
 })
 
 test('opening a dashboard applies the selected sources and topic defaults in one update', (t) => {

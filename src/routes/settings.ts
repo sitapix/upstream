@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import { FiBookmark, FiHash, FiLayers, FiSettings } from 'react-icons/fi'
+import { FiBookmark, FiHash, FiLayers, FiSettings, FiGrid } from 'react-icons/fi'
 
 export const settingsPages = [
   {
@@ -13,6 +13,12 @@ export const settingsPages = [
     path: '/settings/sources',
     icon: FiLayers,
     Page: lazy(() => import('src/features/settings/components/SourceSettings')),
+  },
+  {
+    name: 'Presets',
+    path: '/settings/presets',
+    icon: FiGrid,
+    Page: lazy(() => import('src/features/onboarding/components/PresetSettings')),
   },
   {
     name: 'Bookmarks',

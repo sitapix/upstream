@@ -1,5 +1,8 @@
 // Shared with the local web server. Only these fixed destinations can be relayed.
 export const feeds: Record<string, string> = {
+  duckdb: 'https://duckdb.org/feed.xml',
+  krebs: 'https://krebsonsecurity.com/feed/',
+  schneier: 'https://www.schneier.com/feed/',
   console: 'https://console.dev/reviews/feed.xml',
   openai: 'https://openai.com/news/rss.xml',
   docker: 'https://www.docker.com/feed/',

@@ -59,6 +59,7 @@ test('site access is optional and limited to specific publishers chosen by the u
   assert.match(manifest.content_security_policy.extension_pages, /img-src 'self' data:(;|$)/)
   assert.deepEqual(manifest.optional_host_permissions, ['https://*/*'])
   const cors = new Set([
+    'duckdb',
     'devto',
     'freecodecamp',
     'datadog',
