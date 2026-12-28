@@ -337,3 +337,32 @@ test('a pending 2.3.1 setup and later edits cannot restore a retired publisher',
   assert.equal(updated.state.theme, 'light')
   assert.doesNotMatch(JSON.stringify(data), /datadog|logrocket|lobsters/)
 })
+
+test('upgrading 2.3.2 retires Krebs from saved sources, draft choices and pending edits', async (t) => {
+  const { data, finish } = browser(t)
+  const name = useUserPreferences.storageKey
+  const sources = ['krebs', 'schneier']
+  data[name] = JSON.stringify({
+    version: 7,
+    state: {
+      cards: sources.map((name, id) => ({ name, id, type: 'supported' })),
+      cardsSettings: { krebs: { sortBy: 'ranking' } },
+      setupDraft: { focus: 'security', picks: { security: { sources, topics: ['privacy'] } } },
+    },
+  })
+  data[pendingPrefix(name, 7) + '1:closed'] = JSON.stringify({
+    type: 'add',
+    kind: 'supported',
+    name: 'krebs',
+  })
+  useUserPreferences.rehydrate()
+  await finish()
+  const updated = JSON.parse(data[name])
+  assert.equal(updated.version, useUserPreferences.version)
+  assert.deepEqual(updated.state.cards, [{ name: 'schneier', type: 'supported', id: 0 }])
+  assert.deepEqual(updated.state.setupDraft.picks.security, {
+    sources: ['schneier'],
+    topics: ['privacy'],
+  })
+  assert.doesNotMatch(JSON.stringify(data), /krebs/)
+})

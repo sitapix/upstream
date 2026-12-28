@@ -1,7 +1,7 @@
 // Modified by the Upstream project from Hackertab (Apache-2.0).
 import { lazy } from 'react'
 import { FaDev, FaFreeCodeCamp, FaMediumM } from 'react-icons/fa'
-import { FiCheckSquare, FiLock, FiShield } from 'react-icons/fi'
+import { FiCheckSquare, FiLock } from 'react-icons/fi'
 import { HiSparkles, HiTicket } from 'react-icons/hi'
 import { RiOpenaiFill } from 'react-icons/ri'
 import {
@@ -38,14 +38,6 @@ const sources: Omit<SupportedCardType, 'type'>[] = [
     subtitle: 'SQL and data analysis',
     icon: <SiDuckdb className="text-source-icon" />,
     link: 'https://duckdb.org/news/',
-  },
-  {
-    value: 'krebs',
-    category: 'company-blogs',
-    label: 'Krebs on Security',
-    subtitle: 'Cybercrime reporting',
-    icon: <FiShield color="#368BD6" />,
-    link: 'https://krebsonsecurity.com/',
   },
   {
     value: 'schneier',

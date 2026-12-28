@@ -1,7 +1,7 @@
 {
   "_comment": "Modified by the Upstream project from Hackertab (Apache-2.0).",
   "name": "upstream",
-  "version": "2.3.2",
+  "version": "2.3.3",
   "private": false,
   "type": "module",
   "packageManager": "pnpm@12.29.0",

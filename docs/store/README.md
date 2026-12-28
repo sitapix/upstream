@@ -29,7 +29,7 @@ Open a new tab to see developer news, projects and tutorials from the sources yo
 Start with General, or pick Frontend, Backend, Mobile, DevOps, Data, Security or AI & ML. Choose Custom to start from scratch or Everything to browse the full catalog. Upstream saves your progress if you leave during setup.
 
 - Read Hacker News discussions, browse Show HN and find projects on GitHub by language and age.
-- Follow publications such as This Week in React, Android Weekly, Docker Blog, DuckDB Blog and Krebs on Security. Add your own public HTTPS RSS or Atom feeds.
+- Follow publications such as This Week in React, Android Weekly, Docker Blog, DuckDB Blog and Schneier on Security. Add your own public HTTPS RSS or Atom feeds.
 - Search topics, select the ones you care about and change them anytime. Remove a feed and undo the change in one click.
 - Preview another preset in Settings. Switching keeps your custom feeds, saved links and reading history.
 - Press / to search your feeds and bookmarks by title, topic or domain. Use the arrow keys to pick a result and Enter to open it.
@@ -47,9 +47,9 @@ Upstream is an independent open-source project based on Hackertab. It is unaffil
 
 **Suggested categories** Developer Tools on Chrome and News, RSS & Blogs on Firefox. Use English for this release.
 
-**Release notes for 2.3.2**
+**Release notes for 2.3.3**
 
-We removed three feeds that could fail to load on some networks. New Backend, DevOps and Data setups still start with five sources each. Existing dashboards keep their other sources, custom feeds and bookmarks. No replacement feeds are added automatically.
+We removed a feed that sometimes failed to load. The Security preset now includes freeCodeCamp and requests access to one fewer site. Existing dashboards keep their other sources, custom feeds and bookmarks. No replacement feeds are added automatically.
 
 ## Listing artwork
 
@@ -101,7 +101,7 @@ Submit for desktop Firefox 142 or newer. The manifest declares `websiteContent` 
 
 No login or API key is needed. Open a new tab, choose Custom and check a feed. Reload the tab to verify the draft. Switch to General and choose Open dashboard. Switch between Columns and Feed. Save a link and press / to find it. Remove a source from its column menu and choose Undo. In Topics, try Select all, Clear all and search. Under Settings → Presets, preview a different selection and cancel the confirmation to keep the dashboard.
 
-In Columns, choose Sources and search for Krebs on Security. Select it and decline access. The source stays off and the other feeds remain available. Select it again, allow access and choose Done. Open the column counter (Jump to source) and choose Krebs on Security to bring its column into view. Adding a custom RSS or Atom feed requests access to its host and validates the address.
+In Columns, choose Sources and search for Schneier on Security. Select it and decline access. The source stays off and the other feeds remain available. Select it again, allow access and choose Done. Open the column counter (Jump to source) and choose Schneier on Security to bring its column into view. Adding a custom RSS or Atom feed requests access to its host and validates the address.
 
 Open a story and return to the dashboard. Choose Unread to hide it. Go to Settings → General settings → Clear read history and confirm. The story reappears and saved bookmarks remain. Read status stays local. When upgrading, the add-on converts older URL-based IDs to SHA-256 hashes. Local records use AES-256-GCM with a key derived from a non-exportable Web Crypto key in this profile’s IndexedDB. The browser can restore the same data across tabs and restarts.
 

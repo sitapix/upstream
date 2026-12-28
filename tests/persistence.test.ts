@@ -313,7 +313,7 @@ test('fresh entries cannot extend a different feed past 24 hours', (t) => {
 test('cache migration removes only retired publisher queries, including filtered variants', (t) => {
   const { saved } = browserStorage(t)
   const previous = new QueryClient()
-  for (const id of ['datadog', 'logrocket', 'lobsters', 'devto']) {
+  for (const id of ['datadog', 'logrocket', 'lobsters', 'krebs', 'devto']) {
     previous.setQueryData(['direct', id, 'go'], [id])
   }
   previous.setQueryData(['direct', 'rss', 'https://example.org/feed'], ['personal'])
@@ -334,5 +334,5 @@ test('cache migration removes only retired publisher queries, including filtered
       .map((q) => q.state.data),
     [['devto'], ['personal']]
   )
-  assert.doesNotMatch(saved.get(FEED_CACHE_KEY)!, /datadog|logrocket|lobsters/)
+  assert.doesNotMatch(saved.get(FEED_CACHE_KEY)!, /datadog|logrocket|lobsters|krebs/)
 })

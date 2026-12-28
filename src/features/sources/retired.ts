@@ -11,4 +11,5 @@ export const retiredSources: ReadonlySet<string> = new Set([
   'datadog',
   'logrocket',
   'lobsters',
+  'krebs',
 ])

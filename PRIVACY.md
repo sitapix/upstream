@@ -1,6 +1,6 @@
 # Upstream privacy policy
 
-Updated December 28, 2026 for Upstream 2.3.2 on Chrome and Firefox.
+Updated December 28, 2026 for Upstream 2.3.3 on Chrome and Firefox.
 
 Upstream replaces your new tab with a reading dashboard. It has no account system, advertising, analytics or developer-operated data collection service. The developer does not receive your reading activity, sell your data or use it for profiling. Upstream uses information only to provide the features described here. Its use of information complies with the Chrome Web Store User Data Policy, including the Limited Use requirements.
 
@@ -24,7 +24,7 @@ When you use the dashboard, Upstream requests public feeds directly from the sou
 
 Each recipient can see your IP address, normal request headers and the requested URL. Depending on the source, that URL can include a selected topic, programming language, time range or public story ID. Publishers and their hosting providers have their own privacy and retention policies.
 
-Hacker News lists and public story details come from hacker-news.firebaseio.com. GitHub repository searches go to api.github.com. Conference lists come from raw.githubusercontent.com. Other available sources include DuckDB, Krebs on Security, Schneier on Security, DEV.to, freeCodeCamp, Product Hunt, Medium, HackerNoon, Console, Android Weekly, This Week in React, weekly.tf via Beehiiv, and the blogs of Apple, Cloudflare, Docker, Meta, Netflix, OpenAI and Sentry.
+Hacker News lists and public story details come from hacker-news.firebaseio.com. GitHub repository searches go to api.github.com. Conference lists come from raw.githubusercontent.com. Other available sources include DuckDB, Schneier on Security, DEV.to, freeCodeCamp, Product Hunt, Medium, HackerNoon, Console, Android Weekly, This Week in React, weekly.tf via Beehiiv, and the blogs of Apple, Cloudflare, Docker, Meta, Netflix, OpenAI and Sentry.
 
 When you add a custom feed, Upstream requests the HTTPS address you supply, including any query parameters, to validate and refresh it. Use public feed addresses without secrets. Some publishers and custom feeds require optional site access. You can decline and continue using other sources.
 

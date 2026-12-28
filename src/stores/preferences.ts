@@ -241,7 +241,7 @@ export const useUserPreferences = createSharedStore<Preferences, PreferenceEdit>
   }),
   {
     name: 'preferences_storage',
-    version: 7,
+    version: 8,
     // A 2.3 tab may have closed after recording an edit but before saving its snapshot.
     migrateEditsFrom: 6,
     migrateEdit(edit) {

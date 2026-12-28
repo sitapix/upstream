@@ -64,7 +64,7 @@ const OCCUPATIONS: Occupation[] = [
     title: 'Security',
     value: 'security',
     icon: FiShield,
-    sources: ['devto', 'krebs', 'schneier', 'github', 'cloudflare'],
+    sources: ['devto', 'schneier', 'github', 'cloudflare', 'freecodecamp'],
     tags: ['security', 'privacy', 'appsec', 'xss'],
   },
   {

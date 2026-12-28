@@ -41,7 +41,7 @@ try {
   const box = (name) => page.getByRole('checkbox', { name })
   const topicSearch = page.getByRole('searchbox', { name: 'Search topics' })
   await button('Everything').click()
-  assert.equal(await box(/Datadog|LogRocket|Lobsters/i).count(), 0)
+  assert.equal(await box(/Datadog|LogRocket|Lobsters|Krebs/i).count(), 0)
   await box(/GitHub Projects/).uncheck()
   await button('Custom').click()
   assert.ok(await button('Open dashboard').isDisabled())

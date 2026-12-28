@@ -16,7 +16,7 @@ Start with **General** for a broad mix without website permission prompts. Choos
 | Mobile | DEV.to, Apple Developer News, Android Weekly, GitHub Projects, freeCodeCamp |
 | DevOps | DEV.to, Docker Blog, Sentry Blog, weekly.tf, GitHub Projects |
 | Data | DuckDB Blog, DEV.to, GitHub Projects, freeCodeCamp, Hacker News |
-| Security | DEV.to, Krebs on Security, Schneier on Security, GitHub Projects, Cloudflare Blog |
+| Security | DEV.to, Schneier on Security, GitHub Projects, Cloudflare Blog, freeCodeCamp |
 | AI & ML | DEV.to, OpenAI News, GitHub Projects, Hacker News, freeCodeCamp |
 
 Choose **Remove source** in a column menu or deselect a feed in **Sources**. The source stays off until you turn it back on or apply a preset that includes it. Choose **Undo** to put it back in its original position. Later, you can use **Sources → All sources** to add it at the end. Your saved links remain available.

@@ -52,7 +52,11 @@ test('each focus offers distinct feeds and relevant topics with a permission-fre
   assert.ok(['docker', 'weeklytf', 'sentry'].every((name) => sources[4].includes(name)))
   assert.ok(['duckdb', 'hackernews'].every((name) => sources[5].includes(name)))
   assert.ok(presetChoices(presets[5]).topics.includes('sql'))
-  assert.ok(['krebs', 'schneier'].every((name) => sources[6].includes(name)))
+  assert.ok(['schneier', 'freecodecamp'].every((name) => sources[6].includes(name)))
+  assert.deepEqual(selectedSites(presets[6].sources), [
+    'https://www.schneier.com/*',
+    'https://blog.cloudflare.com/*',
+  ])
   assert.ok(sources[7].includes('openai'))
   for (const preset of focused.slice(1)) assert.equal(preset.language, preset.tags[0].value)
 })

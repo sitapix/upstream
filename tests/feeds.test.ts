@@ -25,6 +25,7 @@ test('the web helper accepts only configured feeds and topics', () => {
     'datadog',
     'logrocket',
     'lobsters',
+    'krebs',
     'github',
     'hackernews',
     'hashnode',
@@ -61,6 +62,7 @@ test('site access is optional and limited to specific publishers chosen by the u
   assert.deepEqual(manifest.host_permissions ?? [], [])
   assert.match(manifest.content_security_policy.extension_pages, /img-src 'self' data:(;|$)/)
   assert.deepEqual(manifest.optional_host_permissions, ['https://*/*'])
+  assert.equal(optionalSite('krebs'), undefined)
   const cors = new Set(['duckdb', 'devto', 'freecodecamp', 'sentry', 'thisweekinreact', 'weeklytf'])
   for (const id of [...Object.keys(feeds), 'medium', 'devto']) {
     const url = new URL(feedUrl(id))
