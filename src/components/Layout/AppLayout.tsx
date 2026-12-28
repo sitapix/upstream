@@ -2,6 +2,7 @@
 import React from 'react'
 import { Spinner } from 'src/components/Elements/Spinner'
 import { Toast } from 'src/components/Elements/Toast'
+import { useVisits } from 'src/stores/visits'
 import { useBookmarks } from 'src/stores/bookmarks'
 import { useUserPreferences } from 'src/stores/preferences'
 import { useReadPosts } from 'src/stores/readPosts'
@@ -17,7 +18,10 @@ export function AppLayout({ pathname, children }: { pathname: string; children: 
   const completed = useUserPreferences((state) => state.onboardingCompleted)
   const theme = useUserPreferences((state) => state.theme)
   React.useLayoutEffect(() => applyThemePreference(theme), [theme])
-  React.useEffect(() => syncLocalStores(useUserPreferences, useBookmarks, useReadPosts), [])
+  React.useEffect(
+    () => syncLocalStores(useUserPreferences, useBookmarks, useReadPosts, useVisits),
+    []
+  )
   const settingUp = !completed && !pathname.startsWith('/settings')
   const loading = (
     <div

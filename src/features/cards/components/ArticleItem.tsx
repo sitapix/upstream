@@ -4,14 +4,13 @@ import { BiCommentDetail } from 'react-icons/bi'
 import {
   CardCompactCounter,
   CardItemWithActions,
-  CardLink,
   CardMetaItem,
   PostTime,
   tagLabel,
 } from 'src/components/Elements'
 import { useCompactMode } from 'src/stores/preferences'
 import type { Article } from 'src/types'
-import { ProjectDescription } from './ProjectDescription'
+import { ArticleTitle, ProjectDescription } from './ProjectDescription'
 
 type ArticleItemProps = { item: Article; rssSource?: string }
 
@@ -39,23 +38,26 @@ export function ArticleItem({ item, rssSource }: ArticleItemProps): React.JSX.El
               <>
                 <CardMetaItem noWrap icon={<BiCommentDetail />}>
                   {item.comments_count}
-                  <span className="sr-only"> comments</span>
+                  <span className="sr-only">
+                    {item.comments_count === 1 ? ' comment' : ' comments'}
+                  </span>
                 </CardMetaItem>
                 <CardMetaItem noWrap icon={<Reaction />}>
                   {item.points_count}
-                  <span className="sr-only"> reactions</span>
+                  <span className="sr-only">
+                    {item.points_count === 1 ? ' reaction' : ' reactions'}
+                  </span>
                 </CardMetaItem>
               </>
             )}
           </>
         )
       }>
-      <CardLink readId={item.id} link={item.url}>
+      <ArticleTitle item={item}>
         {compact && Reaction && (
           <CardCompactCounter icon={<Reaction />} value={item.points_count} />
         )}
-        <span>{item.title}</span>
-      </CardLink>
+      </ArticleTitle>
       {!compact && (source === 'producthunt' || source === 'console') && item.description && (
         <ProjectDescription text={item.description} />
       )}

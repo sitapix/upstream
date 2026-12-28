@@ -1,8 +1,9 @@
 // Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useState } from 'react'
-import { FiArrowRight, FiCheck } from 'react-icons/fi'
+import { FiArrowRight, FiCheck, FiChevronDown } from 'react-icons/fi'
 import { Button, Modal, showToast } from 'src/components/Elements'
 import { Privacy } from 'src/components/Elements/Privacy'
+import { BUILD_TARGET } from 'src/config'
 import { SUPPORTED_CARDS } from 'src/config/supportedCards'
 import { addTopics, topics } from 'src/config/topics'
 import { TopicPicker } from 'src/features/settings/components/TopicPicker'
@@ -22,7 +23,9 @@ function initialPreview(): SetupDraft {
     focus,
     picks: {
       [focus]: {
-        sources: cards.filter((card) => card.type === 'supported').map((card) => card.name),
+        sources: cards
+          .filter((card) => card.type === 'supported' && card.name !== 'ai')
+          .map((card) => card.name),
         topics: userSelectedTags.map((tag) => tag.value),
       },
     },
@@ -43,6 +46,7 @@ export function HelloTab({ editing = false }: { editing?: boolean }) {
   const customized =
     picks.sources.join() !== defaults.sources.join() ||
     picks.topics.join() !== defaults.topics.join()
+  const [expanded, setExpanded] = useState(false)
   const [editTopics, setEditTopics] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [opening, setOpening] = useState(false)
@@ -55,8 +59,8 @@ export function HelloTab({ editing = false }: { editing?: boolean }) {
   const selected = selectedOptions(options, picks.sources)
   const names = selected.map((source) => source.value)
   const tags = selectedOptions(topics, picks.topics)
-  const sites = selectedSites(selected)
-  const canOpen = names.some((name) => name !== 'ai')
+  const sites = BUILD_TARGET === 'extension' ? selectedSites(selected) : []
+  const canOpen = names.length > 0
   const summary = !tags.length
     ? 'No topics selected'
     : tags.length === topics.length
@@ -105,7 +109,10 @@ export function HelloTab({ editing = false }: { editing?: boolean }) {
               type="button"
               disabled={opening}
               aria-pressed={focus === role}
-              onClick={() => save({ ...draft, focus: role.value })}>
+              onClick={() => {
+                setExpanded(role.value === 'custom')
+                save({ ...draft, focus: role.value })
+              }}>
               <role.icon aria-hidden="true" />
               {role.title}
             </button>
@@ -114,24 +121,44 @@ export function HelloTab({ editing = false }: { editing?: boolean }) {
       </div>
       <div className="hero__media">
         <div className="setup-picker">
-          <SourcePicker
-            key={focus.value}
-            options={options}
-            selected={names}
-            onChange={(sources) => update({ sources })}
-          />
-          <div className="setup-topics">
-            <div className="flex items-center justify-between gap-3">
-              <span>Topics</span>
-              <button
-                type="button"
-                className="min-h-9 text-sm font-medium text-accent hover:underline"
-                aria-haspopup="dialog"
-                onClick={() => setEditTopics(true)}>
-                Edit topics
-              </button>
+          {!editing && (
+            <button
+              type="button"
+              className="setup-summary"
+              aria-controls="setup-editor"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}>
+              <span>
+                <strong>{focus.title}</strong> · {names.length}{' '}
+                {names.length === 1 ? 'source' : 'sources'} · {tags.length}{' '}
+                {tags.length === 1 ? 'topic' : 'topics'}
+              </span>
+              <span className="inline-flex items-center gap-1 font-medium text-accent">
+                {expanded ? 'Done' : 'Edit'}{' '}
+                <FiChevronDown className="disclosure-chevron" aria-hidden="true" />
+              </span>
+            </button>
+          )}
+          <div id="setup-editor">
+            <SourcePicker
+              key={focus.value}
+              options={options}
+              selected={names}
+              onChange={(sources) => update({ sources })}
+            />
+            <div className="setup-topics">
+              <div className="flex items-center justify-between gap-3">
+                <span>Topics</span>
+                <button
+                  type="button"
+                  className="min-h-9 text-sm font-medium text-accent hover:underline"
+                  aria-haspopup="dialog"
+                  onClick={() => setEditTopics(true)}>
+                  Edit topics
+                </button>
+              </div>
+              <p className="topic-preview">{summary}</p>
             </div>
-            <p className="topic-preview">{summary}</p>
           </div>
         </div>
       </div>
@@ -157,11 +184,15 @@ export function HelloTab({ editing = false }: { editing?: boolean }) {
         <div className="mt-3 text-[0.8125rem] leading-relaxed text-text-secondary">
           {!canOpen
             ? 'Choose at least one feed to continue.'
-            : sites.length
-              ? 'Your browser may ask for access to ' +
-                sites.length +
-                (sites.length === 1 ? ' site.' : ' sites.')
-              : 'Feeds load directly from publishers.'}{' '}
+            : opening && sites.length
+              ? 'Check your browser for a site access request. You can decline and allow feeds later.'
+              : sites.length
+                ? 'Your browser may ask for access to ' +
+                  sites.length +
+                  (sites.length === 1 ? ' site.' : ' sites.')
+                : BUILD_TARGET === 'extension'
+                  ? 'Feeds load directly from publishers.'
+                  : 'Feeds load from your selected sources.'}{' '}
           {!editing && 'Upstream remembers which stories you open only in this browser. '}
           <Privacy />
         </div>

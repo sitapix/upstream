@@ -25,10 +25,36 @@ test('search combines terms across sources, metadata and saved titles without du
   assert.equal(results.length, 1)
   assert.equal(results[0].saved, true)
   assert.equal(results[0].id, post.id)
+  assert.equal(results[0].matchedTag, 'C++')
+  const [saved] = searchFeeds('saved', [], [{ ...bookmark, storyId: post.id }], sourceLabel)
+  assert.equal(saved.id, post.id)
+  assert.equal(saved.savedSource, 'github')
   assert.equal(searchFeeds('saved', posts, [bookmark], sourceLabel)[0].id, post.id)
   assert.equal(searchFeeds('Independent', posts, [], sourceLabel)[0].source, 'Independent')
   assert.equal(searchFeeds('example.com', [], [bookmark], sourceLabel)[0].url, bookmark.url)
   assert.deepEqual(searchFeeds('no results', posts, [bookmark], sourceLabel), [])
+})
+
+test('developer search matches short terms and explains hidden matches', () => {
+  const posts = [
+    { ...post, tags: ['Uncategorized', 'Ukraine'], description: 'Trust the compiler' },
+    { ...post, url: 'https://example.org/2', tags: ['Golang'], description: 'Rust and AI models' },
+    { ...post, url: 'https://example.org/3', tags: ['TypeScript'], description: 'Typed programs' },
+  ]
+  const find = (query: string) => searchFeeds(query, posts, [], sourceLabel)
+  assert.deepEqual(
+    find('go').map((hit) => hit.matchedTag),
+    ['Golang']
+  )
+  assert.deepEqual(
+    find('AI').map((hit) => hit.excerpt),
+    ['Rust and AI models']
+  )
+  assert.equal(find('rust').length, 1)
+  assert.equal(find('R').length, 0)
+  assert.equal(find('TS')[0].matchedTag, 'TypeScript')
+  assert.equal(find('Go github').length, 1)
+  assert.equal(find('typed')[0].excerpt, 'Typed programs')
 })
 
 test('undo restores the original saved title and position, without overwriting a later addition', (t) => {

@@ -1,6 +1,7 @@
 // Modified by the Upstream project from Hackertab (Apache-2.0).
-import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { FiX } from 'react-icons/fi'
+import { MenuTarget } from '../PopupMenu'
 import { classes } from 'src/utils/classes'
 
 type ModalProps = {
@@ -15,6 +16,7 @@ type ModalProps = {
 export function Modal({ showModal, onClose, narrow, wide, header, children }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const heading = useId()
+  const [target, setTarget] = useState<HTMLDivElement | null>(null)
 
   useLayoutEffect(() => {
     const dialog = ref.current!
@@ -32,6 +34,16 @@ export function Modal({ showModal, onClose, narrow, wide, header, children }: Mo
       ref={ref}
       aria-labelledby={heading}
       closedby="any"
+      onKeyDownCapture={(event) => {
+        // Escape dismisses the open menu first. The next press closes the dialog.
+        if (
+          event.key === 'Escape' &&
+          event.target instanceof Element &&
+          event.target.closest('[role="menu"]')
+        ) {
+          event.preventDefault()
+        }
+      }}
       onClose={(event) => {
         if (!event.currentTarget.open) onClose()
       }}
@@ -70,7 +82,8 @@ export function Modal({ showModal, onClose, narrow, wide, header, children }: Mo
           </button>
         </form>
       </div>
-      {children}
+      <MenuTarget value={target}>{children}</MenuTarget>
+      <div ref={setTarget} />
     </dialog>
   )
 }

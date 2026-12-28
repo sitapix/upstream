@@ -25,7 +25,11 @@ const BookmarkItem = ({ item }: BookmarkItemProps) => {
 
   return (
     <div className="flex items-center gap-3 border-b border-card-divider py-3 first:pt-0 last:border-0 last:pb-0">
-      <CardLink className="flex-1 flex-col gap-1" link={item.url}>
+      <CardLink
+        className="flex-1 flex-col gap-1"
+        link={item.url}
+        readId={item.storyId}
+        savedSource={item.source}>
         <span>{item.title}</span>
         {source ? (
           <div className="flex items-center gap-1.5 text-xs font-normal tracking-normal text-text-secondary">

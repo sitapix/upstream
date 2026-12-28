@@ -14,11 +14,13 @@ Turn a new tab into a reading list for developer news, releases and projects. Up
 - Change individual feeds in **Sources** or add a public HTTPS RSS or Atom feed. Use **Undo** to put a removed source back in its original position, or find it again under **All sources**. Some publishers need site access. You can decline and keep reading other feeds.
 - Open **Topics** to add or remove filters. **Select all** and **Clear all** work across the catalog. When you search, the controls apply only to matching topics.
 - Choose **Columns** for separate feeds or **Feed** to mix sources and skip duplicate links. Use the column counter to jump to a source, or use the left and right arrow keys to move one column at a time.
-- Press **/** on the dashboard to find stories and bookmarks. Use **↑** and **↓** to select a result, **Enter** to open it and **Esc** to close search. The query stays in your browser.
+- Drag a column by its handle, or focus the handle, press **Space**, move with **←** and **→**, then press **Space** again. The tab remembers where you were reading when you switch layouts or visit Settings.
+- Choose **Show new stories** to review arrivals since your last visit. The count combines matching links across sources. Opening the list keeps each story’s read status intact.
+- Press **/** on the dashboard to find stories and bookmarks. **Search all topics** broadens the search while keeping your dashboard filters. Use **↑** and **↓** to select a result, **Enter** to open it and **Esc** to close search. The query stays in your browser.
 - Opening a story marks it read. Choose **Unread** to hide read stories. Use **Settings → General settings → Clear read history** to show them all again. Bookmark a link to keep it. You can undo a removal or export bookmarks as JSON in Settings.
 - The refresh button checks active feeds. Cached results stay available during outages for up to 24 hours. Opening the original article still needs an internet connection.
 
-The default selection needs no website permissions. Upstream loads public APIs and RSS or Atom feeds from the sources you choose. It keeps searches local and displays stories without remote images. Upstream encrypts your settings, saved links, read marks and offline cache in this browser profile. The read list holds up to 5,000 story hashes.
+The default selection needs no website permissions. Upstream loads public APIs and RSS or Atom feeds from the sources you choose. It keeps searches local and displays stories without remote images. Upstream encrypts your settings, saved links, read marks, story lists for change detection and offline cache in this browser profile. The read list holds up to 5,000 story hashes.
 
 Read [how feeds and rankings work](docs/feeds.md) and the [privacy policy](PRIVACY.md) for details about local storage, publishers and network requests.
 
@@ -31,13 +33,16 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the localhost URL Vite prints. For a hosted web app, use HTTPS so Web Crypto can unlock local storage. The dev and preview servers relay a fixed set of feeds for the web app. Serving only the static files can leave some feeds unavailable. Extensions fetch directly from publishers.
+Open the localhost URL Vite prints. For a hosted web app, use HTTPS so Web Crypto can unlock local storage. The dev and preview servers relay selected built-in feeds. When opened on localhost, they can also read custom HTTPS feeds from public publishers that block cross-origin browser requests. A static website needs the publisher to allow browser requests. Extensions fetch directly from publishers.
 
 ## Build and test
 
 | Command | Output |
 | --- | --- |
 | `pnpm check` | Type checking, linting and offline tests |
+| `pnpm test:live` | Build the website and test every built-in feed against live publishers in isolated Chromium |
+| `pnpm test:rss` | Test custom feeds from real publishers in the local web app using Chromium and Firefox |
+| `pnpm test:chrome:rss` | Build the Chrome extension and test live feeds with native permission prompts in a fresh profile |
 | `pnpm build:web` | `dist/web`, served locally with `pnpm preview` |
 | `pnpm build:chrome` | `dist/chrome` and `chrome_extension.zip` |
 | `pnpm build:firefox` | `dist/firefox`, `firefox_extension.zip` and `source_code.zip` |
@@ -49,7 +54,15 @@ Open the localhost URL Vite prints. For a hosted web app, use HTTPS so Web Crypt
 
 Open a new tab. If another extension controls new tabs, disable it in the test profile first. The Upstream toolbar button also opens the dashboard.
 
-To test the built Chrome extension in an isolated Chromium profile, run `pnpm exec playwright install --no-shell chromium` once, then `pnpm test:chrome`. Set `CHROMIUM_PATH` to use an existing Playwright Chromium executable. The smoke test covers setup drafts, preset changes, topic selection, source removal and undo, publisher requests, optional permissions, error recovery, encrypted storage, read-history migration, clearing read marks across tabs, offline reading, search and bookmarks with fixture responses. It also verifies that a headline containing HTML appears as literal text and that the extension blocks raw HTML assignments to standard and custom elements.
+To test the built Chrome extension in an isolated Chromium profile, run `pnpm exec playwright install --no-shell chromium` once, then `pnpm test:chrome`. Set `CHROMIUM_PATH` to use an existing Playwright Chromium executable. The smoke test covers setup drafts, preset changes, topic selection, source removal and undo, publisher requests, optional permissions, error recovery, encrypted storage, read-history migration, clearing read marks across tabs, offline reading, search, bookmarks, new stories, column order and scroll restoration with fixture responses. It also verifies that a headline containing HTML appears as literal text and that the extension blocks raw HTML assignments to standard and custom elements.
+
+Use `pnpm test:live` for a separate online check with the same Chromium installation. It runs the Everything preset against real publishers, checks that each column renders links, and exercises the combined feed and mobile menus. A publisher outage or rate limit can cause this check to fail. It runs only when requested.
+
+Install both browsers with `pnpm exec playwright install --no-shell chromium firefox` for `pnpm test:rss`. This separate live test adds RSS and Atom feeds, checks validation and redirects, disables and enables a subscription, reloads, refreshes and deletes a feed in disposable profiles. Publisher outages and rate limits can affect the result.
+
+Run `pnpm test:chrome:rss` with the same Chromium installation to exercise the extension with no host permissions granted. The test opens a visible browser in a disposable profile. Follow the terminal prompts to choose **Deny**, then **Allow** on retry for each publisher. The test verifies that denial leaves the address editable and the publisher untouched, that only the requested site is granted and that the feed renders after reload and refresh. It also exercises keyboard retry.
+
+For Firefox, load the temporary add-on described above, choose **Sources → Add RSS feed** and paste `https://xkcd.com/atom.xml`. Decline access, choose **Request access again** and allow it. Check that the stories survive a new tab and refresh.
 
 See the [submission guide](docs/store/README.md) for listing copy, screenshots, permissions and reviewer notes.
 

@@ -1,4 +1,5 @@
 // Modified by the Upstream project from Hackertab (Apache-2.0).
+import { DashboardFeed } from 'src/features/feed/components/DashboardFeed'
 import { lazy, useMemo } from 'react'
 import { UserTags } from 'src/components/Elements/UserTags'
 import { CardsLayout } from 'src/components/Layout/CardsLayout'
@@ -51,7 +52,7 @@ export function App(): React.JSX.Element {
         layout === 'cards' && 'mx-[var(--page-gutter)]'
       )}>
       <h1 className="sr-only">Developer news dashboard</h1>
-      {content}
+      {sources.length ? <DashboardFeed>{content}</DashboardFeed> : content}
     </main>
   )
 }

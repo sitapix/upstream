@@ -59,13 +59,14 @@ type UserPreferencesStoreActions = {
   setShowReadPosts: (value: boolean) => void
 }
 
-// Cards inherit the dashboard topic unless the user chooses a per-source override.
+// Forget saved languages only when the corresponding topics are removed or a preset is applied.
 function clearCardTopics(
   state: UserPreferencesState,
   removed?: Set<string>
 ): Record<string, CardSettingsType> {
   const settings = { ...state.cardsSettings }
-  for (const [name, { language, ...other }] of Object.entries(settings)) {
+  for (const [name, { language, languageForTopic, ...other }] of Object.entries(settings)) {
+    if (languageForTopic && removed?.has(languageForTopic)) settings[name] = { ...other, language }
     if (language === undefined || (removed && !removed.has(language))) continue
     if (Object.keys(other).length) settings[name] = other
     else delete settings[name]
@@ -129,15 +130,30 @@ function editPreferences(
       cards.splice(target + Number(edit.after), 0, moved)
       return { cards: restoreCards(cards) }
     }
-    case 'settings':
+    case 'settings': {
+      const next = { ...state.cardsSettings[edit.card], ...edit.settings }
+      if ('language' in edit.settings) {
+        // A choice made inside a temporary topic takes effect immediately.
+        if (state.activeUserTag) next.languageForTopic = state.activeUserTag
+        else delete next.languageForTopic
+      }
       return {
         cardsSettings: {
           ...state.cardsSettings,
-          [edit.card]: { ...state.cardsSettings[edit.card], ...edit.settings },
+          [edit.card]: next,
         },
       }
-    case 'topic':
-      return { activeUserTag: edit.tag, cardsSettings: clearCardTopics(state) }
+    }
+    case 'topic': {
+      const cardsSettings = { ...state.cardsSettings }
+      for (const [name, settings] of Object.entries(cardsSettings)) {
+        if (!settings.languageForTopic) continue
+        const next = { ...settings }
+        delete next.languageForTopic
+        cardsSettings[name] = next
+      }
+      return { activeUserTag: edit.tag, cardsSettings }
+    }
     case 'follow':
       return state.userSelectedTags.some((t) => t.value === edit.tag.value)
         ? state
@@ -170,11 +186,14 @@ function editPreferences(
           }
         }
       }
+      const nextCards = [...cards, ...state.cards.filter((card) => card.type === 'rss')]
+      const combined = state.cards.find((card) => card.type === 'supported' && card.name === 'ai')
+      if (state.onboardingCompleted && combined) nextCards.splice(combined.id, 0, combined)
       return {
         occupation: value,
         userSelectedTags: tags,
         activeUserTag: null,
-        cards: restoreCards([...cards, ...state.cards.filter((card) => card.type === 'rss')]),
+        cards: restoreCards(nextCards),
         setupDraft: null,
         cardsSettings,
         onboardingCompleted: true,

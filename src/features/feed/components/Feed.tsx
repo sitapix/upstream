@@ -1,4 +1,6 @@
 // Modified by the Upstream project from Hackertab (Apache-2.0).
+import { useUserPreferences } from 'src/stores/preferences'
+import { useReadingPosition } from 'src/components/List/readingPosition'
 import { usePagedList } from 'src/components/List/usePagedList'
 import {
   FeedNotice,
@@ -8,7 +10,7 @@ import {
   useOnline,
 } from 'src/components/List/FeedStatus'
 import { Placeholder } from 'src/components/List/Placeholder'
-import { useGetFeed } from '../api/getFeed'
+import { useDashboardFeed } from './DashboardFeed'
 import { FeedItem } from './FeedItem'
 
 const FEED_LAYOUT_CLASS =
@@ -16,9 +18,11 @@ const FEED_LAYOUT_CLASS =
 const FEED_ITEM_CLASS = 'min-w-0 overflow-hidden rounded-2xl border border-card-border bg-card-bg'
 
 export default function Feed() {
-  const { data: feed, isLoading, error, failed, sites } = useGetFeed()
+  const { data: feed, isLoading, error, failed, sites } = useDashboardFeed()
   const online = useOnline()
-  const { visible, nextPage } = usePagedList(feed, 21)
+  const topic = useUserPreferences((s) => s.activeUserTag)
+  const position = useReadingPosition('feed:' + (topic ?? ''))
+  const { visible, nextPage } = usePagedList(feed, 21, Infinity, position.key)
 
   if (!online && !feed.length) return <OfflineEmpty />
   if (error)
@@ -53,7 +57,10 @@ export default function Feed() {
       {!visible.length ? (
         <NoUnread />
       ) : (
-        <div className={`${FEED_LAYOUT_CLASS} app-scrollbar min-h-0 overflow-auto`}>
+        <div
+          key={position.key}
+          ref={position.ref}
+          className={`${FEED_LAYOUT_CLASS} app-scrollbar min-h-0 overflow-auto`}>
           {visible.map((article) => (
             <FeedItem item={article} key={article.id} className={FEED_ITEM_CLASS} />
           ))}

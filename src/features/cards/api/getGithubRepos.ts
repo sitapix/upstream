@@ -14,10 +14,11 @@ import { useSelectedTags } from '../hooks/useSelectedTags'
 
 export const GLOBAL_TAG = { label: 'Global', value: 'global' }
 
-export function useGetGithubRepos(enabled: boolean) {
+export function useGetGithubRepos(enabled: boolean, allTopics = false) {
   const { queryTags, selectedTag, cardSettings } = useSelectedTags({
     source: 'github',
     fallbackTag: GLOBAL_TAG,
+    allTopics,
   })
   const view = githubViews.find((key) => key === cardSettings?.dateRange) ?? 'discover'
   const lists = listsForView(view)
@@ -44,6 +45,11 @@ export function useGetGithubRepos(enabled: boolean) {
   const isLoading = batching || (!data.length && (!enabled || pending))
   const unavailable = lists.filter((_, i) => results[i]?.isError)
   return {
+    scope: ['github', view, view === 'rising' && under1k, ...queryTags],
+    dataUpdatedAt:
+      results.length && results.every((result) => result.isSuccess && !result.isFetching)
+        ? Math.max(...results.map((result) => result.dataUpdatedAt))
+        : 0,
     selectedTag,
     under1k,
     view,

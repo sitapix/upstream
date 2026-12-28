@@ -1,12 +1,14 @@
 import { promisify } from 'node:util'
 import { gzip } from 'node:zlib'
+import { localRss } from './localRss.mjs'
 import { feedUrl, readFeed } from '../src/features/sources/endpoints.ts'
 
 const compress = promisify(gzip)
 
-// Local development and preview only. Never forward the browser's headers, cookies
-// or an arbitrary URL. Serve the result as inert text.
+// Local development and preview only. The built-in GET endpoint accepts catalog IDs.
+// Custom feeds use a separate, loopback-only POST with restricted destinations.
 const configure = (server) => {
+  server.middlewares.use('/__custom-feed', localRss)
   server.middlewares.use('/__feeds', async (req, res) => {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8')
     res.setHeader('X-Content-Type-Options', 'nosniff')

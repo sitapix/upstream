@@ -1,5 +1,6 @@
 // Modified by the Upstream project from Hackertab (Apache-2.0).
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { FiAlertCircle, FiCheckCircle, FiCornerUpLeft } from 'react-icons/fi'
 import { useUiStore } from 'src/stores/ui'
 
@@ -8,6 +9,19 @@ export { showToast } from 'src/stores/ui'
 export function Toast() {
   const notice = useUiStore((state) => state.notice)
   const [paused, setPaused] = useState(false)
+  const [target, setTarget] = useState<HTMLDialogElement | null>(null)
+  // A page-level Undo is inert while the reader is in a native modal.
+  useLayoutEffect(() => {
+    const dialog = notice && document.querySelector<HTMLDialogElement>('dialog[open]')
+    setTarget(dialog)
+    if (!dialog) return
+    const restore = () => {
+      setTarget(null)
+      setPaused(false)
+    }
+    dialog.addEventListener('close', restore)
+    return () => dialog.removeEventListener('close', restore)
+  }, [notice])
   useEffect(() => {
     if (!notice || paused) return
     const timer = window.setTimeout(
@@ -17,11 +31,11 @@ export function Toast() {
     return () => window.clearTimeout(timer)
   }, [notice, paused])
 
-  return (
+  const toast = (
     <div
       role="status"
       aria-live={notice?.error ? 'assertive' : 'polite'}
-      className="pointer-events-none fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 flex justify-center">
+      className="app-toast pointer-events-none fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-50 flex justify-center">
       {notice && (
         <div
           onPointerEnter={() => setPaused(true)}
@@ -52,4 +66,5 @@ export function Toast() {
       )}
     </div>
   )
+  return target ? createPortal(toast, target) : toast
 }

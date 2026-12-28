@@ -11,11 +11,19 @@ export function useGetHackerNews(enabled: boolean) {
   const view = hnViews.find((key) => key === settings?.hnView) || 'front'
   const projectsOnly = settings?.projectsOnly ?? false
   const page = view === 'rising' ? 'front' : view
-  const { data: items = [], isLoading, error } = useQuery({ ...hackerNewsQuery(page), enabled })
+  const {
+    data: items = [],
+    isLoading,
+    error,
+    dataUpdatedAt,
+    isFetching,
+  } = useQuery({ ...hackerNewsQuery(page), enabled })
   const sortBy = articleSort(settings?.sortBy)
   const ranked = view === 'rising' ? rankRising(items) : orderArticles(items, sortBy)
   const data = view === 'rising' && projectsOnly ? ranked.filter(isProjectPost) : ranked
   return {
+    scope: ['hackernews', view, view === 'rising' && projectsOnly],
+    dataUpdatedAt: isFetching ? 0 : dataUpdatedAt,
     data,
     isLoading: !enabled || isLoading,
     error,

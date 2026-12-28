@@ -15,7 +15,6 @@ const catalog = [
   'devto',
   'medium',
   'conferences',
-  'ai',
   'new-source',
 ].map((value) => ({ value, label: value, type: 'supported' as const }))
 

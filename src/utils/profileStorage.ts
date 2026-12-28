@@ -67,7 +67,7 @@ async function profileCipher() {
         if (
           Object.keys(localStorage).some(
             (name) =>
-              /^(preferences_storage|bookmarks_storage|read_post_ids_storage)(:pending:|$)/.test(
+              /^(preferences_storage|bookmarks_storage|read_post_ids_storage|feed_visits_storage)(:pending:|$)/.test(
                 name
               ) && localStorage.getItem(name)?.startsWith(prefix)
           )

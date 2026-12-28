@@ -5,7 +5,8 @@ import { Card } from 'src/components/Elements'
 import { ListComponent } from 'src/components/List'
 import { useUserPreferences } from 'src/stores/preferences'
 import type { Article, CardPropsType, Option } from 'src/types'
-import { hnViews, useGetHackerNews } from '../../api/getHackerNews'
+import { useDashboardFeed } from 'src/features/feed/components/DashboardFeed'
+import { hnViews } from '../../api/getHackerNews'
 import { useLazyListLoad } from '../../hooks/useLazyListLoad'
 import { CardSettings, NEWEST } from '../CardSettings'
 import { DiscussionItem } from '../DiscussionItem'
@@ -37,7 +38,9 @@ export default function HackernewsCard(props: CardPropsType) {
   const { meta } = props
   const { ref, isVisible } = useLazyListLoad()
   const setCardSettings = useUserPreferences((state) => state.setCardSettings)
-  const { data, isLoading, error, view, sortBy, projectsOnly } = useGetHackerNews(isVisible)
+  const { hackernews, sources } = useDashboardFeed()
+  const { isLoading, error, view, sortBy, projectsOnly } = hackernews
+  const data = sources.get('hackernews')!.data as Article[]
 
   return (
     <Card
@@ -76,7 +79,7 @@ export default function HackernewsCard(props: CardPropsType) {
         limit={data.length}
         error={error}
         sourceLink={meta.link}
-        isLoading={isLoading}
+        isLoading={!isVisible || isLoading}
         renderItem={renderItem}
       />
     </Card>

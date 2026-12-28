@@ -20,7 +20,7 @@ export function ConfirmModal({
 }: ConfirmModalProps) {
   return (
     <Modal showModal={showModal} onClose={onClose} header={{ title }} narrow>
-      <p className="text-sm leading-relaxed text-text-secondary">{description}</p>
+      <p className="wrap-anywhere text-sm leading-relaxed text-text-secondary">{description}</p>
       <form method="dialog" className="mt-6 flex justify-end gap-2">
         <button
           type="submit"

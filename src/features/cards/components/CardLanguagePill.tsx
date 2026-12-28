@@ -19,7 +19,7 @@ export function CardLanguagePill({ source, fallbackTag, selectedTag }: CardLangu
         <button
           type="button"
           aria-label={'Change ' + source + ' language, ' + selectedTag.label}
-          className="pressable inline-flex min-h-8 min-w-0 max-w-24 items-center gap-1 rounded-full bg-chip-bg px-1.5 text-xs font-normal tracking-normal text-text-secondary hover:bg-card-focus pointer-coarse:min-h-11">
+          className="language-pill pressable inline-flex min-h-8 min-w-0 max-w-full items-center gap-1 rounded-full bg-chip-bg px-1.5 text-xs font-normal tracking-normal text-text-secondary hover:bg-card-focus pointer-coarse:min-h-11">
           <span className="truncate" title={selectedTag.label}>
             {selectedTag.label}
           </span>

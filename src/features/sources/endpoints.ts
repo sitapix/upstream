@@ -1,4 +1,4 @@
-// Shared with the local web server. Only these fixed destinations can be relayed.
+// The built-in feed endpoint only accepts these configured publishers and public topic APIs.
 export const feeds: Record<string, string> = {
   duckdb: 'https://duckdb.org/feed.xml',
   schneier: 'https://www.schneier.com/feed/',
@@ -47,7 +47,7 @@ export const readFeed = async (response: Response): Promise<string> => {
     size += value.byteLength
     if (size > MAX_BYTES) {
       await reader.cancel()
-      throw new Error('This feed is too large to display.')
+      throw new RangeError('This feed is too large to display.')
     }
     result += decoder.decode(value, { stream: true })
   }

@@ -44,6 +44,8 @@ export const ChipsSet = ({ options, selected, onChange, onRemove, sources }: Chi
                 sources ? 'gap-1.5 px-2' : 'gap-2 px-3 md:min-h-9',
                 onRemove && 'pr-0'
               )}
+              id={option.feedUrl ? 'feed-' + option.value : undefined}
+              title={option.feedUrl}
               aria-pressed={active}
               onClick={() => onChange(option, !active)}>
               {option.icon && (
@@ -53,7 +55,14 @@ export const ChipsSet = ({ options, selected, onChange, onRemove, sources }: Chi
                   {option.icon}
                 </span>
               )}
-              <span className="min-w-0">{option.label}</span>
+              <span className="min-w-0">
+                {option.label}
+                {option.feedUrl && (
+                  <span className="block truncate text-xs font-normal text-text-secondary">
+                    {option.feedUrl.replace(/^https:\/\//, '')}
+                  </span>
+                )}
+              </span>
               {sources && (
                 <FiCheck
                   aria-hidden="true"
@@ -74,7 +83,7 @@ export const ChipsSet = ({ options, selected, onChange, onRemove, sources }: Chi
               )}
               onClick={() => onRemove(option)}>
               {!onChange && option.label}
-              <IoIosClose className="size-4" />
+              <IoIosClose className="size-5 shrink-0" />
             </button>
           )}
         </div>

@@ -184,12 +184,14 @@ const sources: Omit<SupportedCardType, 'type'>[] = [
   },
 ]
 
-export const SUPPORTED_CARDS: SupportedCardType[] = sources.map((source) => ({
+const allCards: SupportedCardType[] = sources.map((source) => ({
   ...source,
   type: 'supported',
 }))
 
-export const cardsByName = new Map(SUPPORTED_CARDS.map((card) => [card.value, card]))
+// 'ai' is the legacy position key for a mixed column, never a publisher.
+export const SUPPORTED_CARDS = allCards.filter((card) => card.value !== 'ai')
+export const cardsByName = new Map(allCards.map((card) => [card.value, card]))
 
 // Keep unknown sources in saved layouts across releases, but don't count or fetch them.
 export function availableCards(
@@ -198,9 +200,10 @@ export function availableCards(
   layout: Layout
 ): SupportedCardType[] {
   const customByName = new Map(custom.map((feed) => [feed.value, feed]))
-  return cards.flatMap(({ name, type }) => {
+  const visible = cards.flatMap(({ name, type }) => {
     if (type === 'rss') return customByName.get(name) ?? []
     if (layout === 'grid' && name === 'ai') return []
     return cardsByName.get(name) ?? []
   })
+  return visible.some((card) => card.type === 'rss' || card.value !== 'ai') ? visible : []
 }

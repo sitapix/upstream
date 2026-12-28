@@ -28,6 +28,7 @@ Open a new tab to see developer news, projects and tutorials from the sources yo
 
 Start with General, or pick Frontend, Backend, Mobile, DevOps, Data, Security or AI & ML. Choose Custom to start from scratch or Everything to browse the full catalog. Upstream saves your progress if you leave during setup.
 
+- Choose Show new stories to see what arrived since your last visit. Links shared by several feeds appear once. Reviewing the list leaves read marks alone.
 - Read Hacker News discussions, browse Show HN and find projects on GitHub by language and age.
 - Follow publications such as This Week in React, Android Weekly, Docker Blog, DuckDB Blog and Schneier on Security. Add your own public HTTPS RSS or Atom feeds.
 - Search topics, select the ones you care about and change them anytime. Remove a feed and undo the change in one click.
@@ -35,7 +36,7 @@ Start with General, or pick Frontend, Backend, Mobile, DevOps, Data, Security or
 - Press / to search your feeds and bookmarks by title, topic or domain. Use the arrow keys to pick a result and Enter to open it.
 - Save links for later and export your bookmarks. Read recent headlines offline when a publisher is unavailable.
 - Open a story to mark it as read. Choose Unread to hide stories you’ve opened. You can clear read history anytime in General settings.
-- Reorder columns, adjust reading density and switch between light, dark and system themes.
+- Reorder columns with the mouse or keyboard. Return from Settings or switch views without losing your reading position.
 
 No sign-in, ads or analytics. Your address bar and default search engine stay the same.
 
@@ -47,9 +48,11 @@ Upstream is an independent open-source project based on Hackertab. It is unaffil
 
 **Suggested categories** Developer Tools on Chrome and News, RSS & Blogs on Firefox. Use English for this release.
 
-**Release notes for 2.3.3**
+**Release notes for 2.4.0**
 
-We removed a feed that sometimes failed to load. The Security preset now includes freeCodeCamp and requests access to one fewer site. Existing dashboards keep their other sources, custom feeds and bookmarks. No replacement feeds are added automatically.
+Choose Show new stories to catch up on links that arrived since your last visit. Upstream groups duplicate links and keeps your read marks separate. Each tab remembers your place when you switch layouts or visit Settings.
+
+You can now reorder columns with the keyboard, search across topics without changing your dashboard filters and find custom feeds at the top of Sources. RSS and Atom feeds handle more link formats and keep saved stories when a refresh fails. If you decline site access, the feed address stays ready for another try.
 
 ## Listing artwork
 
@@ -88,10 +91,10 @@ Review the live [Chrome privacy fields](https://developer.chrome.com/docs/websto
 | Category | Scope |
 | --- | --- |
 | Website content | Public feed titles, excerpts, links and IDs, user-supplied feed addresses, cached results and saved links. Requests can include a chosen topic, language or time range. Hacker News receives public story IDs. An online calendar receives public event details only when chosen. |
-| User activity | Opening a story in the dashboard or marking it read updates local read status. Upstream does not track other clicks, keystrokes or activity on websites. |
+| User activity | Opening stories or marking them read updates local read status. The tab remembers scroll positions in memory. Reviewing arrivals updates local lists of story hashes and result times for up to 64 source and filter combinations. |
 | Web history | Limited to stories opened or marked read in Upstream. It processes the story link locally and keeps up to 5,000 encrypted hashes for read status. It has no access to the browser’s history database. |
 
-Search text, the bookmark list and read marks stay local. Upstream has no analytics, advertising or developer-operated collection service. Review the Limited Use certifications and confirm these explanations match the current form before submitting.
+Search text, bookmarks, read marks and the lists used to detect new stories stay local. Upstream has no analytics, advertising or developer-operated collection service. Review the Limited Use certifications and confirm these explanations match the current form before submitting.
 
 ## Firefox and reviewer notes
 
@@ -101,7 +104,9 @@ Submit for desktop Firefox 142 or newer. The manifest declares `websiteContent` 
 
 No login or API key is needed. Open a new tab, choose Custom and check a feed. Reload the tab to verify the draft. Switch to General and choose Open dashboard. Switch between Columns and Feed. Save a link and press / to find it. Remove a source from its column menu and choose Undo. In Topics, try Select all, Clear all and search. Under Settings → Presets, preview a different selection and cancel the confirmation to keep the dashboard.
 
-In Columns, choose Sources and search for Schneier on Security. Select it and decline access. The source stays off and the other feeds remain available. Select it again, allow access and choose Done. Open the column counter (Jump to source) and choose Schneier on Security to bring its column into view. Adding a custom RSS or Atom feed requests access to its host and validates the address.
+In Columns, choose Sources and search for Schneier on Security. Select it and decline access. The source stays off and the other feeds remain available. Select it again, allow access and choose Done. Open the column counter (Jump to source) and choose Schneier on Security to bring its column into view. To test a custom Atom feed, choose Sources → Add RSS feed and enter https://xkcd.com/atom.xml. Decline access and confirm the address stays in the form. Choose Request access again, allow access, then choose Done. Refresh the dashboard and check that the xkcd stories are still there.
+
+The first successful load establishes a local list of story identifiers for each source and filter. Once a publisher adds new links, refresh the dashboard and choose Show new stories. Opening that list updates the comparison without marking the links as read.
 
 Open a story and return to the dashboard. Choose Unread to hide it. Go to Settings → General settings → Clear read history and confirm. The story reappears and saved bookmarks remain. Read status stays local. When upgrading, the add-on converts older URL-based IDs to SHA-256 hashes. Local records use AES-256-GCM with a key derived from a non-exportable Web Crypto key in this profile’s IndexedDB. The browser can restore the same data across tabs and restarts.
 

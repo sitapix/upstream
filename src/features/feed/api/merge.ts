@@ -1,6 +1,13 @@
 import type { Article, FeedItemData, SupportedCardType } from 'src/types'
 
-export type FeedSource = { data?: FeedItemData[]; isLoading: boolean; error?: unknown }
+export type FeedSource = {
+  data?: FeedItemData[]
+  isLoading: boolean
+  error?: unknown
+  scope?: readonly unknown[]
+  dataUpdatedAt?: number
+  retry?: () => void
+}
 
 export function combinedFeed(
   selected: SupportedCardType[],

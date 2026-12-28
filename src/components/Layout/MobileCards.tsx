@@ -7,7 +7,12 @@ export default function MobileCards({ sources }: { sources: SupportedCardType[] 
   return sources.map((card) => {
     const Component = card.component || ArticleCard
     return (
-      <div key={card.value} data-card-wrapper tabIndex={-1} aria-label={card.label} role="region">
+      <div
+        key={card.value}
+        data-card-wrapper={card.value}
+        tabIndex={-1}
+        aria-label={card.label}
+        role="region">
         <Component meta={card} />
       </div>
     )

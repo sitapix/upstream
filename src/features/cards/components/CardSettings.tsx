@@ -13,6 +13,7 @@ import { FiArrowLeft, FiArrowRight, FiMoreHorizontal } from 'react-icons/fi'
 import { IoTrashBinOutline } from 'react-icons/io5'
 import { LiaSortSolid } from 'react-icons/lia'
 import { MdDateRange, MdOutlineDragIndicator } from 'react-icons/md'
+import { FilterMenuItems } from 'src/components/Elements/FilterMenuItems'
 import { MENU_CLASS, MENU_ITEM_CLASS, PopupMenu } from 'src/components/Elements/PopupMenu'
 import { availableCards } from 'src/config/supportedCards'
 import type { Tag } from 'src/config/topics'
@@ -47,7 +48,12 @@ export const LanguageOptions = memo(function LanguageOptions({
 }) {
   const tags = useUserPreferences((state) => state.userSelectedTags)
   const option = (tag: Tag) => (
-    <MenuItem key={tag.value} className={MENU_ITEM_CLASS} type="radio" value={tag.value}>
+    <MenuItem
+      data-filter-result
+      key={tag.value}
+      className={MENU_ITEM_CLASS}
+      type="radio"
+      value={tag.value}>
       {tag.label}
     </MenuItem>
   )
@@ -58,7 +64,11 @@ export const LanguageOptions = memo(function LanguageOptions({
       onRadioChange={({ value }) =>
         useUserPreferences.getState().setCardSettings(id, { language: value })
       }>
-      {tags.toSorted((a, b) => a.label.localeCompare(b.label)).map(option)}
+      <FilterMenuItems
+        items={tags.toSorted((a, b) => a.label.localeCompare(b.label))}
+        label="Find a topic">
+        {(visible) => visible.map(option)}
+      </FilterMenuItems>
       {divider && <MenuDivider className="!bg-card-border" />}
       {option(globalTag)}
       {option(myStack)}
