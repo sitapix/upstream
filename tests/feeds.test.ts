@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import test from 'node:test'
 import { parseConsole } from '../src/features/sources/console'
 import { relativeTime } from '../src/utils/relativeTime'
@@ -40,10 +41,22 @@ test('the web helper accepts only configured feeds and topics', () => {
   assert.equal(feedUrl('devto', 'c#'), 'https://dev.to/api/articles?per_page=40&tag=c%23')
 })
 
+test('first-party UI code avoids raw HTML insertion even without Trusted Types support', () => {
+  const scripts = globSync(['src/**/*.{ts,tsx,js,jsx}', 'public/*.js'])
+  assert.ok(scripts.includes(join('src', 'index.tsx')))
+  for (const file of scripts) {
+    assert.doesNotMatch(
+      readFileSync(file, 'utf8'),
+      /\b(?:dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML|setHTMLUnsafe)\b/,
+      file + ' must render publisher content as text'
+    )
+  }
+})
+
 test('site access is optional and limited to specific publishers chosen by the user', () => {
   const manifest = JSON.parse(readFileSync('public/base.manifest.json', 'utf8'))
   assert.deepEqual(manifest.host_permissions ?? [], [])
-  assert.ok(manifest.content_security_policy.extension_pages.endsWith("img-src 'self' data:"))
+  assert.match(manifest.content_security_policy.extension_pages, /img-src 'self' data:(;|$)/)
   assert.deepEqual(manifest.optional_host_permissions, ['https://*/*'])
   const cors = new Set([
     'devto',

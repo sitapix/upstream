@@ -86,4 +86,10 @@ No login or API key is needed. Open a new tab, keep General selected and choose 
 
 The included source README explains how to reproduce the minified Vite build with Node.js 26.15.1 and pnpm 12.29.0. Run `pnpm install --frozen-lockfile`, then `pnpm build:firefox`. Compare `dist/firefox` with the uploaded package. See [Mozilla's source submission instructions](https://extensionworkshop.com/documentation/publish/source-code-submission/).
 
-Local web-ext validation reports two innerHTML warnings in the unmodified React DOM production renderer. The application does not call dangerouslySetInnerHTML. Publisher markup is parsed into data and displayed as text and links. The production dependency notices are included in the package.
+### Note for Firefox reviewers
+
+Both `UNSAFE_VAR_ASSIGNMENT` warnings come from the unmodified React DOM 19.3.1 production renderer. In `react-dom/cjs/react-dom-client.production.js`, `setProp` handles standard elements and `setPropOnCustomElement` handles custom elements. Each assignment requires the component to supply `dangerouslySetInnerHTML`. Upstream never supplies this prop.
+
+Upstream parses feed markup into data in `src/features/sources/parsers.ts`. React renders titles and excerpts as text. The extension policy requires Trusted Types and disallows policy creation in supporting browsers. The source check in `tests/feeds.test.ts` covers application code independently of browser support. The two HTML writes in `script/test-extension.mjs` are test probes against detached elements and are excluded from the extension package.
+
+The review archive includes `package.json` and `pnpm-lock.yaml` for the original npm dependencies. The extension includes production dependency notices.

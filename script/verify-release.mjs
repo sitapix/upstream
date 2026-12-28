@@ -52,8 +52,15 @@ for (const platform of ['chrome', 'firefox']) {
   assert.deepEqual(manifest.permissions ?? [], [])
   assert.deepEqual(manifest.optional_host_permissions, ['https://*/*'])
   assert.deepEqual(manifest.host_permissions ?? [], [])
-  assert.match(manifest.content_security_policy.extension_pages, /^script-src 'self';/)
-  assert.match(manifest.content_security_policy.extension_pages, /img-src 'self' data:(;|$)/)
+  const directives = manifest.content_security_policy.extension_pages.split(/;\s*/)
+  for (const directive of [
+    "script-src 'self'",
+    "img-src 'self' data:",
+    "require-trusted-types-for 'script'",
+    "trusted-types 'none'",
+  ]) {
+    assert.ok(directives.includes(directive), platform + ' is missing ' + directive)
+  }
   for (const size of [16, 32, 48, 128]) checkIcon(read(manifest.icons[size]), size)
   const html = read('index.html').toString()
   assert.ok(html.includes('<title>New Tab</title>'))

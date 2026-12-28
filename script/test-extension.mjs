@@ -23,6 +23,8 @@ try {
     description: 'Testing offline reading',
     tag_list: ['webdev'],
   }))
+  const markup = '<strong data-feed-probe>Publisher headline</strong>'
+  posts[1].title = markup
   await context.route('https://example.org/**', (route) => route.fulfill({ body: 'Article' }))
 
   const page = await context.newPage()
@@ -35,6 +37,27 @@ try {
   await page.goto('chrome://newtab/')
   await button('Open dashboard').waitFor()
   assert.match(page.url(), /^chrome-extension:\/\//)
+  // Exercise both DOM element types covered by the Firefox validator warnings.
+  const blocked = await page.evaluate((html) => {
+    const isBlocked = (operation) => {
+      try {
+        operation()
+        return false
+      } catch (error) {
+        return error instanceof TypeError
+      }
+    }
+    return {
+      element: isBlocked(() => {
+        document.createElement('div').innerHTML = html
+      }),
+      customElement: isBlocked(() => {
+        document.createElement('test-element').innerHTML = html
+      }),
+      policy: isBlocked(() => trustedTypes.createPolicy('test-policy', {})),
+    }
+  }, markup)
+  assert.deepEqual(blocked, { element: true, customElement: true, policy: true })
   // Extension-page fetches do not go through Playwright's ordinary HTTP routing.
   await page.evaluate((posts) => {
     window.testRequests = []
@@ -68,6 +91,8 @@ try {
   await button('Try again').click()
   const story = page.getByRole('link', { name: 'Local article 1', exact: true })
   await story.waitFor()
+  await page.getByText(markup, { exact: true }).waitFor()
+  assert.equal(await page.locator('[data-feed-probe]').count(), 0)
   await story.hover()
   await button('Bookmark post').first().click()
   await button('Jump to source').click()

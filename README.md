@@ -43,7 +43,7 @@ Open the URL Vite prints. The dev and preview servers relay a fixed set of feeds
 
 Open a new tab. If another extension controls new tabs, disable it in the test profile first. The Upstream toolbar button also opens the dashboard.
 
-To test the built Chrome extension in an isolated Chromium profile, run `pnpm exec playwright install --no-shell chromium` once, then `pnpm test:chrome`. Set `CHROMIUM_PATH` to use an existing Playwright Chromium executable. The smoke test covers publisher requests, optional permissions, error recovery, offline reading, search and bookmarks with fixture responses.
+To test the built Chrome extension in an isolated Chromium profile, run `pnpm exec playwright install --no-shell chromium` once, then `pnpm test:chrome`. Set `CHROMIUM_PATH` to use an existing Playwright Chromium executable. The smoke test covers publisher requests, optional permissions, error recovery, offline reading, search and bookmarks with fixture responses. It also verifies that a headline containing HTML appears as literal text and that the extension blocks raw HTML assignments to standard and custom elements.
 
 See the [submission guide](docs/store/README.md) for listing copy, screenshots, permissions and reviewer notes.
 
