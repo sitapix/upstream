@@ -2,24 +2,20 @@ import type { SupportedCardType } from 'src/types'
 import { feedUrl } from './endpoints'
 
 // Public APIs that support anonymous cross-origin requests need no site permissions.
-// The general preset's other publishers are declared in the manifest. Ask for these
-// additional sites only when the user chooses them.
 const optionalPublishers = new Set([
   'androidweekly',
   'apple',
   'cloudflare',
   'console',
   'docker',
-  'hackaday',
   'hackernoon',
-  'handmade',
-  'hashnode',
   'lobsters',
   'logrocket',
   'medium',
   'meta',
   'netflix',
   'openai',
+  'producthunt',
 ])
 
 export function sitePattern(url: URL) {

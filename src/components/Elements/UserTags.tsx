@@ -104,7 +104,7 @@ export function UserTags({ children }: { children?: React.ReactNode }) {
       {children ?? (
         <a
           href="#/settings/sources"
-          className="pressable inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full px-2 text-sm font-medium text-text-secondary hover:bg-button-bg hover:text-text-primary pointer-coarse:min-h-11">
+          className="pressable inline-flex md:hidden min-h-9 shrink-0 items-center gap-2 rounded-full px-2 text-sm font-medium text-text-secondary hover:bg-button-bg hover:text-text-primary pointer-coarse:min-h-11">
           <FiLayers /> Sources
         </a>
       )}

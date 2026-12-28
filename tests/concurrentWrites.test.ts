@@ -177,7 +177,7 @@ test('settings, sources and drag targets merge by field and source identity', as
   const merged = JSON.parse(data[name]).state
   assert.deepEqual(
     merged.cards.map((c: { name: string }) => c.name),
-    ['apple', 'github', 'kickstarter', 'hackernews', 'ai', 'producthunt', 'devto']
+    ['apple', 'github', 'ai', 'hackernews', 'freecodecamp', 'devto']
   )
   assert.equal(merged.layout, 'grid')
   assert.equal(merged.theme, 'light')

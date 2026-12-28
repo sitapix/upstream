@@ -1,27 +1,33 @@
 # Upstream privacy policy
 
-This policy covers the Upstream new tab extension for Chrome and Firefox, version 2.1. Upstream has no account system, advertising, analytics or developer-operated collection server. It does not sell data or use it for profiling. Upstream uses data only to deliver your reading dashboard and complies with the Chrome Web Store User Data Policy, including its Limited Use requirements.
+Updated December 28, 2026 for Upstream 2.2.0 on Chrome and Firefox.
+
+Upstream replaces your new tab with a reading dashboard. It has no account system, advertising, analytics or developer-operated data collection service. The developer does not receive your reading activity, sell your data or use it for profiling. Upstream uses information only to provide the features described here. Its use of information complies with the Chrome Web Store User Data Policy, including the Limited Use requirements.
 
 ## What stays in your browser
 
-Upstream stores your dashboard preferences, topics, custom feed URLs, followed profiles, saved links and up to 5,000 read story IDs in local browser storage. It caches public feed results to speed up new tabs and support offline reading. Searches of feeds, posts and bookmarks run locally. Upstream does not read your browser history, browser bookmarks, open tabs or other web pages.
+Upstream stores your settings, topics, custom feed URLs, saved stories and up to 5,000 read story IDs in this browser profile. It caches recent feed results so they can load quickly and remain available offline. It discards results older than 24 hours the next time it loads or writes the cache.
 
-## Which sites receive requests
+Search runs locally. Upstream does not send your search text, bookmarks or read status to publishers. It does not inspect your browser history, browser bookmarks, open tabs or the contents of pages you visit.
 
-When you open or refresh a view, Upstream requests public content directly from its sources. Most feeds refresh every 15 minutes while in use. Requests can include the chosen topic or language, time range, public project name or feed address. Sites receive ordinary network information such as your IP address and browser headers. Feed requests omit cookies, credentials and the referring page. These sites have their own privacy and retention policies.
+## What publishers receive
 
-Dashboard sources include Hacker News, GitHub and its API, DEV.to, Product Hunt, Hashnode, HackerNoon, Medium, Lobsters, freeCodeCamp, Android Weekly, This Week in React, weekly.tf via Beehiiv, and the blogs of Apple, Cloudflare, Datadog, Docker, LogRocket, Meta, Netflix, OpenAI and Sentry. Conference lists come from raw.githubusercontent.com. Kickstarter views request campaign lists and public campaign details from Kicksonar and PledgeBox.
+When you use the dashboard, Upstream requests public feeds directly from the sources you select. Active feeds normally refresh every 15 minutes. Opening search or the combined feed can also load selected sources that were off screen. Feed requests omit cookies, login credentials and the referring page. Upstream does not load remote thumbnails or tracking pixels.
 
-Builds requests Handmade Network, Hackaday.io, Console and public Bluesky posts by Terminal Trove and Crowd Supply. Social requests public feeds and tags from Bluesky and mastodon.social. Looking up a Threads profile sends its public handle to mastodon.social and refreshes use its public account ID. Projects sends public repository names found in those posts to GitHub for star counts and descriptions.
+Each recipient can see your IP address, normal request headers and the requested URL. Depending on the source, that URL can include a selected topic, programming language, time range or public story ID. Publishers and their hosting providers have their own privacy and retention policies.
 
-Some results load thumbnails directly from publishers or their image hosts. Normal browser image request and cookie settings apply to these requests. Custom RSS and Atom feeds are requested from the HTTPS addresses you provide. Use only public URLs without secrets. The browser may ask for permission to read a site. You can decline and continue using other sources.
+Hacker News lists and public story details come from hacker-news.firebaseio.com. GitHub repository searches go to api.github.com. Conference lists come from raw.githubusercontent.com. Other available sources include DEV.to, freeCodeCamp, Product Hunt, Lobsters, Medium, HackerNoon, Console, Android Weekly, This Week in React, weekly.tf via Beehiiv, and the blogs of Apple, Cloudflare, Datadog, Docker, LogRocket, Meta, Netflix, OpenAI and Sentry.
 
-## Your choices
+When you add a custom feed, Upstream requests the HTTPS address you supply, including any query parameters, to validate and refresh it. Use public feed addresses without secrets. Some publishers and custom feeds require optional site access. You can decline and continue using other sources.
 
-Opening an external link visits that site in your browser. Choosing Google, Outlook or Yahoo Calendar opens that provider with the public event title, dates, location and link. Apple Calendar downloads a local file. Bookmark import and export use local files.
+## Links and files you choose to open
 
-Change sources, delete custom feeds and manage bookmarks in Settings. Remove tracked profiles in Social. You can revoke optional site access in the browser's extension settings. Cached feed entries expire after 24 hours and are discarded when Upstream next loads or saves its cache. To remove all local data, uninstall the extension. Files you downloaded remain on your device.
+Opening a story or other external link visits that site in your browser. The site's normal cookie and privacy settings apply. If you choose Google, Outlook or Yahoo Calendar, Upstream opens that service with the public event title, dates, location and link. Choosing Apple Calendar downloads a calendar file. Bookmark imports and exports use local files.
+
+## Your controls
+
+Use Settings to change sources, delete custom feeds and manage bookmarks. Removing a source stops future refreshes for it. Revoke optional site permissions in your browser's extension settings. Uninstalling Upstream removes its local extension data. Exported bookmarks and downloaded calendar files remain on your device until you delete them.
 
 ## Contact
 
-For questions, use the support contact on the Upstream store listing or open an issue at https://github.com/sitapix/upstream/issues. Do not post private feed URLs or personal data in a public issue.
+Use the support contact on the Upstream store listing or open an issue at https://github.com/sitapix/upstream/issues. Issues are public. Please leave out personal information and private feed addresses.

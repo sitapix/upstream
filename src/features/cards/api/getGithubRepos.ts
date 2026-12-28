@@ -34,11 +34,7 @@ export function useGetGithubRepos(enabled: boolean) {
       ? rankRising(groups.flat()).filter((repo) => !under1k || repo.stars_count < 1000)
       : discoverRepos(groups)
   const sort = cardSettings?.sortBy
-  const isTrending = view === 'daily' || view === 'weekly' || view === 'monthly'
-  const sortBy =
-    sort === 'stars_count' || sort === 'forks_count' || (isTrending && sort === 'stars_in_range')
-      ? sort
-      : 'ranking'
+  const sortBy = sort === 'stars_count' || sort === 'forks_count' ? sort : 'ranking'
   if (view !== 'rising' && sortBy !== 'ranking')
     data.sort((a, b) => (b[sortBy] || 0) - (a[sortBy] || 0))
 
@@ -50,7 +46,6 @@ export function useGetGithubRepos(enabled: boolean) {
     selectedTag,
     under1k,
     view,
-    isTrending,
     sortBy,
     data: prioritize(data, localTags),
     isLoading,

@@ -1,6 +1,5 @@
 import { BsRssFill } from 'react-icons/bs'
 import type { CardPropsType } from 'src/types'
-import { classes } from 'src/utils/classes'
 
 type RootCardProps = CardPropsType & {
   ref?: React.Ref<HTMLDivElement>
@@ -14,7 +13,7 @@ type RootCardProps = CardPropsType & {
 
 function cardIcon({ type, icon }: CardPropsType['meta']): React.ReactNode {
   if (type !== 'rss') return icon
-  return typeof icon === 'string' && icon ? <img src={icon} alt="" /> : <BsRssFill />
+  return <BsRssFill />
 }
 
 export function Card({
@@ -26,34 +25,25 @@ export function Card({
   scrollKey,
   settingsComponent,
   children,
-  mobileNavigation,
 }: RootCardProps): React.JSX.Element {
   return (
     <div
       ref={ref}
       className="card-shell flex snap-start flex-col overflow-hidden bg-card-bg rounded-2xl border border-card-border">
-      <div
-        className={classes(
-          'source-heading flex min-h-14 shrink-0 items-center gap-2 pr-2',
-          mobileNavigation ? 'pl-2' : 'pl-4'
-        )}>
-        {mobileNavigation || (
-          <>
-            <span
-              aria-hidden="true"
-              data-source={meta.value}
-              className="flex size-[1.3125rem] shrink-0 items-center [&_img]:size-full [&_img]:rounded-md [&_svg]:size-full">
-              {cardIcon(meta)}
+      <div className="source-heading flex min-h-14 shrink-0 items-center gap-2 pr-2 pl-4">
+        <span
+          aria-hidden="true"
+          data-source={meta.value}
+          className="flex size-[1.3125rem] shrink-0 items-center [&_img]:size-full [&_img]:rounded-md [&_svg]:size-full">
+          {cardIcon(meta)}
+        </span>
+        <div className="section-title flex min-w-0 flex-1 items-center gap-1.5 text-card-header-fg">
+          {titleComponent || (
+            <span className="truncate" title={meta.label}>
+              {meta.label}
             </span>
-            <div className="section-title flex min-w-0 flex-1 items-center gap-1.5 text-card-header-fg">
-              {titleComponent || (
-                <span className="truncate" title={meta.label}>
-                  {meta.label}
-                </span>
-              )}
-            </div>
-          </>
-        )}
+          )}
+        </div>
         {view}
         {settingsComponent}
       </div>

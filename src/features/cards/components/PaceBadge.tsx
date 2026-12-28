@@ -1,21 +1,13 @@
 import { FiTrendingUp } from 'react-icons/fi'
 import type { Pace } from 'src/types'
 
-const averages = {
-  daily: 'over 24 hours',
-  weekly: 'over 7 days',
-  monthly: 'over 30 days',
-  age: 'since creation',
-}
-
 type PaceBadgeProps = { pace: Pace; unit: 'stars' | 'pts' }
 
 function periodLabel({ pace, unit }: PaceBadgeProps): string {
   if (pace.basis === 'sample') {
     return `+${pace.amount.toLocaleString()} in ${Math.round(pace.hours * 60)}m`
   }
-  if (pace.basis === 'age' && unit === 'pts') return 'since posting'
-  return averages[pace.basis]
+  return unit === 'pts' ? 'since posting' : 'since creation'
 }
 
 export function PaceBadge({ pace, unit }: PaceBadgeProps): React.JSX.Element {

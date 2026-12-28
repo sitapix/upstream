@@ -273,7 +273,7 @@
 }
 
 .setup-sources {
-  height: calc(5 * var(--source-height));
+  max-height: calc(5 * var(--source-height));
   overflow-y: auto;
   scroll-snap-type: y proximity;
 }

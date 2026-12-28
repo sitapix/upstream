@@ -10,7 +10,7 @@ import type {
 } from 'src/types'
 import { restoreCards, restorePreferences } from './restorePreferences'
 import { createSharedStore } from './sharedStore'
-import { migratePreferences, withKickstarter } from './upgradeSources'
+import { migratePreferences } from './upgradeSources'
 
 type GeneralPreferences = {
   layout: Layout
@@ -136,7 +136,7 @@ function editPreferences(
       const cardsSettings = clearCardTopics(state)
       if (language) {
         for (const { name } of cards) {
-          if (name === 'github' || name === 'hackernews' || name === 'kickstarter') continue
+          if (name === 'github' || name === 'hackernews') continue
           cardsSettings[name] = { ...cardsSettings[name], sortBy: 'published_at' }
           if (articleTopic(name)) cardsSettings[name].language = language
         }
@@ -165,12 +165,12 @@ export const useUserPreferences = createSharedStore<Preferences, PreferenceEdit>
     onboardingCompleted: false,
     listingMode: 'normal',
     openLinksNewTab: true,
-    cards: withKickstarter([
+    cards: [
       { id: 0, name: 'github', type: 'supported' },
       { id: 1, name: 'hackernews', type: 'supported' },
       { id: 2, name: 'ai', type: 'supported' },
-      { id: 3, name: 'producthunt', type: 'supported' },
-    ]),
+      { id: 3, name: 'freecodecamp', type: 'supported' },
+    ],
     userCustomCards: [],
     showReadPosts: true,
 
@@ -200,7 +200,7 @@ export const useUserPreferences = createSharedStore<Preferences, PreferenceEdit>
   }),
   {
     name: 'preferences_storage',
-    version: 5,
+    version: 6,
     reduce: editPreferences,
     merge: restorePreferences,
     migrate: migratePreferences,

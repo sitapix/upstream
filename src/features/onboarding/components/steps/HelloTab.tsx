@@ -12,12 +12,10 @@ const presets = createPresets(SUPPORTED_CARDS)
 
 const sourceDetails: Record<string, string> = {
   hackernews: 'Stories and discussions',
-  github: 'Trending repositories',
-  kickstarter: 'Technology campaigns',
+  github: 'Popular new repositories',
   producthunt: 'Product launches',
   devto: 'Developer tutorials',
   medium: 'Articles and essays',
-  hashnode: 'Developer blogs',
   hackernoon: 'Technology news',
   lobsters: 'Programming discussions',
   conferences: 'Developer conferences',
@@ -43,6 +41,7 @@ export function HelloTab(): React.JSX.Element {
   const [exclusions, setExclusions] = useState<Record<string, string[]>>({})
   const excluded = exclusions[focus.value] ?? []
   const selected = focus.sources.filter(({ value }) => !excluded.includes(value))
+  const sites = selectedSites(selected)
   const sourceList = useRef<HTMLDivElement>(null)
   const [edge, setEdge] = useState<ScrollEdge>('start')
 
@@ -68,7 +67,7 @@ export function HelloTab(): React.JSX.Element {
     if (!canOpen || opening) return
     setOpening(true)
     try {
-      await requestSites(selectedSites(selected))
+      await requestSites(sites)
     } catch (error) {
       // Keep the selection. A declined site can be enabled from its column later.
       showToast(error instanceof Error ? error.message : 'Some feeds need site access.', 'error')
@@ -179,7 +178,10 @@ export function HelloTab(): React.JSX.Element {
             {opening ? 'Opening…' : 'Open dashboard'} <FiArrowRight aria-hidden="true" />
           </button>
           <div className="mt-3 text-[0.8125rem] leading-relaxed text-text-secondary">
-            Upstream checks your feeds directly with publishers. <Privacy />
+            {sites.length
+              ? 'Your browser may ask for access to selected publishers.'
+              : 'Upstream checks your feeds directly with publishers.'}{' '}
+            <Privacy />
           </div>
         </div>
       </div>

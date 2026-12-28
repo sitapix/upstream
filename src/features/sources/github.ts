@@ -1,29 +1,26 @@
-import type { Repository, TrendingPeriod } from 'src/types'
+import type { Repository } from 'src/types'
 import { mergeFeeds } from '../feed/api/merge'
 import { feedRows, fieldText } from './json'
 import { article } from './parsers'
 
-type GithubList = TrendingPeriod | 'new'
-export type GithubWindow = GithubList | '6h' | '48h'
-export type GithubView = GithubList | 'discover' | 'rising'
+const hours = { daily: 24, weekly: 168, monthly: 720 }
+export type GithubWindow = keyof typeof hours
+export type GithubView = GithubWindow | 'discover' | 'rising'
+export const githubViews: GithubView[] = ['discover', 'rising', 'daily', 'weekly', 'monthly']
 
-const githubLists: GithubList[] = ['daily', 'weekly', 'monthly', 'new']
-const risingLists: GithubWindow[] = [...githubLists, '6h', '48h']
-export const githubViews: GithubView[] = ['discover', 'rising', ...githubLists]
-
+// Reuse the same cached searches across views to conserve GitHub's API quota.
 export function listsForView(view: GithubView): GithubWindow[] {
-  if (view === 'discover') return githubLists
-  if (view === 'rising') return risingLists
+  if (view === 'discover') return ['weekly', 'monthly']
+  if (view === 'rising') return ['daily', 'weekly']
   return [view]
 }
 
 export const githubLabels: Record<GithubView, string> = {
   discover: 'Discover',
   rising: 'Rising',
-  daily: 'Today',
-  weekly: 'This week',
-  monthly: 'This month',
-  new: 'New',
+  daily: '24 hours',
+  weekly: '7 days',
+  monthly: '30 days',
 }
 
 const languages = new Set(
@@ -53,26 +50,15 @@ export function githubFilters(tags: string[]): { tag: string; localTags: string[
   return { tag: '', localTags }
 }
 
-export function githubSearchUrl(
-  language = '',
-  now = Date.now(),
-  window: 'new' | '6h' | '48h' = 'new'
-) {
-  const hours = { new: 720, '6h': 6, '48h': 48 }[window]
-  const cutoff = new Date(now - hours * 3600000).toISOString()
-  const since = window === 'new' ? cutoff.slice(0, 10) : cutoff.slice(0, 19) + 'Z'
-  const filters = [
-    'created:>=' + since,
-    window === 'new' ? 'stars:>=100' : 'stars:>=5',
-    'fork:false',
-    'archived:false',
-  ]
+export function githubSearchUrl(language = '', now = Date.now(), window: GithubWindow = 'monthly') {
+  const cutoff = new Date(now - hours[window] * 3600000).toISOString().slice(0, 19) + 'Z'
+  const filters = ['created:>=' + cutoff, 'stars:>=5', 'fork:false', 'archived:false']
   if (language) filters.push('language:' + language)
   const params = new URLSearchParams({
     q: filters.join(' '),
     sort: 'stars',
     order: 'desc',
-    per_page: window === 'new' ? '20' : '50',
+    per_page: '30',
   })
   return 'https://api.github.com/search/repositories?' + params
 }
@@ -100,8 +86,7 @@ export function parseGithubSearch(response: unknown): Repository[] {
   })
 }
 
-// Take the highest-ranked remaining entries from each list. Keep the original
-// star window of the first occurrence, since daily/weekly/monthly counts overlap.
+// Interleave the newest and most popular results without repeating projects.
 export function discoverRepos(lists: Repository[][]) {
   return mergeFeeds(lists, (repo) => repo.url.toLowerCase())
 }

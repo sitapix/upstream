@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { unzipSync } from 'fflate'
 import pkg from '../package.json' with { type: 'json' }
 
@@ -51,8 +51,9 @@ for (const platform of ['chrome', 'firefox']) {
   assert.deepEqual(manifest.chrome_url_overrides, { newtab: 'index.html' })
   assert.deepEqual(manifest.permissions ?? [], [])
   assert.deepEqual(manifest.optional_host_permissions, ['https://*/*'])
-  for (const origin of manifest.host_permissions) assert.match(origin, /^https:\/\/[a-z\d.-]+\/\*$/)
+  assert.deepEqual(manifest.host_permissions ?? [], [])
   assert.match(manifest.content_security_policy.extension_pages, /^script-src 'self';/)
+  assert.match(manifest.content_security_policy.extension_pages, /img-src 'self' data:(;|$)/)
   for (const size of [16, 32, 48, 128]) checkIcon(read(manifest.icons[size]), size)
   const html = read('index.html').toString()
   assert.ok(html.includes('<title>New Tab</title>'))
@@ -76,3 +77,24 @@ for (const platform of ['chrome', 'firefox']) {
   console.log('Verified ' + platform + ' ' + manifest.version)
 }
 console.log('Verified review source archive')
+
+if (existsSync('docs/store/README.md')) {
+  const assets = readZip('store_assets.zip')
+  const listing = assets('docs/store/README.md').toString()
+  const base = JSON.parse(source('public/base.manifest.json').toString())
+  assert.equal(listing, readFileSync('docs/store/README.md', 'utf8'))
+  assert.ok(
+    listing.includes(base.description) && listing.includes('Release notes for ' + pkg.version)
+  )
+  assert.deepEqual(assets('PRIVACY.md'), source('PRIVACY.md'))
+  assert.ok(assets('PRIVACY.md').toString().includes(pkg.version))
+  checkIcon(assets('public/logos/store128.png'), 128)
+  for (const name of ['01-dashboard', '02-feed', '03-search', '04-sources', '05-setup']) {
+    const path = 'docs/store/' + name + '.png'
+    const screenshot = assets(path)
+    assert.deepEqual(screenshot, readFileSync(path))
+    assert.equal(screenshot.readUInt32BE(16), 1280)
+    assert.equal(screenshot.readUInt32BE(20), 800)
+  }
+  console.log('Verified listing copy, policy and screenshots')
+}

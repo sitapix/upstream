@@ -1,6 +1,6 @@
 import { lazy } from 'react'
 import { FaDev, FaFreeCodeCamp, FaMediumM } from 'react-icons/fa'
-import { FiBox, FiCheckSquare, FiCpu, FiTerminal } from 'react-icons/fi'
+import { FiCheckSquare } from 'react-icons/fi'
 import { HiSparkles, HiTicket } from 'react-icons/hi'
 import { MdRocketLaunch } from 'react-icons/md'
 import { RiOpenaiFill } from 'react-icons/ri'
@@ -11,8 +11,6 @@ import {
   SiDatadog,
   SiDocker,
   SiGithub,
-  SiHackaday,
-  SiKickstarter,
   SiMeta,
   SiNetflix,
   SiProducthunt,
@@ -22,9 +20,7 @@ import {
   SiYcombinator,
 } from 'react-icons/si'
 import HackernoonIcon from 'src/assets/icon_hackernoon.jpeg'
-import HashNodeIcon from 'src/assets/icon_hashnode.png'
 import LobstersIcon from 'src/assets/icon_lobsters.png'
-import { feeds } from 'src/features/sources/endpoints'
 import type { Layout, SelectedCard, SupportedCardType } from 'src/types'
 
 const CombinedFeedCard = lazy(() => import('src/features/cards/components/CombinedFeedCard'))
@@ -35,47 +31,6 @@ const GithubCard = lazy(() => import('src/features/cards/components/githubCard/G
 const HackernewsCard = lazy(
   () => import('src/features/cards/components/hackernewsCard/HackernewsCard')
 )
-const KickstarterCard = lazy(() => import('src/features/cards/components/KickstarterCard'))
-const BuildCard = lazy(() => import('src/features/builds/BuildCard'))
-
-export const BUILD_CARDS: SupportedCardType[] = [
-  {
-    value: 'terminaltrove',
-    label: 'Terminal Trove',
-    subtitle: 'Terminal tools',
-    icon: <FiTerminal color="#21ba81" />,
-    link: 'https://terminaltrove.com/tool-of-the-week/',
-  },
-  {
-    value: 'crowdsupply',
-    label: 'Crowd Supply',
-    subtitle: 'Hardware announcements',
-    icon: <FiCpu color="#e36459" />,
-    link: 'https://www.crowdsupply.com/prelaunch',
-  },
-  {
-    value: 'handmade',
-    label: 'Handmade Network',
-    subtitle: 'Featured software',
-    icon: <FiBox color="#e98939" />,
-    link: feeds.handmade,
-  },
-  {
-    value: 'hackaday',
-    label: 'Hackaday.io',
-    subtitle: 'Featured hardware',
-    icon: <SiHackaday className="text-source-icon" />,
-    link: feeds.hackaday,
-  },
-  {
-    value: 'console',
-    label: 'Console',
-    subtitle: 'Developer tool reviews',
-    icon: <FiCheckSquare color="#7299f4" />,
-    link: 'https://console.dev/tools',
-  },
-].map((card) => ({ ...card, category: 'builds', type: 'supported', component: BuildCard }))
-
 const sources: Omit<SupportedCardType, 'type'>[] = [
   {
     value: 'openai',
@@ -134,6 +89,14 @@ const sources: Omit<SupportedCardType, 'type'>[] = [
     link: 'https://blog.sentry.io/',
   },
   {
+    value: 'console',
+    category: 'newsletters',
+    label: 'Console',
+    subtitle: 'Developer tool reviews',
+    icon: <FiCheckSquare color="#7299f4" />,
+    link: 'https://console.dev/tools',
+  },
+  {
     value: 'androidweekly',
     category: 'newsletters',
     label: 'Android Weekly',
@@ -150,7 +113,7 @@ const sources: Omit<SupportedCardType, 'type'>[] = [
   {
     value: 'thisweekinreact',
     category: 'newsletters',
-    label: 'This Week In React',
+    label: 'This Week in React',
     icon: <SiReact color="#61DAFB" />,
     link: 'https://thisweekinreact.com/',
   },
@@ -166,7 +129,7 @@ const sources: Omit<SupportedCardType, 'type'>[] = [
     label: 'GitHub Projects',
     component: GithubCard,
     icon: <SiGithub className="text-source-icon" />,
-    link: 'https://github.com/trending',
+    link: 'https://github.com/explore',
   },
   {
     value: 'hackernews',
@@ -189,13 +152,6 @@ const sources: Omit<SupportedCardType, 'type'>[] = [
     link: 'https://dev.to/',
   },
   {
-    value: 'kickstarter',
-    icon: <SiKickstarter color="#05b77a" />,
-    label: 'Kickstarter Tech',
-    component: KickstarterCard,
-    link: 'https://www.kickstarter.com/discover/categories/technology?sort=popularity&state=live',
-  },
-  {
     value: 'producthunt',
     icon: <SiProducthunt color="#D65736" />,
     label: 'Product Hunt',
@@ -208,15 +164,9 @@ const sources: Omit<SupportedCardType, 'type'>[] = [
     link: 'https://lobste.rs/',
   },
   {
-    value: 'hashnode',
-    icon: <img alt="hn" src={HashNodeIcon} />,
-    label: 'Hashnode',
-    link: 'https://hashnode.com/',
-  },
-  {
     value: 'freecodecamp',
     icon: <FaFreeCodeCamp className="text-source-icon" />,
-    label: 'FreeCodeCamp',
+    label: 'freeCodeCamp',
     link: 'https://www.freecodecamp.org/news/',
   },
   {
@@ -233,16 +183,16 @@ const sources: Omit<SupportedCardType, 'type'>[] = [
   },
   {
     value: 'hackernoon',
-    label: 'Hackernoon',
+    label: 'HackerNoon',
     icon: <img alt="hackernoon" src={HackernoonIcon} />,
     link: 'https://hackernoon.com/',
   },
 ]
 
-export const SUPPORTED_CARDS: SupportedCardType[] = [
-  ...BUILD_CARDS,
-  ...sources.map((source) => ({ ...source, type: 'supported' as const })),
-]
+export const SUPPORTED_CARDS: SupportedCardType[] = sources.map((source) => ({
+  ...source,
+  type: 'supported',
+}))
 
 export const cardsByName = new Map(SUPPORTED_CARDS.map((card) => [card.value, card]))
 

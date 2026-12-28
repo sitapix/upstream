@@ -31,13 +31,7 @@ export function OfflineNotice() {
   )
 }
 
-// Large batches of individual campaign reports have their own six-hour lifetime.
-const dashboardQueries = {
-  type: 'active' as const,
-  queryKey: ['direct'],
-  predicate: ({ queryKey }: { queryKey: readonly unknown[] }) =>
-    queryKey[1] !== 'kickstarter-detail',
-}
+const dashboardQueries = { type: 'active' as const, queryKey: ['direct'] }
 
 export function ReadingControls() {
   const online = useOnline()

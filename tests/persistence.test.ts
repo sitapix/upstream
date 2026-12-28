@@ -133,13 +133,30 @@ test('a tab sees the new read lookup in the same notification as the IDs', (t) =
   const notified: string[][] = []
   t.after(useReadPosts.subscribe((state) => notified.push([...state.readPostIdSet])))
   const key = 'read_post_ids_storage'
-  fromOtherTab(key, { readPostIds: [null, 'a', 'a'] })
+  fromOtherTab(key, { readPostIds: [null, 'a', 'a'] }, useReadPosts.version)
   assert.deepEqual(notified, [['a']])
   useReadPosts.getState().markAsRead('b')
   assert.deepEqual(JSON.parse(saved.get(key)!).state.readPostIds, ['a', 'b'])
   stop()
-  fromOtherTab(key, { readPostIds: [] })
+  fromOtherTab(key, { readPostIds: [] }, useReadPosts.version)
   assert.equal(notified.length, 2)
+})
+
+test('upgrading discards the old cache and profile queue without clearing other stores', (t) => {
+  const { saved, localStorage } = browserStorage(t)
+  const keys = [
+    'social-threads-profiles',
+    'social-threads-profiles:pending:1:123',
+    'bookmarks_storage',
+    'preferences_storage',
+  ]
+  for (const key of keys) {
+    localStorage.setItem(key, 'data')
+    Object.defineProperty(localStorage, key, { enumerable: true, value: 'data' })
+  }
+  saved.set(FEED_CACHE_KEY, JSON.stringify({ buster: 'direct-feeds-v2', timestamp: Date.now() }))
+  persistFeedCache(new QueryClient())
+  assert.deepEqual([...saved.keys()], ['bookmarks_storage', 'preferences_storage'])
 })
 
 test('feed cache accepts existing snapshots for one day and discards unusable data', (t) => {
@@ -149,7 +166,7 @@ test('feed cache accepts existing snapshots for one day and discards unusable da
   client.setQueryData(key, ['cached'])
   const snapshot = {
     timestamp: Date.now(),
-    buster: 'direct-feeds-v2',
+    buster: 'direct-feeds-v3',
     clientState: dehydrate(client),
   }
   function restore(raw: string) {
@@ -277,7 +294,7 @@ test('fresh entries cannot extend a different feed past 24 hours', (t) => {
   saved.set(
     FEED_CACHE_KEY,
     JSON.stringify({
-      buster: 'direct-feeds-v2',
+      buster: 'direct-feeds-v3',
       timestamp: Date.now(),
       clientState: dehydrate(client),
     })

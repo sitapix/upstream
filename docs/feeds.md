@@ -1,70 +1,39 @@
-# Feed sources and rankings
+# Reading with Upstream
 
-Choose **Feed** to alternate between sources and skip duplicate links. Most active feeds refresh every 15 minutes. Use **Refresh feeds** to check the active sources sooner. If a request fails, **Try again** retries it. If site access is missing, **Allow access** requests permission for the listed sites.
+Choose **Columns** to read each source separately or **Feed** to alternate between them and skip duplicate links. Press **/** to search selected sources and bookmarks, including stories you have read. Search uses the current filters and can load selected sources that were off screen. Your search text stays in the browser.
 
-Press **/** to search selected feeds and bookmarks, including read posts. Words can match different parts of a result, such as a title and a domain. Search uses the current topics and source filters. Opening search can load selected feeds that have not appeared on screen yet. Your search text stays local.
+Active feeds normally refresh every 15 minutes. Choose **Refresh feeds** to check sooner. Cached results can be restored for up to 24 hours. **Try again** retries a failed request. **Allow access** requests permission for the listed sites.
 
-Pick a topic in **Settings → Topics** to filter DEV.to and Medium. On Hashnode and freeCodeCamp, matches appear first.
+## Choosing sources
 
-## Add an RSS or Atom feed
+The General preset includes Hacker News, GitHub Projects, freeCodeCamp, DEV.to and This Week in React. Review the selection before choosing **Open dashboard**. Use **Sources** to change it later. Other choices include engineering blogs, newsletters, Console tool reviews, Product Hunt's Atom feed, Lobsters discussions and the [Confs.tech calendar](https://github.com/tech-conferences/conference-data).
 
-Paste a public HTTPS URL into **Settings → Sources → Add RSS feed**. Avoid private addresses or links containing tokens. Use **Selected** to review the feeds on your dashboard and **Done** to return to it.
+Under **Topics**, choose the subjects you follow. A single topic can filter DEV.to or Medium at the publisher. A supported language can filter GitHub searches. Broader selections can move matching results to the top locally. Upcoming events uses the selected conference topics.
 
-Grant the extension [access to the feed's host](https://developer.chrome.com/docs/extensions/develop/concepts/network-requests). It fetches feeds without credentials. In the web app, the publisher must allow cross-origin requests.
+Built-in feeds use [published feeds](../src/features/sources/endpoints.ts) and public APIs. Upstream filters direct links to common social networks and crowdfunding sites by hostname. It does not follow links to inspect their destinations. This filter leaves your custom feeds and bookmarks alone.
 
-## GitHub and Hacker News
+## Adding an RSS or Atom feed
 
-| Card and view | Results |
-| --- | --- |
-| GitHub → Discover | Daily, weekly and monthly Trending lists plus New, with duplicates removed |
-| GitHub → New | The 20 most-starred repositories created in the past 30 days (100 stars minimum) |
-| GitHub → Rising | Stars per hour across Discover and two searches for repositories created in the past 6 and 48 hours (5 stars minimum, up to 50 results each) |
-| Hacker News → Rising | Points per hour for the past day's stories from the front page, Newest and both Show HN lists |
+Choose **Sources → Add RSS feed**. Paste a public HTTPS feed URL without passwords or tokens. The extension asks for [site access](https://developer.chrome.com/docs/extensions/develop/concepts/network-requests) for that host and checks the feed. You can decline and continue reading other sources. The standalone web app needs the publisher to allow cross-origin requests.
 
-GitHub searches exclude forks and archived repositories. Search limits don't affect Trending.
+Use **Selected** to review your active feeds, then **Done** to return to the dashboard. Disabling a feed keeps it in your catalog. Deleting a custom feed removes the saved subscription. You can revoke the site's permission separately in your browser.
 
-In *Rising*, select *Under 1,000 stars* on GitHub or *Projects only* on Hacker News for Show HN submissions and GitHub repository links.
+## GitHub Projects
 
-`+8 in 15m` means a net gain of 8 stars or points in 15 minutes, a rate of 32 per hour. Upstream compares counts on the same page 10 minutes to 6 hours apart. Without two readings, you see an [average since creation or over the Trending period](../src/features/sources/pace.ts).
+Upstream uses [GitHub repository search](https://docs.github.com/en/rest/search/search#search-repositories). Each search requests up to 30 repositories with at least five stars, excluding forks and archived repositories. The time range refers to when the repository was created. Stars and forks are totals.
 
-## Builds
+- **Discover** alternates between the most starred projects from the last 7 and 30 days. Each project appears once.
+- **24 hours**, **7 days** and **30 days** show one creation window. Sort by stars or forks from the column menu.
+- **Rising** ranks projects from the 24-hour and 7-day lists by stars per hour. Turn on **Under 1,000 stars** to see smaller projects.
 
-Click **+** to add one source or **Add all to dashboard** for all five.
+Views share cached API results. GitHub limits anonymous searches. If you hit the limit, wait a minute before refreshing.
 
-| Source | Selection |
-| --- | --- |
-| [Handmade Network](https://handmade.network/projects) and [Hackaday.io](https://hackaday.io/list/160277-featured-projects) | Featured projects in the publisher's order |
-| [Terminal Trove](https://terminaltrove.com/tool-of-the-week/) and [Crowd Supply](https://www.crowdsupply.com/prelaunch) | Tool and hardware announcements from up to 100 Bluesky posts per account |
-| [Console](https://console.dev/tools) | The latest [review](https://console.dev/reviews/feed.xml) for each tool |
+## Hacker News
 
-## Kickstarter Tech
+The [Hacker News API](https://github.com/HackerNews/API) supplies the ranked story IDs for **Front page**, **Show HN** and **Newest**. Upstream requests details for up to 24 stories per list, with up to six requests at a time. Deleted, dead or unavailable stories are skipped. The comment count opens the discussion.
 
-Browse [Kicksonar's most-funded campaigns](https://kicksonar.com/projects) and [daily movers](https://kicksonar.com/live-intel). For [PledgeBox launches](https://www.pledgebox.com/tracker-list?category=technology), choose Early, Newest or **Load more campaigns**.
+**Rising** ranks front-page stories from the last 24 hours by points per hour. **Projects only** keeps Show HN submissions and direct links to GitHub repositories.
 
-| View | Sort order |
-| --- | --- |
-| Trending | Net backers gained per day |
-| Early | Daily backer growth in the first 7 days, limited to campaigns with 1–500 backers |
-| Newest | Launch date, including campaigns with no backers |
-| Most funded | Total pledges in USD |
-| Ending soon | Nearest deadline first |
+## Reading the hourly rate
 
-Hover over a backer count for its timestamp. Without recent daily figures, you'll see the average since launch (`backers/day avg`).
-
-PledgeBox listings refresh every hour and reports every 6 hours. Your browser keeps up to 200 live campaigns for 24 hours after their last listing.
-
-## Social discovery
-
-Open **Social → Sources** to check Bluesky feeds and Mastodon tags or edit your Threads list. Threads posts must be public and visible on mastodon.social.
-
-Search up to 40 posts per source in **Tech posts**. Choose *Most active* to sort by likes, replies and reposts.
-
-In **Projects**, combine *2+ accounts* and *Under 1,000 stars* to find smaller repositories. The star filter skips unknown counts. Select a repository to check GitHub or read the discussion.
-
-Each account's latest mention of a repository counts toward its [Rising score](../src/features/social/model.ts). A mention loses half its weight every 6 hours. Reactions and mentions across networks add points. Repositories under 1,000 stars get a 25% boost.
-
-Your browser keeps up to 400 project mentions per feed, so the 30-day view can cover less than a month.
-
-## Other sources
-
-Conference dates come from [Confs.tech](https://github.com/tech-conferences/conference-data). Newsletter links open full issues. Product Hunt's Atom feed omits votes.
+When Upstream has two results from the same list between 10 minutes and 6 hours apart, it uses the change in points or stars. For example, a gain of 8 stars in 15 minutes is 32 stars per hour. Otherwise it shows an average since creation or posting. It allows a minimum age of 15 minutes and excludes the initial submission point on Hacker News. Only positive rates appear in Rising.

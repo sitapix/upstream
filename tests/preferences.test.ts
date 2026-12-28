@@ -21,10 +21,7 @@ test('the oldest dashboards migrate topic names before upgrading source defaults
     { label: 'Swift', value: 'swift' },
   ])
   assert.deepEqual(upgraded.cardsSettings, { github: { sortBy: 'ranking' } })
-  assert.deepEqual(upgraded.cards, [
-    { id: 0, name: 'github', type: 'supported' },
-    { id: 1, name: 'kickstarter', type: 'supported' },
-  ])
+  assert.deepEqual(upgraded.cards, [{ id: 0, name: 'github', type: 'supported' }])
   assert.equal(saved.cards.length, 3)
 })
 
@@ -32,6 +29,7 @@ test('upgrading preferences drops saved prompt providers without restoring remov
   const settings = {
     cards: [{ id: 0, name: 'hackernews', type: 'supported' }],
     theme: 'light',
+    cardsSettings: {},
     userSelectedTags: [{ label: 'Swift', value: 'swift' }],
   }
   const previous = {
@@ -41,10 +39,47 @@ test('upgrading preferences drops saved prompt providers without restoring remov
   }
 
   assert.deepEqual(migratePreferences(previous, 3), settings)
-  assert.deepEqual(migratePreferences(previous, 2), {
-    ...settings,
-    cards: [...settings.cards, { id: 1, name: 'kickstarter', type: 'supported' }],
+  assert.deepEqual(migratePreferences(previous, 2), settings)
+})
+
+test('upgrading from 2.1 removes retired built-ins and keeps user-added feeds and settings', () => {
+  const names = [
+    'kickstarter',
+    'github',
+    'hackaday',
+    'handmade',
+    'terminaltrove',
+    'crowdsupply',
+    'hashnode',
+  ]
+  const cards = names.map((name, id) => ({
+    name,
+    id,
+    type: name === 'handmade' ? 'rss' : 'supported',
+  }))
+  const state = migratePreferences(
+    {
+      cards,
+      cardsSettings: {
+        github: { language: 'swift', dateRange: 'new', sortBy: 'stars_in_range' },
+        kickstarter: { sortBy: 'newest' },
+        handmade: { language: 'javascript' },
+      },
+    },
+    5
+  )
+  assert.deepEqual(state.cards, [
+    { id: 0, name: 'github', type: 'supported' },
+    { id: 1, name: 'handmade', type: 'rss' },
+  ])
+  assert.deepEqual(state.cardsSettings, {
+    github: { language: 'swift', dateRange: 'monthly', sortBy: 'ranking' },
+    handmade: { language: 'javascript' },
   })
+  assert.deepEqual(
+    migratePreferences({ cards: [{ name: 'kickstarter' }, { name: 'ai' }] }, 5).cards,
+    []
+  )
 })
 
 test('dashboard topics leave sort choices intact without copying filters into every source', (t) => {

@@ -1,4 +1,4 @@
-import { globSync, lstatSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, globSync, lstatSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { zipSync } from 'fflate'
 import { build } from 'vite'
@@ -42,4 +42,17 @@ if (browser === 'firefox') {
     'tsconfig.json',
     'vite.config.mjs',
   ])
+
+  // Reviewer source archives omit the store artwork and can still rebuild both extensions.
+  if (existsSync('docs/store/README.md')) {
+    archive('store_assets.zip', '.', [
+      'README.md',
+      'PRIVACY.md',
+      'LICENSE',
+      'docs/feeds.md',
+      'public/logos/store128.png',
+      'docs/store/README.md',
+      'docs/store/*.png',
+    ])
+  }
 }

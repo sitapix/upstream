@@ -1,3 +1,4 @@
+import { upgradeReadHistory } from './upgradeSources'
 import { createSharedStore } from './sharedStore'
 
 const MAX_READ_POST_IDS = 5000
@@ -23,6 +24,8 @@ export const useReadPosts = createSharedStore<ReadPostsStore, { id: string; read
   }),
   {
     name: 'read_post_ids_storage',
+    version: 1,
+    migrate: upgradeReadHistory,
     partialize: (state) => ({ readPostIds: state.readPostIds }),
     reduce: (state, { id, read }) => {
       if (typeof id !== 'string' || state.readPostIdSet.has(id) === read) return state

@@ -5,7 +5,7 @@ export type Tag = {
 }
 
 export const topics: Tag[] = [
-  { label: 'Webdev', value: 'webdev', category: 'fullstack' },
+  { label: 'Web dev', value: 'webdev', category: 'fullstack' },
   { label: 'Frontend', value: 'frontend', category: 'frontend' },
   { label: 'HTML', value: 'html', category: 'frontend' },
   { label: 'CSS', value: 'css', category: 'frontend' },

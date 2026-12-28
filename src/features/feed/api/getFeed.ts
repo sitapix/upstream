@@ -2,7 +2,6 @@ import { useQueries } from '@tanstack/react-query'
 import { availableCards } from 'src/config/supportedCards'
 import { useGetGithubRepos } from 'src/features/cards/api/getGithubRepos'
 import { useGetHackerNews } from 'src/features/cards/api/getHackerNews'
-import { useGetKickstarter } from 'src/features/cards/api/getKickstarter'
 import { resolveTags } from 'src/features/cards/hooks/useSelectedTags'
 import { articleTopic, globalTopic } from 'src/features/sources/articleSettings'
 import { SiteAccessError } from 'src/features/sources/access'
@@ -19,7 +18,6 @@ export function useGetFeed(enabled = true) {
 
   // These sources combine multiple requests. Reuse their card hooks, including ranking and filters.
   const sources = new Map<string, FeedSource>([
-    ['kickstarter', useGetKickstarter(active('kickstarter'))],
     ['github', useGetGithubRepos(active('github'))],
     ['hackernews', useGetHackerNews(active('hackernews'))],
   ])

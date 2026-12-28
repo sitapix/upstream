@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useCallback } from 'react'
-import { AiOutlineLike, AiTwotoneHeart } from 'react-icons/ai'
+import { AiOutlineLike } from 'react-icons/ai'
 import { BiCommentDetail } from 'react-icons/bi'
 import { VscTriangleUp } from 'react-icons/vsc'
 import { Card } from 'src/components/Elements'
@@ -26,7 +26,6 @@ const reactions = (icon: React.ReactNode) => [
 ]
 const sortOptions: Partial<Record<string, Option[]>> = {
   devto: reactions(<AiOutlineLike />),
-  hashnode: reactions(<AiTwotoneHeart />),
   lobsters: [
     defaultOrder,
     NEWEST,

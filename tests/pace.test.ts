@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { mergeFeeds } from '../src/features/feed/api/merge'
-import { feedUrl } from '../src/features/sources/endpoints'
 import { githubSearchUrl } from '../src/features/sources/github'
 import { isProjectPost, measureGains, rankRising } from '../src/features/sources/pace'
-import { article, parseTrending } from '../src/features/sources/parsers'
+import { article } from '../src/features/sources/parsers'
 import type { Repository } from '../src/types'
 
 const now = Date.parse('2026-04-01T03:20:00Z')
@@ -25,43 +24,26 @@ const repo = (name: string, age: number, stars: number): Repository => ({
 
 test('Rising searches for young projects including small repos, retaining language filters', () => {
   for (const [range, cutoff] of [
-    ['6h', '2026-03-31T21:20:00Z'],
-    ['48h', '2026-03-30T03:20:00Z'],
+    ['daily', '2026-03-31T03:20:00Z'],
+    ['weekly', '2026-03-25T03:20:00Z'],
   ] as const) {
     const url = new URL(githubSearchUrl('c#', now, range))
     assert.equal(
       url.searchParams.get('q'),
       'created:>=' + cutoff + ' stars:>=5 fork:false archived:false language:c#'
     )
-    assert.equal(url.searchParams.get('per_page'), '50')
+    assert.equal(url.searchParams.get('per_page'), '30')
   }
 })
 
-test('Hacker News only permits its four known pages', () => {
-  for (const tag of ['', 'newest', 'show', 'shownew']) {
-    assert.equal(feedUrl('hackernews', tag), 'https://news.ycombinator.com/' + tag)
-  }
-  for (const tag of ['login', 'show?next=bad', '../newest', '//example.com']) {
-    assert.throws(() => feedUrl('hackernews', tag))
-  }
-})
-
-test('Rising compares hourly rates across windows without adding overlapping counts', () => {
-  const [daily] = parseTrending(
-    '<article class="Box-row"><h2><a href="/test/A">A</a></h2><span>120 stars today</span></article>',
-    'daily'
-  )
-  const weekly = {
-    ...daily,
-    period: 'weekly' as const,
-    stars_in_range: 16800,
-    url: daily.url.toLowerCase(),
-  }
+test('Rising compares hourly averages and deduplicates projects across searches', () => {
+  const daily = repo('Older', 24, 120)
+  const weekly = { ...daily, url: daily.url.toLowerCase() }
   const [fast, slow] = rankRising([daily, weekly, repo('young', 2, 24)], now)
   assert.equal(fast.title, 'young')
   assert.equal(fast.pace?.perHour, 12)
   assert.equal(slow.pace?.perHour, 5)
-  assert.equal(slow.pace?.basis, 'daily')
+  assert.equal(slow.pace?.basis, 'age')
   assert.equal(mergeFeeds([[fast]])[0].pace, fast.pace)
   assert.equal(daily.pace, undefined)
 })

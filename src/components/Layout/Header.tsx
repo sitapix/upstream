@@ -7,8 +7,8 @@ import { MobileNavigation } from './SettingsLayout/SettingsNavigation'
 
 const destinations = [
   { path: '/', label: 'Dashboard' },
-  { path: '/builds', label: 'Builds' },
-  { path: '/social', label: 'Social' },
+  { path: '/settings/sources', label: 'Sources' },
+  { path: '/settings/topics', label: 'Topics' },
 ]
 
 const layouts = [
@@ -27,15 +27,17 @@ export function Header({ pathname }: { pathname: string }): React.JSX.Element {
       {mobile && <MobileNavigation current={pathname} />}
       <Brand />
       <nav aria-label="Workspace" className="workspace-nav hidden items-center gap-1 md:flex">
-        {destinations.map(({ path, label }) => (
-          <a
-            key={path}
-            href={'#' + path}
-            aria-current={pathname === path ? 'page' : undefined}
-            className="pressable inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-medium text-text-secondary hover:bg-button-bg hover:text-text-primary pointer-coarse:min-h-11">
-            {label}
-          </a>
-        ))}
+        {destinations
+          .filter(({ path }) => pathname === '/' || path === '/')
+          .map(({ path, label }) => (
+            <a
+              key={path}
+              href={'#' + path}
+              aria-current={pathname === path ? 'page' : undefined}
+              className="pressable inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-medium text-text-secondary hover:bg-button-bg hover:text-text-primary pointer-coarse:min-h-11">
+              {label}
+            </a>
+          ))}
       </nav>
       {pathname === '/' && <SearchButton />}
       <div className="workspace-tools ml-auto flex items-center">

@@ -1,17 +1,25 @@
 import type { Tag } from 'src/config/topics'
-import type { SelectedCard } from 'src/types'
 import type { UserPreferencesState } from './preferences'
 import { restoreCards } from './restorePreferences'
 
-// Keep the first two columns and the relative order of the user's other sources.
-export function withKickstarter(cards: SelectedCard[]): SelectedCard[] {
-  if (cards.some((card) => card.name === 'kickstarter')) return cards
-  const next = cards.slice()
-  next.splice(2, 0, { name: 'kickstarter', type: 'supported', id: 2 })
-  return next.map((card, id) => ({ ...card, id }))
-}
+const retired = new Set([
+  'reddit',
+  'indiehackers',
+  'kickstarter',
+  'handmade',
+  'hackaday',
+  'terminaltrove',
+  'crowdsupply',
+  'hashnode',
+])
 
-const retired = new Set(['reddit', 'indiehackers'])
+export function upgradeReadHistory(saved: unknown) {
+  const ids = (saved as { readPostIds?: unknown } | undefined)?.readPostIds
+  if (!Array.isArray(ids)) return {}
+  return {
+    readPostIds: ids.filter((id) => typeof id === 'string' && !retired.has(id.split(':', 1)[0])),
+  }
+}
 
 // Retain custom feeds, even when their names match former built-in sources.
 export function upgradeSources<
@@ -19,12 +27,18 @@ export function upgradeSources<
     UserPreferencesState,
     'cards' | 'cardsSettings' | 'userSelectedTags' | 'activeUserTag' | 'occupation'
   >,
->(state: T): T {
+>(state: T, legacy = true): T {
   const cards = (state.cards || [])
     .filter((card) => card.type === 'rss' || !retired.has(card.name))
     .map((card, id) => ({ ...card, id }))
-  if (state.cards?.length && !cards.length) {
-    cards.push({ id: 0, name: 'github', type: 'supported' })
+  // Don't subscribe someone to another publisher if all of their sources were retired.
+  if (
+    cards.length === 1 &&
+    cards[0].type === 'supported' &&
+    cards[0].name === 'ai' &&
+    state.cards.length > 1
+  ) {
+    cards.pop()
   }
   const cardsSettings = { ...state.cardsSettings }
   for (const name of retired) {
@@ -34,6 +48,7 @@ export function upgradeSources<
   // Old onboarding copied the first role topic to every source even with All selected.
   const github = cardsSettings.github
   if (
+    legacy &&
     state.occupation &&
     !state.activeUserTag &&
     github?.sortBy === 'published_at' &&
@@ -41,6 +56,11 @@ export function upgradeSources<
     github.language === state.userSelectedTags?.[0]?.value
   ) {
     cardsSettings.github = { sortBy: 'ranking' }
+  }
+  if (github?.dateRange === 'new' || github?.sortBy === 'stars_in_range') {
+    cardsSettings.github = { ...github }
+    if (github.dateRange === 'new') cardsSettings.github.dateRange = 'monthly'
+    if (github.sortBy === 'stars_in_range') cardsSettings.github.sortBy = 'ranking'
   }
   return { ...state, cards, cardsSettings }
 }
@@ -71,20 +91,17 @@ type LegacyPreferences = UserPreferencesState & {
 }
 
 export function migratePreferences(saved: unknown, version: number): Partial<UserPreferencesState> {
+  if (!saved || typeof saved !== 'object') return {}
   const {
     promptEngine: _provider,
     promptEngines: _providers,
     ...state
   } = saved as LegacyPreferences
-  // Version 3 already added Kickstarter. Respect any subsequent removals.
-  if (version >= 3) return state
-
   state.cards = Array.isArray(state.cards) ? restoreCards(state.cards) : []
   if (version === 0) {
     state.onboardingCompleted = true
     state.userSelectedTags = upgradeTags(state.userSelectedTags)
     state.occupation = state.onboardingResult?.title || ''
   }
-  const upgraded = version === 0 || version === 1 ? upgradeSources(state) : state
-  return { ...upgraded, cards: withKickstarter(upgraded.cards) }
+  return upgradeSources(state, version < 2)
 }

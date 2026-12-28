@@ -1,11 +1,13 @@
 import { queryClient } from 'src/lib/react-query'
 import type { Article, BaseEntry, Conference, Repository } from 'src/types'
 import { articleFilters, orderArticles, prioritize } from './articleSettings'
-import { feeds, feedUrl, isBuildSource } from './endpoints'
+import { feeds, feedUrl } from './endpoints'
 import { type GithubWindow, githubSearchUrl, parseGithubSearch } from './github'
 import { parseConferences, parseDevto, parseLobsters } from './json'
 import { measureGains } from './pace'
-import { parseHackerNews, parseHashnode, parseSyndication, parseTrending } from './parsers'
+import { parseConsole } from './console'
+import { loadHackerNews, type NewsPage } from './hackernews'
+import { isPublisherStory, parseSyndication } from './parsers'
 import { sitePattern } from './access'
 import { checkSite, requestSites } from './permissions'
 import { customFeedUrl, fetchText, loadSource } from './transport'
@@ -14,12 +16,13 @@ function unique<T extends { id: string }>(items: T[]) {
   return [...new Map(items.map((item) => [item.id, item])).values()]
 }
 
-function query<T extends BaseEntry>(key: string[], load: () => Promise<T[]>) {
+function query<T extends BaseEntry>(key: string[], load: (signal: AbortSignal) => Promise<T[]>) {
   const queryKey = ['direct', ...key]
   return {
     queryKey,
-    queryFn: async () => {
-      const items = unique(await load())
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
+      const results = unique(await load(signal))
+      const items = key[0] === 'rss' ? results : results.filter(isPublisherStory)
       if (key[0] !== 'github' && key[0] !== 'hackernews') return items
       const previous = queryClient.getQueryState<T[]>(queryKey)
       return previous?.data ? measureGains(items, previous.data, previous.dataUpdatedAt) : items
@@ -27,69 +30,55 @@ function query<T extends BaseEntry>(key: string[], load: () => Promise<T[]>) {
   }
 }
 
-async function loadArticles(source: string, tag: string) {
-  if (isBuildSource(source)) {
-    const [{ parseBuilds }, body] = await Promise.all([import('./builds'), loadSource(source)])
-    return parseBuilds(source, body)
-  }
-  const body = await loadSource(source, tag)
+async function loadArticles(source: string, tag: string, signal: AbortSignal) {
+  const body = await loadSource(source, tag, signal)
   switch (source) {
     case 'devto':
       return parseDevto(JSON.parse(body))
     case 'lobsters':
       return parseLobsters(JSON.parse(body))
-    case 'hackernews':
-      return parseHackerNews(body)
-    case 'hashnode':
-      return parseHashnode(body)
+    case 'console':
+      return parseConsole(body)
     default:
       return parseSyndication(body, feedUrl(source, tag), source).items
   }
 }
 
-type ArticleOptions = { tags?: string[]; sortBy?: string; page?: string }
+type ArticleOptions = { tags?: string[]; sortBy?: string }
 
-export function articlesQuery(source: string, { tags = [], sortBy, page = '' }: ArticleOptions) {
-  const { tag, localTags } = articleFilters(source, tags, page)
+export function articlesQuery(source: string, { tags = [], sortBy }: ArticleOptions) {
+  const { tag, localTags } = articleFilters(source, tags)
   // Cache one copy per publisher request. Topic and sort changes can reuse it.
   return {
-    ...query([source, tag], async () => {
-      const items = await loadArticles(source, tag)
-      if (!items.length && ['hackernews', 'hashnode'].includes(source)) {
-        throw new Error('This source did not return any readable stories.')
-      }
-      return items
-    }),
+    ...query([source, tag], (signal) => loadArticles(source, tag, signal)),
     select: (items: Article[]) => prioritize(orderArticles(items, sortBy), localTags),
   }
 }
 
+export function hackerNewsQuery(page: NewsPage) {
+  return query(['hackernews', page], (signal) =>
+    loadHackerNews(page, (url, signal) => fetchText(url, url, signal), signal)
+  )
+}
+
 export function reposQuery(tag: string, range: GithubWindow) {
-  return query<Repository>(['github', range, tag], async () => {
-    if (range === 'new' || range === '6h' || range === '48h') {
-      const body = await fetchText(githubSearchUrl(tag, Date.now(), range))
-      return parseGithubSearch(JSON.parse(body))
-    }
-    const items = parseTrending(await loadSource('github', tag, range), range)
-    if (!items.length)
-      throw new Error('GitHub returned no trending repositories for this selection.')
-    return items
+  return query<Repository>(['github', range, tag], async (signal) => {
+    const url = githubSearchUrl(tag, Date.now(), range)
+    return parseGithubSearch(JSON.parse(await fetchText(url, url, signal)))
   })
 }
 
 async function getCustomFeed({ href: url }: URL, signal?: AbortSignal) {
   const builtin = Object.keys(feeds).find((source) => feeds[source] === url)
-  const xml = builtin
-    ? await loadSource(builtin, '', 'daily', signal)
-    : await fetchText(url, url, signal)
+  const xml = builtin ? await loadSource(builtin, '', signal) : await fetchText(url, url, signal)
   return parseSyndication(xml, url, 'customFeed')
 }
 
 export function rssQuery(url: string) {
-  return query(['rss', url], async () => {
+  return query(['rss', url], async (signal) => {
     const feed = customFeedUrl(url)
     await checkSite(sitePattern(feed))
-    return (await getCustomFeed(feed)).items
+    return (await getCustomFeed(feed, signal)).items
   })
 }
 
@@ -126,11 +115,11 @@ export function conferencesQuery(tags: string[]) {
   const now = new Date()
   const year = now.getFullYear()
   const years = now.getMonth() >= 9 ? [year, year + 1] : [year]
-  return query<Conference>(['conferences', String(year), ...topics], async () => {
+  return query<Conference>(['conferences', String(year), ...topics], async (signal) => {
     const requests = years.flatMap((year) =>
       topics.map(async (topic) => {
         const url = `https://raw.githubusercontent.com/tech-conferences/conference-data/main/conferences/${year}/${topic}.json`
-        return parseConferences(JSON.parse(await fetchText(url)), topic)
+        return parseConferences(JSON.parse(await fetchText(url, url, signal)), topic)
       })
     )
     const pages = await Promise.allSettled(requests)

@@ -10,18 +10,17 @@ import {
   FiSmartphone,
 } from 'react-icons/fi'
 import { topics } from 'src/config/topics'
-import { withKickstarter } from 'src/stores/upgradeSources'
 import type { SupportedCardType } from 'src/types'
 import type { Occupation } from './types'
 
-const webSources = ['devto', 'github', 'medium', 'hashnode']
+const webSources = ['devto', 'github', 'freecodecamp', 'hackernews', 'sentry']
 
 const OCCUPATIONS: Occupation[] = [
   {
     title: 'General',
     value: 'other',
     icon: FiGrid,
-    sources: ['hackernews', 'github', 'producthunt', 'devto'],
+    sources: ['hackernews', 'github', 'freecodecamp', 'devto', 'thisweekinreact'],
     tags: ['webdev', 'mobile'],
   },
   {
@@ -98,8 +97,7 @@ export function createPresets(catalog: SupportedCardType[]) {
   return OCCUPATIONS.map(({ sources, tags, ...role }) => {
     // Keep the familiar first five columns when expanding to the full catalog.
     const names = sources === 'all' ? webSources : sources
-    const defaults = withKickstarter(names.map((name, id) => ({ name, id, type: 'supported' })))
-    const ordered = new Set(defaults.map((card) => card.name))
+    const ordered = new Set(names)
     if (sources === 'all') {
       for (const name of byName.keys()) ordered.add(name)
     }

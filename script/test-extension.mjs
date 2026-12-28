@@ -70,7 +70,7 @@ try {
   await story.waitFor()
   await story.hover()
   await button('Bookmark post').first().click()
-  await button('Sources').click()
+  await button('Jump to source').click()
   await page.locator('[role="menu"]:focus-within').waitFor()
   await page.keyboard.press('Escape')
   await page.getByRole('menu').first().waitFor({ state: 'hidden' })
@@ -125,7 +125,47 @@ try {
   // Chromium and Firefox serialize wildcards differently when parsing a URL.
   // A malformed RSS address must fail before the browser shows a permission prompt.
   await page.evaluate(() => {
-    window.fetch = async () => new Response(null, { status: 503 })
+    window.testRequests = []
+    window.fetch = async (url, options) => {
+      window.testRequests.push({
+        url,
+        credentials: options.credentials,
+        referrer: options.referrerPolicy,
+      })
+      const { hostname, pathname } = new URL(url)
+      if (hostname === 'hacker-news.firebaseio.com') {
+        if (pathname === '/v0/topstories.json') return Response.json([10, 11])
+        if (pathname === '/v0/item/10.json')
+          return Response.json({
+            id: 10,
+            title: 'A public story',
+            type: 'story',
+            time: Math.floor(Date.now() / 1000),
+            score: 6,
+          })
+        if (pathname === '/v0/item/11.json')
+          return Response.json({
+            id: 11,
+            title: 'Excluded post',
+            type: 'story',
+            time: Math.floor(Date.now() / 1000),
+            url: 'https://x.com/example',
+          })
+      }
+      if (hostname === 'api.github.com' && pathname === '/search/repositories') {
+        return Response.json({
+          items: [
+            {
+              full_name: 'demo/sample',
+              stargazers_count: 75,
+              forks_count: 3,
+              created_at: '2026-01-02T12:00:00Z',
+            },
+          ],
+        })
+      }
+      return new Response(null, { status: 503 })
+    }
     window.requestedSites = []
     chrome.permissions.request = async ({ origins }) => {
       window.requestedSites.push(...origins)
@@ -142,6 +182,27 @@ try {
   await button('DEV.to').click()
   await button('Hacker News').click()
   await button('Product Hunt').click()
+  assert.deepEqual(await page.evaluate(() => window.requestedSites), [
+    'https://www.producthunt.com/*',
+  ])
+  await button('GitHub Projects').click()
+  await page.getByRole('link', { name: 'Done' }).click()
+  await page.getByRole('link', { name: 'A public story' }).waitFor()
+  await page.getByText('sample', { exact: true }).waitFor()
+  assert.equal(await page.getByText('Excluded post').count(), 0)
+  const calls = await page.evaluate(() => window.testRequests)
+  assert.equal(calls.length, 5)
+  assert.ok(
+    calls.every(
+      ({ url, credentials, referrer }) =>
+        ['hacker-news.firebaseio.com', 'api.github.com'].includes(new URL(url).hostname) &&
+        credentials === 'omit' &&
+        referrer === 'no-referrer'
+    )
+  )
+  await page.getByRole('link', { name: 'Sources', exact: true }).click()
+  await button('GitHub Projects').click()
+  await button('Sentry Blog').click()
   await page.setViewportSize({ width: 320, height: 670 })
   await page.getByRole('link', { name: 'Done' }).click()
   await button('Next source').waitFor()

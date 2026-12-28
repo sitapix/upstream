@@ -1,6 +1,6 @@
 # Upstream store submission
 
-Run `pnpm package:stores` from the repository root. It runs checks and prepares local files. No upload or signing happens in this command.
+Run `pnpm package:stores` in the checkout to prepare the extensions, reviewer source and `store_assets.zip`. The last archive contains the copy, policy and artwork for the listing forms. Extract it locally. Only the files in the table go in the package upload fields. The build does not upload or sign anything.
 
 | Destination | Package | Additional files |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ Run `pnpm package:stores` from the repository root. It runs checks and prepares 
 
 ## Before upload
 
-1. Publish [PRIVACY.md](../../PRIVACY.md) and check the public page while signed out. Once the file is on the public main branch, use [this policy URL](https://github.com/sitapix/upstream/blob/main/PRIVACY.md). Keep the policy, the extension and your answers in the two developer dashboards consistent. [Chrome policy](https://developer.chrome.com/docs/webstore/program-policies/policies)
+1. Use [the public privacy policy](https://github.com/sitapix/upstream/blob/main/PRIVACY.md) for both listings. Paste its text if a form asks for the policy itself. Keep the store disclosures aligned with the package and [Chrome policy](https://developer.chrome.com/docs/webstore/program-policies/policies).
 2. Check the developer name, support address and [issue tracker](https://github.com/sitapix/upstream/issues). Use your verified publisher accounts. Check the availability of the name for a first release. For an update, use the existing listing and make sure the package version is higher than the published one. Preserve the existing Firefox ID.
 3. Review the data disclosures below and confirm them against the live forms. Include the network behavior in the public description. Verify the privacy policy and support links in the listing preview.
 4. Test in a clean profile with other new tab extensions disabled. Check both outcomes of the site access prompt. Install steps and exact rebuild instructions are in the [project README](../../README.md). The web app build is a separate product target.
@@ -20,30 +20,29 @@ Run `pnpm package:stores` from the repository root. It runs checks and prepares 
 
 **Summary**
 
-Turn your new tab into a developer dashboard with Hacker News, GitHub Trending, project launches and your own RSS feeds.
+Read Hacker News, discover new GitHub projects and follow developer blogs and RSS feeds in your new tab.
 
 **Description**
 
-Open a new tab to catch up on developer news and find projects worth a closer look. Upstream puts your favorite publications, repositories and RSS feeds in one place.
+Upstream replaces your new tab with a reading dashboard for developers. Pick a few sources, read them side by side or mix them in a single feed that skips duplicate links.
 
-- Choose a starting set for your interests, then add or remove individual sources.
-- Read sources side by side, or mix stories in a single feed that skips duplicate links.
-- See which repositories and discussions are gaining stars or points. Look for small projects, tools and hardware launches.
-- Press / to find a story by title, topic or domain. Search includes saved links and stories you already read.
-- Hide read stories, save links for later and export your bookmarks. Recent feed results stay available during outages.
-- Choose light, dark or system appearance and adjust the number of columns and reading density.
+- Read Hacker News discussions, browse Show HN and find projects on GitHub by language and age.
+- Follow developer publications, company blogs and newsletters. Add your own public HTTPS RSS or Atom feeds.
+- Press / to search your feeds and bookmarks by title, topic or domain. Use the arrow keys to pick a result and Enter to open it.
+- Save links for later, hide stories you’ve read and export your bookmarks. Recent feed results stay available during outages.
+- Reorder columns, adjust reading density and switch between light, dark and system themes.
 
-Upstream replaces your new tab page. Your address bar and default search engine stay the same. No sign-in, ads or analytics.
+No sign-in, ads or analytics. Your address bar and default search engine stay the same.
 
-Your preferences, saved links and read status stay in this browser. Search runs locally. Upstream contacts publishers and public APIs directly to load feeds, thumbnails, project details and selected topics. It requests site access for additional publishers and custom HTTPS feeds when needed. The optional Threads lookup sends a public handle to mastodon.social. Project lookups send public repository names to GitHub.
+Search runs locally. Your settings, saved links and read status stay in this browser. Upstream requests public feeds from your selected publishers and APIs, including topic or language filters and public story IDs when needed. Some sources and custom feeds ask for optional site access. You can decline and keep reading other feeds. Choosing an online calendar sends the public event details to that service.
 
 Upstream is an independent open-source project based on Hackertab. It is unaffiliated with the publishers it displays.
 
 **Suggested categories** Developer Tools on Chrome and News, RSS & Blogs on Firefox. Use English for this release.
 
-**Release notes for 2.1.0**
+**Release notes for 2.2.0**
 
-Search across feeds and bookmarks from the keyboard, show unread stories and undo bookmark removal. The new Sources view makes it easier to find and manage publishers. This release also improves reading on smaller screens, keeps recent feed results during outages and asks for fewer sites at installation.
+The default dashboard now works without website permission prompts. Hacker News and GitHub Projects use their public APIs. Browse new repositories by age, jump to a column or open Sources and Topics from the dashboard. We retired several discovery feeds, stopped loading remote thumbnails and kept your bookmarks and custom subscriptions.
 
 ## Listing artwork
 
@@ -51,7 +50,7 @@ Use the numbered screenshots in order. Each is an unedited 1280 × 800 capture o
 
 | File | Suggested caption |
 | --- | --- |
-| [01-dashboard.png](01-dashboard.png) | Follow Hacker News, GitHub and Kickstarter side by side. |
+| [01-dashboard.png](01-dashboard.png) | Read Hacker News, GitHub and freeCodeCamp side by side. |
 | [02-feed.png](02-feed.png) | Read one combined feed in light mode. |
 | [03-search.png](03-search.png) | Search feeds and saved links without sending the query anywhere. |
 | [04-sources.png](04-sources.png) | Choose individual publications or add your own feed. |
@@ -70,24 +69,21 @@ Replace the new tab with a customizable reading dashboard for developer news, pr
 | Access | What it enables |
 | --- | --- |
 | New tab override | Loads the packaged dashboard whenever the user opens a new tab. The toolbar button opens the same page. |
-| `news.ycombinator.com` | Reads the public front page, newest stories and Show HN lists for the Hacker News column. |
-| `github.com` | Reads GitHub Trending by language and date range. |
-| `kicksonar.com`, `www.pledgebox.com` | Reads public campaign listings, launches and daily backer changes for Kickstarter Tech. |
-| `www.producthunt.com` | Loads the public Atom feed of new launches. |
-| Optional `https://*/*` | Users can add a public RSS or Atom feed on any HTTPS host. At runtime the extension requests only the specific hosts chosen for feeds or additional publishers. Each request follows a user action. |
+| Required website permissions | None. The General preset uses public APIs and feeds that accept anonymous requests across origins. |
+| Optional `https://*/*` | Users can add public RSS or Atom feeds from HTTPS hosts they choose. Some built-in publishers also need cross-origin access. The extension requests only the chosen hosts when users open their selected preset, enable a source, add a feed or choose Allow access. |
 
-**Remote code** No. All scripts, styles, parsers and the new tab page ship in the ZIP. The extension reads external data and images. It never runs scripts from a publisher or inserts publisher HTML into the page.
+**Remote code** No. Scripts, styles, parsers and the new tab page ship in the ZIP. Remote inputs consist of JSON, RSS and Atom data. Upstream displays text and links, ignores remote images and never executes publisher code.
 
-**Data usage** Review the [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) against [the policy](../../PRIVACY.md). Disclose website content, including public text, project identifiers and links used for lookups. The app stores reading actions, saved URLs and preferences on the device. It does not request browser history, tabs, cookies, bookmarks or content-script access. It has no telemetry or advertising service. Public feed URLs, chosen topics, campaign slugs and public profile lookups go to the services described above. Calendar links pass event details to the provider the user selects. Check the limited-use certifications after verifying these details.
+**Data usage** Review the [Chrome privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) against the [policy](https://github.com/sitapix/upstream/blob/main/PRIVACY.md). Disclose website content, including public headlines, identifiers and links. The extension passes public story IDs back to the Hacker News API. Requests for selected feeds may include topics, programming languages, time ranges and user-supplied feed addresses. Online calendar links pass public event details to the chosen provider. The extension does not transmit local search text, reading history or saved links. It has no analytics or advertising service. Review the Limited Use certifications in the live form.
 
 ## Firefox and reviewer notes
 
-Submit for desktop Firefox 142 or newer. The package declares `websiteContent` under Firefox's built-in consent system because feed content can supply public identifiers for subsequent requests, such as repository names for GitHub and campaign slugs for PledgeBox. This permission is distinct from access to individual publishers. Review the [Firefox taxonomy](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/) and [add-on policies](https://extensionworkshop.com/documentation/publish/add-on-policies/).
+Submit for desktop Firefox 142 or newer. The manifest declares `websiteContent` for public content used in requests, including Hacker News story IDs and event information sent when opening an online calendar. This consent is separate from optional access to particular hosts. See [Firefox built-in consent](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/) and [add-on policies](https://extensionworkshop.com/documentation/publish/add-on-policies/).
 
 **Reviewer instructions**
 
-No login or test credentials are required. Open a new tab, keep General selected and choose Open dashboard. Switch between Columns and Feed. Save a link and press / to find it. Open Settings → Sources, search for Lobsters and select it to exercise optional host access. Declining leaves the other feeds usable. Grant access and choose Done to read it. Add RSS feed requests a single host and validates the public feed. The Social and Builds pages use public sources. No code is fetched from these services.
+No login or API key is needed. Open a new tab, keep General selected and choose Open dashboard. Switch between Columns and Feed. Save a link and press / to find it. Choose Sources, search for Lobsters and select it. Decline access to verify other feeds still work. Select it again, allow access and choose Done to read it. Adding a custom RSS or Atom feed requests access to its host and validates the address.
 
 The included source README explains how to reproduce the minified Vite build with Node.js 26.15.1 and pnpm 12.29.0. Run `pnpm install --frozen-lockfile`, then `pnpm build:firefox`. Compare `dist/firefox` with the uploaded package. See [Mozilla's source submission instructions](https://extensionworkshop.com/documentation/publish/source-code-submission/).
 
-Local web-ext validation reports two innerHTML warnings in the unmodified React DOM production renderer. The application does not call dangerouslySetInnerHTML. Publisher markup is parsed into data and displayed as text, links and images. The production dependency notices are included in the package.
+Local web-ext validation reports two innerHTML warnings in the unmodified React DOM production renderer. The application does not call dangerouslySetInnerHTML. Publisher markup is parsed into data and displayed as text and links. The production dependency notices are included in the package.

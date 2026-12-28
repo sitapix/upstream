@@ -19,7 +19,7 @@ const sortOptions: Option[] = [
 const labels = { front: 'Front page', rising: 'Rising', show: 'Show HN', newest: 'Newest' }
 const descriptions = {
   front: 'Current Hacker News front page',
-  rising: 'Fastest point gains among submissions from the last 24 hours',
+  rising: 'Front page stories from the last 24 hours, ranked by points per hour',
   show: 'Projects launched on Show HN',
   newest: 'Latest submissions on Hacker News',
 }
@@ -36,8 +36,7 @@ export default function HackernewsCard(props: CardPropsType) {
   const { meta } = props
   const { ref, isVisible } = useLazyListLoad()
   const setCardSettings = useUserPreferences((state) => state.setCardSettings)
-  const { data, isLoading, error, view, sortBy, projectsOnly, partial } =
-    useGetHackerNews(isVisible)
+  const { data, isLoading, error, view, sortBy, projectsOnly } = useGetHackerNews(isVisible)
 
   return (
     <Card
@@ -61,11 +60,6 @@ export default function HackernewsCard(props: CardPropsType) {
               checked={projectsOnly}
               onChange={(projectsOnly) => setCardSettings(meta.value, { projectsOnly })}
             />
-          )}
-          {partial && (
-            <p role="status" className="mt-2 text-center text-xs text-text-secondary">
-              Some Hacker News lists couldn’t refresh.
-            </p>
           )}
         </div>
       }

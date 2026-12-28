@@ -28,7 +28,6 @@ export function parseDevto(posts: unknown): Article[] {
       ...article('devto', url, title, fieldText(post.published_at)),
       description: fieldText(post.description),
       tags: tags(post.tag_list),
-      image_url: safeLink(post.cover_image) || safeLink(post.social_image),
       points_count: integer(post.public_reactions_count),
       comments_count: integer(post.comments_count),
     }

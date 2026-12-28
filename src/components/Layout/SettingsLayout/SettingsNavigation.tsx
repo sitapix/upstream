@@ -1,14 +1,9 @@
 import { useRef, useState } from 'react'
-import { FiHome, FiMenu, FiRadio, FiTool, FiX } from 'react-icons/fi'
+import { FiHome, FiMenu, FiX } from 'react-icons/fi'
 import { settingsPages } from 'src/routes/settings'
 import { classes } from 'src/utils/classes'
 
-const mobileMenu = [
-  { name: 'Dashboard', path: '/', icon: FiHome },
-  { name: 'Builds', path: '/builds', icon: FiTool },
-  { name: 'Social discovery', path: '/social', icon: FiRadio },
-  ...settingsPages,
-]
+const mobileMenu = [{ name: 'Dashboard', path: '/', icon: FiHome }, ...settingsPages]
 
 export function SettingsNavigation({
   current,

@@ -2,7 +2,7 @@ import { BsRssFill } from 'react-icons/bs'
 import { CardItemWithActions, CardLink, PostTime, tagLabel } from 'src/components/Elements'
 import { cardsByName } from 'src/config/supportedCards'
 import { PaceBadge } from 'src/features/cards/components/PaceBadge'
-import { ProjectDescription, ProjectImage } from 'src/features/cards/components/ProjectDescription'
+import { ProjectDescription } from 'src/features/cards/components/ProjectDescription'
 import {
   repoDetails,
   RepoName,
@@ -13,11 +13,11 @@ import type { FeedItemData } from 'src/types'
 
 export function FeedItem({ item, className }: { item: FeedItemData; className?: string }) {
   const compact = useCompactMode()
-  const { source, rssLabel, description, image_url: image, published_at: date } = item
+  const { source, rssLabel, description, published_at: date } = item
   const card = rssLabel === undefined ? cardsByName.get(source) : undefined
   const isRepo = 'stars_count' in item
   const tags = rssLabel === undefined ? item.tags.filter(Boolean).map(tagLabel) : []
-  const host = !description && !image && !isRepo && new URL(item.url).hostname.replace(/^www\./, '')
+  const host = !description && !isRepo && new URL(item.url).hostname.replace(/^www\./, '')
   const byline = (
     <span className="inline-flex min-w-0 items-center gap-1.5 text-[0.825rem] font-medium text-text-secondary">
       <span aria-hidden="true" className="shrink-0 [&>*]:size-4">
@@ -49,7 +49,6 @@ export function FeedItem({ item, className }: { item: FeedItemData; className?: 
         {!compact && <div className="mb-2 flex">{byline}</div>}
         <div className="flow-root flex-1">
           <CardLink readId={item.id} link={item.url} className="block!">
-            {image && !compact && <ProjectImage src={image} />}
             {isRepo ? <RepoName title={item.title} /> : item.title}
           </CardLink>
           {!compact && description && <ProjectDescription text={description} />}

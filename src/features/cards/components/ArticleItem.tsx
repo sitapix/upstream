@@ -1,5 +1,4 @@
-import type { IconType } from 'react-icons'
-import { AiOutlineLike, AiTwotoneHeart } from 'react-icons/ai'
+import { AiOutlineLike } from 'react-icons/ai'
 import { BiCommentDetail } from 'react-icons/bi'
 import {
   CardCompactCounter,
@@ -13,17 +12,12 @@ import { useCompactMode } from 'src/stores/preferences'
 import type { Article } from 'src/types'
 import { ProjectDescription } from './ProjectDescription'
 
-const reactions = new Map<string, IconType>([
-  ['devto', AiOutlineLike],
-  ['hashnode', AiTwotoneHeart],
-])
-
 type ArticleItemProps = { item: Article; rssSource?: string }
 
 export function ArticleItem({ item, rssSource }: ArticleItemProps): React.JSX.Element {
   const { source } = item
   const compact = useCompactMode()
-  const Reaction = reactions.get(source)
+  const Reaction = source === 'devto' ? AiOutlineLike : undefined
   const tags = rssSource ? [] : item.tags.filter(Boolean).map(tagLabel)
   const showMetadata = !compact && (!!item.published_at || !!Reaction || tags.length > 0)
   return (
@@ -61,7 +55,7 @@ export function ArticleItem({ item, rssSource }: ArticleItemProps): React.JSX.El
         )}
         <span>{item.title}</span>
       </CardLink>
-      {!compact && source === 'producthunt' && item.description && (
+      {!compact && (source === 'producthunt' || source === 'console') && item.description && (
         <ProjectDescription text={item.description} />
       )}
     </CardItemWithActions>

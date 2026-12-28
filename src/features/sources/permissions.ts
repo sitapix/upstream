@@ -24,7 +24,7 @@ export async function requestSites(origins: string[]) {
     if (origins.length === 1) throw new SiteAccessError(origins[0])
     throw new Error('Site access declined. You can allow each source separately.')
   }
-  // Other open columns can share this grant (including the Builds preview).
+  // Other open columns can share this grant.
   void queryClient.invalidateQueries({
     queryKey: ['direct'],
     predicate: ({ state }) =>

@@ -21,10 +21,9 @@ function scrollCard(container: HTMLElement, direction: -1 | 1) {
 type Props = {
   container: HTMLDivElement | null
   sources: SupportedCardType[]
-  dashboard: boolean
 }
 
-export function ScrollCardsNavigator({ container, sources, dashboard }: Props) {
+export function ScrollCardsNavigator({ container, sources }: Props) {
   const [range, setRange] = useState({ start: 0, end: 0 })
   const total = sources.length
 
@@ -67,49 +66,46 @@ export function ScrollCardsNavigator({ container, sources, dashboard }: Props) {
   const { start, end } = range
   const paged = end > 0 && end - start < total
   const rangeLabel = start + 1 === end ? String(end) : start + 1 + '–' + end
-  if (!dashboard && !paged) return null
   return (
     <div className="column-controls flex shrink-0 items-center gap-1">
-      {dashboard && (
-        <PopupMenu
-          menuButton={
-            <button
-              type="button"
-              className="pressable source-picker flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium hover:bg-button-bg pointer-coarse:min-h-11"
-              title="Jump to a source or manage sources">
-              <FiLayers className="max-sm:hidden" aria-hidden="true" />
-              <span className={paged ? 'max-[460px]:sr-only' : undefined}>Sources</span>{' '}
-              {paged && (
-                <span className="font-normal text-text-secondary tabular-nums">
-                  {rangeLabel} of {total}
-                </span>
-              )}
-              <FiChevronDown aria-hidden="true" />
-            </button>
-          }>
-          {sources.map(({ value, label }, index) => (
-            <MenuItem
-              key={value}
-              className={MENU_ITEM_CLASS}
-              onClick={() => {
-                const card = container?.querySelectorAll<HTMLElement>(
-                  ':scope > [data-card-wrapper]'
-                )[index]
-                card?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: behavior() })
-                card?.focus({ preventScroll: true })
-              }}>
-              <span className="truncate">{label}</span>
-              {index >= start && index < end && (
-                <span className="ml-auto text-xs text-text-secondary">Visible</span>
-              )}
-            </MenuItem>
-          ))}
-          <MenuDivider />
-          <MenuItem className={MENU_ITEM_CLASS} href="#/settings/sources">
-            <FiSliders /> Manage sources
+      <PopupMenu
+        menuButton={
+          <button
+            type="button"
+            className="pressable source-picker flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium hover:bg-button-bg pointer-coarse:min-h-11"
+            title="Jump to a source or manage sources">
+            <FiLayers className="max-sm:hidden" aria-hidden="true" />
+            <span className={paged ? 'sr-only' : undefined}>Jump to source</span>
+            {paged && (
+              <span className="font-normal text-text-secondary tabular-nums">
+                {rangeLabel} of {total}
+              </span>
+            )}
+            <FiChevronDown aria-hidden="true" />
+          </button>
+        }>
+        {sources.map(({ value, label }, index) => (
+          <MenuItem
+            key={value}
+            className={MENU_ITEM_CLASS}
+            onClick={() => {
+              const card = container?.querySelectorAll<HTMLElement>(':scope > [data-card-wrapper]')[
+                index
+              ]
+              card?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: behavior() })
+              card?.focus({ preventScroll: true })
+            }}>
+            <span className="truncate">{label}</span>
+            {index >= start && index < end && (
+              <span className="ml-auto text-xs text-text-secondary">Visible</span>
+            )}
           </MenuItem>
-        </PopupMenu>
-      )}
+        ))}
+        <MenuDivider />
+        <MenuItem className={MENU_ITEM_CLASS} href="#/settings/sources">
+          <FiSliders /> Manage sources
+        </MenuItem>
+      </PopupMenu>
       {container && paged && (
         <>
           <button

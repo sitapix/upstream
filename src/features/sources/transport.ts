@@ -1,7 +1,7 @@
 import { BUILD_TARGET } from 'src/config'
 import { optionalSite } from './access'
 import { checkSite } from './permissions'
-import { buildPublishers, feedUrl, readFeed } from './endpoints'
+import { feedUrl, readFeed } from './endpoints'
 
 export const fetchText = async (
   url: string,
@@ -10,16 +10,20 @@ export const fetchText = async (
 ): Promise<string> => {
   const host = new URL(url).hostname
   try {
-    // The launch tracker fans out into many reports. Give the other columns'
-    // initial requests priority when they share the local relay connection.
     const deadline = AbortSignal.timeout(12_000)
     const options: RequestInit = {
       signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
-      priority: host === 'www.pledgebox.com' ? 'low' : 'auto',
     }
     const response = await fetch(requestUrl, options)
+    if (
+      host === 'api.github.com' &&
+      (response.status === 429 ||
+        (response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0'))
+    ) {
+      throw new Error('GitHub’s public request limit was reached. Try again in a minute.')
+    }
     if (response.status === 403) throw new Error(host + ' declined the feed request.')
     if (!response.ok) {
       throw new Error(host + ' returned HTTP ' + response.status + '. Try again later.')
@@ -37,19 +41,13 @@ export const fetchText = async (
   }
 }
 
-export const loadSource = async (
-  source: string,
-  tag = '',
-  range = 'daily',
-  signal?: AbortSignal
-) => {
-  const url = feedUrl(source, tag, range)
+export const loadSource = async (source: string, tag = '', signal?: AbortSignal) => {
+  const url = feedUrl(source, tag)
   await checkSite(optionalSite(source))
   const direct =
     BUILD_TARGET === 'extension' ||
-    Object.hasOwn(buildPublishers, source) ||
     ['devto', 'sentry', 'datadog', 'freecodecamp', 'thisweekinreact'].includes(source)
-  const request = direct ? url : '/__feeds?' + new URLSearchParams({ source, tag, range })
+  const request = direct ? url : '/__feeds?' + new URLSearchParams({ source, tag })
   return fetchText(url, request, signal)
 }
 

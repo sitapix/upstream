@@ -40,7 +40,6 @@ function appAssets(platform) {
         { tag: 'meta', attrs: { property: 'og:description', content: description } },
         { tag: 'meta', attrs: { property: 'og:type', content: 'website' } },
         { tag: 'meta', attrs: { property: 'og:image', content: '/logos/logo512.png' } },
-        { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary' } },
       ]
     },
     generateBundle() {

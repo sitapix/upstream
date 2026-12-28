@@ -11,7 +11,7 @@ export type ListingMode = 'normal' | 'compact'
 type Gain = { amount: number; hours: number }
 export type Pace = Gain & {
   perHour: number
-  basis: 'sample' | 'age' | TrendingPeriod
+  basis: 'sample' | 'age'
 }
 
 export type BaseEntry = {
@@ -22,7 +22,6 @@ export type BaseEntry = {
   tags: Array<string>
   comments_count: number
   points_count: number
-  image_url: string
   published_at: number
   sample?: Gain
   pace?: Pace
@@ -31,20 +30,15 @@ export type BaseEntry = {
 
 export type Article = BaseEntry & {
   canonical_url?: string
-  creator?: string
 }
 
 export type FeedItemData = (Article | Repository) & { rssLabel?: string }
-
-export type TrendingPeriod = 'daily' | 'weekly' | 'monthly'
 
 export type Repository = BaseEntry & {
   technology: string
   stars_count: number
   description: string
   forks_count: number
-  stars_in_range?: number
-  period?: TrendingPeriod
 }
 
 export type Conference = BaseEntry & {
@@ -57,7 +51,7 @@ export type Conference = BaseEntry & {
 
 export type SupportedCardType = {
   value: string
-  category?: 'platforms' | 'builds' | 'company-blogs' | 'newsletters'
+  category?: 'platforms' | 'company-blogs' | 'newsletters'
   subtitle?: string
   label: string
   link?: string
@@ -69,7 +63,6 @@ export type SupportedCardType = {
 
 export type CardPropsType = {
   meta: Omit<SupportedCardType, 'component'>
-  mobileNavigation?: React.ReactNode
 }
 
 export type CardSettingsType = {

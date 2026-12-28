@@ -8,8 +8,9 @@ const catalog = [
   'new-source',
   'github',
   'hackernews',
-  'kickstarter',
-  'hashnode',
+  'freecodecamp',
+  'sentry',
+  'thisweekinreact',
   'devto',
   'medium',
   'ai',
@@ -21,7 +22,7 @@ test('Everything includes the entire catalog once and starts without a topic fil
   assert.ok(everything)
   assert.equal(everything.title, 'Everything')
   const sources = everything.sources.map((source) => source.value)
-  assert.deepEqual(sources.slice(0, 5), ['devto', 'github', 'kickstarter', 'medium', 'hashnode'])
+  assert.deepEqual(sources.slice(0, 5), ['devto', 'github', 'freecodecamp', 'hackernews', 'sentry'])
   assert.deepEqual(sources.sort(), catalog.map((source) => source.value).sort())
   assert.deepEqual(everything.tags, topics)
   assert.equal(everything.language, undefined)
@@ -33,10 +34,10 @@ test('focused presets keep their ordered sources and topic defaults', () => {
   assert.ok(general)
   assert.deepEqual(
     general.sources.map((source) => source.value),
-    ['hackernews', 'github', 'kickstarter', 'producthunt', 'devto']
+    ['hackernews', 'github', 'freecodecamp', 'devto', 'thisweekinreact']
   )
   assert.equal(general.language, 'webdev')
-  assert.equal(general.summary, 'Webdev, Mobile')
+  assert.equal(general.summary, 'Web dev, Mobile')
 })
 
 test('opening a dashboard applies the selected sources and topic defaults in one update', (t) => {

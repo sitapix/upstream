@@ -2,15 +2,17 @@
 
 Turn a new tab into a reading list for developer news, releases and projects. Upstream runs in Chrome, Firefox or a standalone web app. It has no ads, usage analytics, accounts or API keys.
 
-![Upstream showing Hacker News, GitHub and Kickstarter side by side](docs/store/01-dashboard.png)
+![Upstream showing Hacker News, GitHub and freeCodeCamp side by side](docs/store/01-dashboard.png)
 
 ## Reading
 
 - Choose a focus on first launch. Adjust your picks in **Settings → Sources**, or add a public HTTPS RSS or Atom feed. Some publishers need site access. You can decline and keep reading other feeds.
-- Choose **Columns** for separate feeds or **Feed** to mix sources and skip duplicate links. Use **Sources** to jump between columns or the left and right arrow keys to move one column at a time.
+- Choose **Columns** for separate feeds or **Feed** to mix sources and skip duplicate links. Use the column counter to jump to a source, or use the left and right arrow keys to move one column at a time.
 - Press **/** on the dashboard to find stories and bookmarks. Use **↑** and **↓** to select a result, **Enter** to open it and **Esc** to close search. The query stays in your browser.
 - Opening a story marks it read. Choose **Unread** to hide read stories. Bookmark a link to keep it. You can undo a removal or export bookmarks as JSON in Settings.
 - The refresh button checks active feeds. Cached results stay available during outages for up to 24 hours. Opening the original article still needs an internet connection.
+
+The default selection needs no website permissions. Upstream loads public APIs and RSS or Atom feeds from the sources you choose. It keeps searches local and displays stories without remote images.
 
 Read [how feeds and rankings work](docs/feeds.md) and the [privacy policy](PRIVACY.md) for details about local storage, publishers and network requests.
 
@@ -33,7 +35,7 @@ Open the URL Vite prints. The dev and preview servers relay a fixed set of feeds
 | `pnpm build:web` | `dist/web`, served locally with `pnpm preview` |
 | `pnpm build:chrome` | `dist/chrome` and `chrome_extension.zip` |
 | `pnpm build:firefox` | `dist/firefox`, `firefox_extension.zip` and `source_code.zip` |
-| `pnpm package:stores` | Run checks, build both extensions and verify the three ZIPs locally |
+| `pnpm package:stores` | Run checks, build both extensions, prepare `store_assets.zip` and verify the packages locally |
 | `pnpm verify:release` | Inspect the existing ZIPs, manifests, icons and bundled files |
 
 - In Chrome 123 or later, open `chrome://extensions`, enable Developer mode, click **Load unpacked** and select `dist/chrome`. Click Reload after rebuilding.
@@ -41,7 +43,7 @@ Open the URL Vite prints. The dev and preview servers relay a fixed set of feeds
 
 Open a new tab. If another extension controls new tabs, disable it in the test profile first. The Upstream toolbar button also opens the dashboard.
 
-To test the built Chrome extension in an isolated Chromium profile, run `pnpm exec playwright install --no-shell chromium` once, then `pnpm test:chrome`. Set `CHROMIUM_PATH` to use an existing Playwright Chromium executable. The smoke test uses fixture responses for outage, offline and reading tests.
+To test the built Chrome extension in an isolated Chromium profile, run `pnpm exec playwright install --no-shell chromium` once, then `pnpm test:chrome`. Set `CHROMIUM_PATH` to use an existing Playwright Chromium executable. The smoke test covers publisher requests, optional permissions, error recovery, offline reading, search and bookmarks with fixture responses.
 
 See the [submission guide](docs/store/README.md) for listing copy, screenshots, permissions and reviewer notes.
 

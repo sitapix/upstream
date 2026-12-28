@@ -11,8 +11,7 @@ export function isProjectPost(item: Article): boolean {
   )
 }
 
-// Compare the same counters on the same page. Never compare GitHub Search
-// totals to Trending totals, which may be cached at different times.
+// Compare counts from the same query across refreshes.
 export function measureGains<T extends BaseEntry>(
   items: T[],
   previous: T[],
@@ -29,17 +28,12 @@ export function measureGains<T extends BaseEntry>(
   })
 }
 
-const periodHours = { daily: 24, weekly: 168, monthly: 720 }
-
 function hourlyRate(amount: number, hours: number, basis: Pace['basis']): Pace {
   return { amount, hours, perHour: amount / hours, basis }
 }
 
 function paceFor(item: Repository | Article, now: number): Pace | undefined {
   if (item.sample) return hourlyRate(item.sample.amount, item.sample.hours, 'sample')
-  if ('period' in item && item.period && item.stars_in_range !== undefined) {
-    return hourlyRate(item.stars_in_range, periodHours[item.period], item.period)
-  }
   if (!item.published_at || item.published_at >= now) return
   // Ignore the initial submission point on HN. Give very new items at least
   // 15 minutes of exposure before extrapolating a full hour.

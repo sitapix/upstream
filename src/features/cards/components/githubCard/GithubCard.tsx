@@ -14,18 +14,15 @@ import RepoItem from './RepoItem'
 
 const ranking = { label: 'Default order', value: 'ranking' }
 const stars = { label: 'Total stars', value: 'stars_count', icon: <VscStarFull /> }
-const gained = { label: 'Stars gained', value: 'stars_in_range', icon: <VscStarFull /> }
 const forks = { label: 'Forks', value: 'forks_count', icon: <VscRepoForked /> }
 const sortOptions: Option[] = [ranking, stars, forks]
-const trendingOptions: Option[] = [ranking, stars, gained, forks]
 
 const descriptions: Record<GithubView, string> = {
-  discover: 'Mix daily, weekly and monthly trends with popular new projects',
-  rising: 'Fastest star gains, including projects launched in the last 6 and 48 hours',
-  daily: 'Trending today',
-  weekly: 'Trending this week',
-  monthly: 'Trending this month',
-  new: 'Repositories created in the past 30 days with at least 100 stars',
+  discover: 'Popular repositories created in the last 7 and 30 days',
+  rising: 'New projects from the past day and week, ranked by stars per hour',
+  daily: 'Most starred repositories created in the last 24 hours',
+  weekly: 'Most starred repositories created in the last 7 days',
+  monthly: 'Most starred repositories created in the last 30 days',
 }
 
 const views = githubViews.map((value) => ({
@@ -40,9 +37,8 @@ export default function GithubCard(props: CardPropsType) {
   const { meta } = props
   const { ref, isVisible } = useLazyListLoad()
   const setCardSettings = useUserPreferences((state) => state.setCardSettings)
-  const { data, error, isLoading, unavailable, selectedTag, view, sortBy, isTrending, under1k } =
+  const { data, error, isLoading, unavailable, selectedTag, view, sortBy, under1k } =
     useGetGithubRepos(isVisible)
-  const options = isTrending ? trendingOptions : sortOptions
 
   return (
     <Card
@@ -79,10 +75,7 @@ export default function GithubCard(props: CardPropsType) {
           )}
           {(view === 'discover' || view === 'rising') && !!unavailable.length && !error && (
             <p role="status" className="mt-2 text-center text-xs text-text-secondary">
-              Couldn’t refresh{' '}
-              {unavailable
-                .map((list) => (list === '6h' || list === '48h' ? list : githubLabels[list]))
-                .join(', ')}
+              Couldn’t refresh {unavailable.map((list) => githubLabels[list]).join(', ')}
             </p>
           )}
         </div>
@@ -93,7 +86,7 @@ export default function GithubCard(props: CardPropsType) {
           globalTag={GLOBAL_TAG}
           sortBy={sortBy}
           language={selectedTag.value}
-          sortOptions={view === 'rising' ? undefined : options}>
+          sortOptions={view === 'rising' ? undefined : sortOptions}>
           {!!data.length && (
             <MenuHeader>
               {data.length} repositories · {selectedTag.label}

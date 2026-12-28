@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { FaBuilding, FaEnvelope, FaRss, FaUsers } from 'react-icons/fa'
-import { FiCheck, FiTool } from 'react-icons/fi'
+import { FiCheck } from 'react-icons/fi'
 import { Button, ChipsSet, ConfirmModal, Modal, showToast } from 'src/components/Elements'
 import { SettingsContentLayout } from 'src/components/Layout/SettingsContentLayout'
 import { matchesText } from 'src/features/search/matches'
@@ -14,7 +14,6 @@ import { RssSetting } from './RssSetting'
 
 const SOURCE_GROUPS = [
   { value: 'platforms', label: 'Platforms & Forums', icon: <FaUsers /> },
-  { value: 'builds', label: 'Builds', icon: <FiTool /> },
   { value: 'company-blogs', label: 'Company Blogs', icon: <FaBuilding /> },
   { value: 'newsletters', label: 'Newsletters', icon: <FaEnvelope /> },
   { value: 'rss', label: 'Custom RSS Feeds', icon: <FaRss /> },

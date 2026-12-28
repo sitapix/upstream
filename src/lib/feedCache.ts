@@ -1,7 +1,7 @@
 import { dehydrate, hydrate, type DehydratedState, type QueryClient } from '@tanstack/react-query'
 import storage, { FEED_CACHE_KEY } from 'src/utils/LocalStateStorage'
 
-const buster = 'direct-feeds-v2'
+const buster = 'direct-feeds-v3'
 const maxAge = 24 * 60 * 60 * 1000
 
 function recent(timestamp: number, now: number) {
@@ -14,6 +14,16 @@ export function persistFeedCache(client: QueryClient) {
     cache = window.localStorage
   } catch {
     return // Storage can be disabled even when the dashboard is available.
+  }
+
+  // Retire the former profile list, including edits left by a closed tab.
+  const profiles = 'social-threads-profiles'
+  try {
+    for (const key of Object.keys(cache)) {
+      if (key === profiles || key.startsWith(profiles + ':pending:')) storage.removeItem(key)
+    }
+  } catch {
+    // Some browser configurations disable storage enumeration.
   }
 
   // Opening a fresh tab must not renew unrelated feeds or persist a transient

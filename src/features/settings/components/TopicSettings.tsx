@@ -51,7 +51,7 @@ export default function TopicSettings(): React.JSX.Element {
   return (
     <SettingsContentLayout
       title="Your topics"
-      description="Topics filter or prioritize posts on GitHub, DevTo, Medium, Hashnode, FreeCodeCamp and Upcoming events.">
+      description="Topics filter or prioritize posts on GitHub, DEV.to, Medium, freeCodeCamp and Upcoming events.">
       {userSelectedTags.length > 0 && (
         <>
           <ChipsSet options={userSelectedTags} selected={selected} onRemove={unfollowTag} />

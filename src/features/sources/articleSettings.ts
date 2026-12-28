@@ -7,7 +7,7 @@ export const globalTopic = { label: 'Global', value: '' }
 
 export function articleTopic(source: string): Tag | undefined {
   if (source === 'medium' || source === 'devto') return programming
-  if (source === 'hashnode' || source === 'freecodecamp') return globalTopic
+  if (source === 'freecodecamp') return globalTopic
 }
 
 export function articleSort(value?: string) {
@@ -38,10 +38,8 @@ function topic(tag: string): string {
 
 export function articleFilters(
   source: string,
-  tags: string[],
-  page = ''
+  tags: string[]
 ): { tag: string; localTags: string[] } {
-  if (source === 'hackernews') return { tag: page, localTags: [] }
   const fallback = articleTopic(source)
   if (!fallback) return { tag: '', localTags: [] }
   const topics = (tags.length ? tags : [fallback.value]).filter(Boolean)

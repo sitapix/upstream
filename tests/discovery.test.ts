@@ -10,7 +10,6 @@ import {
   listsForView,
   parseGithubSearch,
 } from '../src/features/sources/github'
-import { parseTrending } from '../src/features/sources/parsers'
 import { upgradeSources } from '../src/stores/upgradeSources'
 
 const repo = {
@@ -25,11 +24,11 @@ const repo = {
 }
 
 test('GitHub views request only their own lists in ranking order', () => {
-  const discover = ['daily', 'weekly', 'monthly', 'new']
+  const discover = ['weekly', 'monthly']
   assert.deepEqual(listsForView('discover'), discover)
-  assert.deepEqual(listsForView('rising'), [...discover, '6h', '48h'])
+  assert.deepEqual(listsForView('rising'), ['daily', 'weekly'])
   assert.deepEqual(listsForView('weekly'), ['weekly'])
-  assert.deepEqual(listsForView('new'), ['new'])
+  assert.deepEqual(listsForView('daily'), ['daily'])
 })
 
 test('GitHub filters one supported language upstream and prioritizes broader topics locally', () => {
@@ -49,14 +48,14 @@ test('new projects use a rolling date and an encoded language on the public GitH
   assert.equal(url.pathname, '/search/repositories')
   assert.equal(
     url.searchParams.get('q'),
-    'created:>=2025-12-21 stars:>=100 fork:false archived:false language:c++'
+    'created:>=2025-12-21T23:00:00Z stars:>=5 fork:false archived:false language:c++'
   )
   assert.equal(url.searchParams.get('sort'), 'stars')
   assert.equal(url.searchParams.get('order'), 'desc')
-  assert.equal(url.searchParams.get('per_page'), '20')
+  assert.equal(url.searchParams.get('per_page'), '30')
   assert.doesNotMatch(githubSearchUrl(), /language/)
   const manifest = JSON.parse(readFileSync('public/base.manifest.json', 'utf8'))
-  assert.ok(!manifest.host_permissions.includes(url.origin + '/*'), 'Use the public CORS API')
+  assert.ok(!manifest.host_permissions?.includes(url.origin + '/*'), 'Use the public CORS API')
 })
 
 test('new project results have creation dates and total stars without invented gains', () => {
@@ -74,37 +73,23 @@ test('new project results have creation dates and total stars without invented g
   assert.equal(project.technology, 'Swift')
   assert.equal(project.stars_count, 2400)
   assert.equal(project.published_at, Date.parse(repo.created_at))
-  assert.equal(project.stars_in_range, undefined)
+  assert.equal(project.sample, undefined)
   assert.equal(mergeFeeds([projects])[0], project)
 })
 
-test('Discover keeps rank across lists, deduplicates casing and never sums overlapping periods', () => {
-  const [daily] = parseTrending(
-    '<article class="Box-row"><h2><a href="/Team/App">App</a></h2><span>50 stars today</span></article>',
-    'daily'
-  )
-  const [weekly] = parseTrending(
-    '<article class="Box-row"><h2><a href="/Team/Tool">Tool</a></h2><span>230 stars this week</span></article>',
-    'weekly'
-  )
-  const recent = parseGithubSearch({ items: [repo, { ...repo, full_name: 'team/recent' }] })
-  const result = discoverRepos([
-    [daily, weekly],
-    [weekly, { ...daily, period: 'weekly', stars_in_range: 300 }],
-    [],
-    recent,
-  ])
+test('Discover interleaves API lists and deduplicates repository names case-insensitively', () => {
+  const week = parseGithubSearch({ items: [repo, { ...repo, full_name: 'team/recent' }] })
+  const month = parseGithubSearch({
+    items: [
+      { ...repo, full_name: 'team/tool' },
+      { ...repo, full_name: 'Team/App' },
+    ],
+  })
   assert.deepEqual(
-    result.map((r) => r.title),
-    ['Team/App', 'Team/Tool', 'team/recent']
+    discoverRepos([week, month]).map((r) => r.title),
+    ['team/app', 'team/tool', 'team/recent']
   )
-  assert.equal(result[0].stars_in_range, 50)
-  assert.equal(result[0].period, 'daily')
-  const feedItem = mergeFeeds([result])[1]
-  assert.equal(feedItem.source, 'github')
-  assert.equal(feedItem.period, 'weekly')
-  assert.equal(feedItem.stars_in_range, 230)
-  assert.deepEqual(discoverRepos([[], [], [], recent]), recent)
+  assert.deepEqual(discoverRepos([[], week]), week)
 })
 
 const oldLayout = {
@@ -137,9 +122,7 @@ test('saved layouts drop retired cards and implicit role defaults, preserving ot
     hackernews: { sortBy: 'points_count' },
   })
   assert.equal(oldLayout.cards.length, 4)
-  assert.deepEqual(upgradeSources({ ...oldLayout, cards: [oldLayout.cards[0]] }).cards, [
-    { id: 0, name: 'github', type: 'supported' },
-  ])
+  assert.deepEqual(upgradeSources({ ...oldLayout, cards: [oldLayout.cards[0]] }).cards, [])
   const manifest = readFileSync('public/base.manifest.json', 'utf8')
   for (const source of ['reddit', 'indiehackers']) {
     assert.throws(() => feedUrl(source))
@@ -148,7 +131,7 @@ test('saved layouts drop retired cards and implicit role defaults, preserving ot
 })
 
 test('upgrades keep custom feeds, active topics and explicit GitHub selections', () => {
-  const github = { language: 'swift', dateRange: 'weekly', sortBy: 'stars_in_range' }
+  const github = { language: 'swift', dateRange: 'weekly', sortBy: 'stars_count' }
   const state = upgradeSources({
     ...oldLayout,
     cards: [{ id: 0, name: 'reddit', type: 'rss' as const }, oldLayout.cards[1]],

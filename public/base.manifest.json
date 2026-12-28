@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Upstream",
-  "description": "Turn your new tab into a developer dashboard with Hacker News, GitHub Trending, project launches and your own RSS feeds.",
+  "description": "Read Hacker News, discover new GitHub projects and follow developer blogs and RSS feeds in your new tab.",
   "chrome_url_overrides": {
     "newtab": "index.html"
   },
@@ -10,15 +10,8 @@
   },
   "incognito": "not_allowed",
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; connect-src 'self' https:; img-src 'self' data: https:"
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; connect-src 'self' https:; img-src 'self' data:"
   },
-  "host_permissions": [
-    "https://github.com/*",
-    "https://kicksonar.com/*",
-    "https://news.ycombinator.com/*",
-    "https://www.pledgebox.com/*",
-    "https://www.producthunt.com/*"
-  ],
   "icons": {
     "16": "logos/logo16.png",
     "32": "logos/logo32.png",

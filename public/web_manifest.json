@@ -1,7 +1,7 @@
 {
   "short_name": "Upstream",
   "name": "Upstream",
-  "description": "Developer news from GitHub Trending, Hacker News, and more, all in your new tab.",
+  "description": "Read Hacker News, discover new GitHub projects and follow developer blogs and RSS feeds in your new tab.",
   "icons": [
     {
       "src": "/logos/logoVector.svg",

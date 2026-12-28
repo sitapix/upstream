@@ -1,18 +1,13 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { parseConsole } from '../src/features/sources/console'
 import { relativeTime } from '../src/utils/relativeTime'
 import { articleFilters, orderArticles, prioritize } from '../src/features/sources/articleSettings'
 import { optionalSite, selectedSites, sitePattern } from '../src/features/sources/access'
 import { feedUrl, feeds, MAX_BYTES, readFeed } from '../src/features/sources/endpoints'
 import { parseConferences, parseDevto, parseLobsters } from '../src/features/sources/json'
-import {
-  article,
-  parseHackerNews,
-  parseHashnode,
-  parseSyndication,
-  parseTrending,
-} from '../src/features/sources/parsers'
+import { article, parseSyndication } from '../src/features/sources/parsers'
 import {
   combinedFeed,
   type FeedSource,
@@ -20,26 +15,37 @@ import {
   withRssSource,
 } from '../src/features/feed/api/merge'
 
-test('the web helper accepts only configured sources, tags and time ranges', () => {
-  for (const source of ['https://example.org', 'constructor', '__proto__', 'not-a-source']) {
-    assert.throws(() => feedUrl(source))
-  }
-  assert.throws(() => feedUrl('github', '../settings'))
-  assert.throws(() => feedUrl('github', 'swift', 'weekly&top=1'))
-  assert.equal(feedUrl('github', 'c#', 'monthly'), 'https://github.com/trending/c%23?since=monthly')
-})
-
-test('site access is limited to core sources and specific publishers chosen by the user', () => {
-  const manifest = JSON.parse(readFileSync('public/base.manifest.json', 'utf8'))
-  const core = ['hackernews', 'github', 'kickstarter', 'producthunt']
-  const expected = [...core.map((id) => feedUrl(id)), feedUrl('kickstarter-launches', '1')].map(
-    (url) => new URL(url).origin + '/*'
-  )
-  assert.deepEqual(manifest.host_permissions.toSorted(), expected.toSorted())
-  assert.deepEqual(manifest.optional_host_permissions, ['https://*/*'])
-  const cors = new Set([
+test('the web helper accepts only configured feeds and topics', () => {
+  for (const source of [
+    'https://example.org',
+    'constructor',
+    '__proto__',
+    'not-a-source',
+    'github',
+    'hackernews',
+    'hashnode',
+    'handmade',
+    'hackaday',
     'terminaltrove',
     'crowdsupply',
+    'kickstarter',
+    'kickstarter-movers',
+    'kickstarter-launches',
+    'kickstarter-detail',
+  ]) {
+    assert.throws(() => feedUrl(source))
+  }
+  assert.throws(() => feedUrl('medium', '../settings'))
+  assert.throws(() => feedUrl('devto', 'swift&top=1'))
+  assert.equal(feedUrl('devto', 'c#'), 'https://dev.to/api/articles?per_page=40&tag=c%23')
+})
+
+test('site access is optional and limited to specific publishers chosen by the user', () => {
+  const manifest = JSON.parse(readFileSync('public/base.manifest.json', 'utf8'))
+  assert.deepEqual(manifest.host_permissions ?? [], [])
+  assert.ok(manifest.content_security_policy.extension_pages.endsWith("img-src 'self' data:"))
+  assert.deepEqual(manifest.optional_host_permissions, ['https://*/*'])
+  const cors = new Set([
     'devto',
     'freecodecamp',
     'datadog',
@@ -47,11 +53,11 @@ test('site access is limited to core sources and specific publishers chosen by t
     'thisweekinreact',
     'weeklytf',
   ])
-  for (const id of [...Object.keys(feeds), 'medium', 'github', 'devto']) {
+  for (const id of [...Object.keys(feeds), 'medium', 'devto']) {
     const url = new URL(feedUrl(id))
     assert.equal(url.protocol, 'https:')
     const site = url.origin + '/*'
-    assert.equal(optionalSite(id), cors.has(id) || expected.includes(site) ? undefined : site)
+    assert.equal(optionalSite(id), cors.has(id) ? undefined : site)
   }
   assert.deepEqual(
     selectedSites([
@@ -100,7 +106,7 @@ test('RSS resolves article URLs, rejects unsafe links and skips marked sponsorsh
   assert.equal(post.title, 'One & two')
   assert.equal(post.url, 'https://example.org/news/1')
   assert.equal(post.published_at, Date.parse('2025-03-14'))
-  assert.equal(post.image_url, '')
+  assert.ok(!('image_url' in post))
   assert.throws(
     () => parseSyndication('<html>Login</html>', feed.link, 'customFeed'),
     /RSS or Atom/
@@ -117,7 +123,7 @@ test('Atom selects the alternate link and extracts the product tagline as plain 
   assert.equal(post.description, 'A tool')
 })
 
-test('RSS reads direct fields and skips one-pixel images in excerpts', () => {
+test('RSS reads direct fields and skips all remote images in excerpts', () => {
   const xml = `<rss><channel><item><author><title>Author</title></author>
     <title>Post</title><link>/post</link><description><![CDATA[
     <img width="1" src="/pixel"><p>First paragraph</p><img src="/cover.jpg">
@@ -125,57 +131,31 @@ test('RSS reads direct fields and skips one-pixel images in excerpts', () => {
   const [post] = parseSyndication(xml, 'https://example.org/feed', 'medium').items
   assert.equal(post.title, 'Post')
   assert.equal(post.description, 'First paragraph')
-  assert.equal(post.image_url, 'https://example.org/cover.jpg')
+  assert.doesNotMatch(JSON.stringify(post), /pixel|cover\.jpg/)
 })
 
-test('Hashnode finds nested cover images and counts only the labeled actions', () => {
-  const [post] = parseHashnode(`<article>
-    <a href="https://example.org/post"><h3>Post</h3></a><img src="https://example.org/avatar">
-    <a aria-label="Profile"></a><a aria-label="Cover"><picture><img src="https://example.org/cover"></picture></a>
-    <button aria-label="Comment">9</button><button aria-label="Upvote">42</button>
-    <a aria-label="Comment">3</a></article>`)
-  assert.equal(post.url, 'https://example.org/post')
-  assert.equal(post.image_url, 'https://example.org/cover')
-  assert.equal(post.points_count, 42)
-  assert.equal(post.comments_count, 3)
-})
-
-test('Hacker News keeps discussion links, timestamps and counts', () => {
-  const [post] =
-    parseHackerNews(`<table><tr class="athing submission" id="47"><td><span class="titleline">
-    <span><a href="/unrelated">Site</a></span><a href="item?id=47">Ask HN</a></span></td></tr>
-    <tr><td><span class="score">128 points</span><span class="age" title="2026-01-12T12:00:00 123"></span><a>23&nbsp;comments</a></td></tr></table>`)
-  assert.equal(post.url, 'https://news.ycombinator.com/item?id=47')
-  assert.equal(post.url, post.canonical_url)
-  assert.equal(post.points_count, 128)
-  assert.equal(post.comments_count, 23)
-  assert.equal(post.published_at, Date.parse('2026-01-12T12:00:00Z'))
-})
-
-test('GitHub Trending separates total stars from recent stars', () => {
-  const [repo] = parseTrending(`<article class="Box-row"><h2><a href="/me/tool">me/tool</a></h2>
-    <p>Example</p><span itemprop="programmingLanguage">Swift</span>
-    <a href="/me/tool/stargazers">1,234</a><a href="/me/tool/forks">53</a><span> 22 stars this week</span></article>`)
-  assert.equal(repo.title, 'me/tool')
-  assert.equal(repo.stars_count, 1234)
-  assert.equal(repo.stars_in_range, 22)
-  assert.equal(repo.forks_count, 53)
-  assert.equal(repo.technology, 'Swift')
-})
-
-test('Trending keeps the full list after navigation and ignores unrelated articles', () => {
-  const page = `<nav><h2><a href="/explore/topics">Topics</a></h2></nav>
-    <ARTICLE class="featured Box-row"><h2><span><a href="/one/tool">First</a></span></h2></ARTICLE>
-    <article class="Box-row-other"><h2><a href="/other/story">News</a></h2></article>
-    <article class="Box-row"><h2><a href="/two/lib">Second</a></h2></article>`
-  assert.deepEqual(
-    parseTrending(page, 'weekly').map((repo) => [repo.title, repo.period]),
-    [
-      ['one/tool', 'weekly'],
-      ['two/lib', 'weekly'],
-    ]
+test('Console shows one review per tool by publication date and omits ads and review text', () => {
+  const entry = (title: string, path: string, date: string) => `
+    <entry><title>${title} — reviewed ${date}</title><link href="${path}"/>
+      <updated>2026-08-01</updated><published>${date}</published>
+      <content type="text">UI framework.&#10;&#10;What we like&#10;The review itself.</content>
+    </entry>`
+  const items = parseConsole(
+    `<feed>
+    ${entry('Old name', '/tools/kit#old', '2023-06-02')}
+    ${entry('Other', '/tools/other', '2025-05-01')}
+    ${entry('Kit', '/tools/kit#new', '2026-06-02')}
+    ${entry('Sponsor: Tool', '/tools/ad', '2026-06-05')}
+    ${entry('Redirect', '/out/link-ad', '2026-06-05')}
+  </feed>`
   )
-  assert.deepEqual(parseTrending('<main>No repositories</main>'), [])
+  assert.deepEqual(
+    items.map((item) => item.title),
+    ['Kit', 'Other']
+  )
+  assert.equal(items[0].url, 'https://console.dev/tools/kit#new')
+  assert.equal(items[0].description, 'UI framework.')
+  assert.equal(items[0].published_at, Date.parse('2026-06-02'))
 })
 
 test('JSON sources keep metadata and omit ended conferences', () => {
@@ -186,7 +166,6 @@ test('JSON sources keep metadata and omit ended conferences', () => {
     description: 'About',
     published_at: '2020-02-02',
     tag_list: ['go'],
-    social_image: '',
     cover_image: '',
     public_reactions_count: 19,
     comments_count: 2,
@@ -270,18 +249,17 @@ test('combined feed keeps the saved RSS source ID separate from its display name
   assert.equal(item.id, post.id)
 })
 
-test('article filters send only supported topics or pages to publishers', () => {
+test('article filters send only supported topics to publishers', () => {
   assert.deepEqual(articleFilters('medium', []), { tag: 'programming', localTags: [] })
   assert.deepEqual(articleFilters('devto', ['c++']), { tag: 'cpp', localTags: [] })
   assert.deepEqual(articleFilters('devto', ['go', 'rust']), { tag: '', localTags: ['go', 'rust'] })
-  assert.deepEqual(articleFilters('hashnode', ['go']), { tag: '', localTags: ['go'] })
+  assert.deepEqual(articleFilters('freecodecamp', ['go']), { tag: '', localTags: ['go'] })
   assert.deepEqual(articleFilters('lobsters', ['go']), { tag: '', localTags: [] })
-  assert.deepEqual(articleFilters('hackernews', ['go'], 'show'), { tag: 'show', localTags: [] })
 })
 
 test('local topic priority keeps the requested order within matches and other stories', () => {
   const posts = ['New to machine learning', 'MachineLearning', 'Building a compiler', 'Rust'].map(
-    (title, i) => article('hashnode', 'https://example.org/' + i, title, '2026-01-0' + (i + 1))
+    (title, i) => article('freecodecamp', 'https://example.org/' + i, title, '2026-01-0' + (i + 1))
   )
   const newest = orderArticles(posts, 'published_at')
   assert.deepEqual(prioritize(newest, ['machine learning']), [

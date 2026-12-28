@@ -3,7 +3,10 @@ import test from 'node:test'
 
 test('read lookups stay in sync with persisted history after eviction and unmarking', async (t) => {
   const ids = Array.from({ length: 5000 }, (_, i) => String(i))
-  let saved = JSON.stringify({ state: { readPostIds: ids }, version: 0 })
+  let saved = JSON.stringify({
+    state: { readPostIds: [...ids, 'kickstarter:/project', 'hackaday:https://example.org/post'] },
+    version: 0,
+  })
   const original = Object.getOwnPropertyDescriptor(globalThis, 'window')
   Object.defineProperty(globalThis, 'window', {
     configurable: true,
