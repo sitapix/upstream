@@ -2,7 +2,10 @@
 
 Turn a new tab into a reading list for developer news, releases and projects. Upstream runs in Chrome, Firefox or a standalone web app. It has no ads, usage analytics, accounts or API keys.
 
-![Upstream showing Hacker News, GitHub and freeCodeCamp side by side](docs/store/01-dashboard.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png">
+  <img src="docs/dashboard-light.png" alt="Upstream dashboard with Hacker News stories, rising GitHub projects and freeCodeCamp tutorials in three columns">
+</picture>
 
 ## Reading
 
