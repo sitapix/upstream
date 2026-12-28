@@ -10,8 +10,6 @@ const optionalPublishers = new Set([
   'docker',
   'hackernoon',
   'krebs',
-  'lobsters',
-  'logrocket',
   'medium',
   'meta',
   'netflix',

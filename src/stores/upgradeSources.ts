@@ -1,21 +1,28 @@
 // Modified by the Upstream project from Hackertab (Apache-2.0).
+import { retiredSources } from 'src/features/sources/retired'
+import type { SelectedCard } from 'src/types'
 import type { Tag } from 'src/config/topics'
 import type { UserPreferencesState } from './preferences'
-import { restoreCards } from './restorePreferences'
-
-const retired = new Set([
-  'reddit',
-  'indiehackers',
-  'kickstarter',
-  'handmade',
-  'hackaday',
-  'terminaltrove',
-  'crowdsupply',
-  'hashnode',
-])
+import { restoreCards, restoreDraft } from './restorePreferences'
 
 export function retainedStoryId(id: unknown): id is string {
-  return typeof id === 'string' && !retired.has(id.split(':', 1)[0])
+  return typeof id === 'string' && !retiredSources.has(id.split(':', 1)[0])
+}
+
+export function retainedCards(previous: SelectedCard[]): SelectedCard[] {
+  const cards = previous
+    .filter((card) => card.type === 'rss' || !retiredSources.has(card.name))
+    .map((card, id) => ({ ...card, id }))
+  // Don't subscribe someone to another publisher if all of their sources were retired.
+  if (
+    cards.length === 1 &&
+    cards[0].type === 'supported' &&
+    cards[0].name === 'ai' &&
+    previous.length > 1
+  ) {
+    cards.pop()
+  }
+  return cards
 }
 
 // Retain custom feeds, even when their names match former built-in sources.
@@ -25,20 +32,9 @@ export function upgradeSources<
     'cards' | 'cardsSettings' | 'userSelectedTags' | 'activeUserTag' | 'occupation'
   >,
 >(state: T, legacy = true): T {
-  const cards = (state.cards || [])
-    .filter((card) => card.type === 'rss' || !retired.has(card.name))
-    .map((card, id) => ({ ...card, id }))
-  // Don't subscribe someone to another publisher if all of their sources were retired.
-  if (
-    cards.length === 1 &&
-    cards[0].type === 'supported' &&
-    cards[0].name === 'ai' &&
-    state.cards.length > 1
-  ) {
-    cards.pop()
-  }
+  const cards = retainedCards(state.cards ?? [])
   const cardsSettings = { ...state.cardsSettings }
-  for (const name of retired) {
+  for (const name of retiredSources) {
     if (!cards.some((card) => card.name === name)) delete cardsSettings[name]
   }
 
@@ -95,6 +91,7 @@ export function migratePreferences(saved: unknown, version: number): Partial<Use
     ...state
   } = saved as LegacyPreferences
   state.cards = Array.isArray(state.cards) ? restoreCards(state.cards) : []
+  if (state.setupDraft) state.setupDraft = restoreDraft(state.setupDraft)
   if (version === 0) {
     state.onboardingCompleted = true
     state.userSelectedTags = upgradeTags(state.userSelectedTags)

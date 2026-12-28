@@ -3,7 +3,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { AiOutlineLike } from 'react-icons/ai'
 import { BiCommentDetail } from 'react-icons/bi'
-import { VscTriangleUp } from 'react-icons/vsc'
 import { Card } from 'src/components/Elements'
 import { ListComponent } from 'src/components/List'
 import { articleSort, articleTopic, globalTopic } from 'src/features/sources/articleSettings'
@@ -15,22 +14,15 @@ import { useSelectedTags } from '../hooks/useSelectedTags'
 import { ArticleItem } from './ArticleItem'
 import { CardLanguagePill } from './CardLanguagePill'
 import { CardSettings, NEWEST } from './CardSettings'
-import { DiscussionItem } from './DiscussionItem'
 import { SourceViews } from './SourceViews'
 
 const defaultOrder = { label: 'Top', value: 'ranking', description: 'Publisher order' }
-const reactions = (icon: React.ReactNode) => [
-  defaultOrder,
-  NEWEST,
-  { label: 'Reactions', value: 'points_count', icon },
-  { label: 'Comments', value: 'comments_count', icon: <BiCommentDetail /> },
-]
 const sortOptions: Partial<Record<string, Option[]>> = {
-  devto: reactions(<AiOutlineLike />),
-  lobsters: [
+  devto: [
     defaultOrder,
     NEWEST,
-    { label: 'Points', value: 'points_count', icon: <VscTriangleUp /> },
+    { label: 'Reactions', value: 'points_count', icon: <AiOutlineLike /> },
+    { label: 'Comments', value: 'comments_count', icon: <BiCommentDetail /> },
   ],
   medium: [defaultOrder, NEWEST],
   producthunt: [defaultOrder, NEWEST],
@@ -54,12 +46,9 @@ export function ArticleCard(props: CardPropsType) {
     : articlesQuery(source, { tags: queryTags, sortBy })
   const { data: items, error, isPending, refetch } = useQuery({ ...query, enabled: isVisible })
   const renderItem = useCallback(
-    (item: Article) =>
-      item.source === 'lobsters' ? (
-        <DiscussionItem item={item} key={item.id} />
-      ) : (
-        <ArticleItem item={item} key={item.id} rssSource={rss ? source : undefined} />
-      ),
+    (item: Article) => (
+      <ArticleItem item={item} key={item.id} rssSource={rss ? source : undefined} />
+    ),
     [source, rss]
   )
 

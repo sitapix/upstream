@@ -41,6 +41,7 @@ try {
   const box = (name) => page.getByRole('checkbox', { name })
   const topicSearch = page.getByRole('searchbox', { name: 'Search topics' })
   await button('Everything').click()
+  assert.equal(await box(/Datadog|LogRocket|Lobsters/i).count(), 0)
   await box(/GitHub Projects/).uncheck()
   await button('Custom').click()
   assert.ok(await button('Open dashboard').isDisabled())
@@ -50,7 +51,7 @@ try {
   await topicSearch.fill('SQL')
   await button('Select matches').click()
   await button('Done').click()
-  // Simulate an upgrade with an interrupted edit from the previous release.
+  // Simulate an upgrade with interrupted edits from a pre-encryption release.
   await page.evaluate((posts) => {
     localStorage.read_post_ids_storage = JSON.stringify({
       state: { readPostIds: ['devto:' + posts[0].url] },

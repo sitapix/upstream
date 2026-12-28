@@ -36,7 +36,7 @@ const OCCUPATIONS: Occupation[] = [
     title: 'Backend',
     value: 'backend',
     icon: FiServer,
-    sources: ['devto', 'github', 'cloudflare', 'datadog', 'sentry'],
+    sources: ['devto', 'github', 'cloudflare', 'freecodecamp', 'sentry'],
     tags: ['backend', 'python', 'go', 'java', 'rust', 'postgresql'],
   },
   {
@@ -50,14 +50,14 @@ const OCCUPATIONS: Occupation[] = [
     title: 'DevOps',
     value: 'devops',
     icon: FiCloud,
-    sources: ['devto', 'docker', 'datadog', 'weeklytf', 'github'],
+    sources: ['devto', 'docker', 'sentry', 'weeklytf', 'github'],
     tags: ['devops', 'kubernetes', 'docker', 'terraform', 'ci/cd', 'bash'],
   },
   {
     title: 'Data',
     value: 'data',
     icon: FiDatabase,
-    sources: ['duckdb', 'devto', 'github', 'freecodecamp', 'datadog'],
+    sources: ['duckdb', 'devto', 'github', 'freecodecamp', 'hackernews'],
     tags: ['data science', 'sql', 'python', 'r', 'data engineering', 'postgresql'],
   },
   {

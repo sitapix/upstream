@@ -9,6 +9,7 @@ type Options<State, Change> = {
   version?: number
   merge: (saved: unknown, current: State) => State
   migrate?: (saved: unknown, version: number) => Partial<State>
+  migrateEditsFrom?: number
   migrateEdit?: (change: Change) => Change | undefined
   partialize?: (state: State) => Partial<State>
   reduce: (state: State, change: Change) => Partial<State>
@@ -51,7 +52,9 @@ export function createSharedStore<State extends object, Change>(
   } = options
   const prefix = pendingPrefix(name, version)
   const legacyPrefixes = migrateEdit
-    ? Array.from({ length: version }, (_, v) => pendingPrefix(name, v))
+    ? Array.from({ length: version }, (_, v) => pendingPrefix(name, v)).slice(
+        options.migrateEditsFrom
+      )
     : []
   const unsaved = new Map<string, Change>()
   const initial: State = init(send, () => store.getState())

@@ -7,7 +7,7 @@ import { relativeTime } from '../src/utils/relativeTime'
 import { articleFilters, orderArticles, prioritize } from '../src/features/sources/articleSettings'
 import { optionalSite, selectedSites, sitePattern } from '../src/features/sources/access'
 import { feedUrl, feeds, MAX_BYTES, readFeed } from '../src/features/sources/endpoints'
-import { parseConferences, parseDevto, parseLobsters } from '../src/features/sources/json'
+import { parseConferences, parseDevto } from '../src/features/sources/json'
 import { article, parseSyndication } from '../src/features/sources/parsers'
 import {
   combinedFeed,
@@ -22,6 +22,9 @@ test('the web helper accepts only configured feeds and topics', () => {
     'constructor',
     '__proto__',
     'not-a-source',
+    'datadog',
+    'logrocket',
+    'lobsters',
     'github',
     'hackernews',
     'hashnode',
@@ -58,15 +61,7 @@ test('site access is optional and limited to specific publishers chosen by the u
   assert.deepEqual(manifest.host_permissions ?? [], [])
   assert.match(manifest.content_security_policy.extension_pages, /img-src 'self' data:(;|$)/)
   assert.deepEqual(manifest.optional_host_permissions, ['https://*/*'])
-  const cors = new Set([
-    'duckdb',
-    'devto',
-    'freecodecamp',
-    'datadog',
-    'sentry',
-    'thisweekinreact',
-    'weeklytf',
-  ])
+  const cors = new Set(['duckdb', 'devto', 'freecodecamp', 'sentry', 'thisweekinreact', 'weeklytf'])
   for (const id of [...Object.keys(feeds), 'medium', 'devto']) {
     const url = new URL(feedUrl(id))
     assert.equal(url.protocol, 'https:')
@@ -185,19 +180,7 @@ test('JSON sources keep metadata and omit ended conferences', () => {
     comments_count: 2,
   }
   assert.equal(parseDevto([post])[0].points_count, 19)
-  assert.equal(
-    parseLobsters([
-      {
-        ...post,
-        comments_url: url,
-        created_at: post.published_at,
-        tags: [],
-        score: 4,
-        comment_count: 9,
-      },
-    ])[0].comments_count,
-    9
-  )
+  assert.equal(parseDevto([post])[0].comments_count, 2)
   assert.equal(
     parseConferences(
       [{ url, name: 'Old', startDate: '2024-01-01' }],
@@ -268,7 +251,7 @@ test('article filters send only supported topics to publishers', () => {
   assert.deepEqual(articleFilters('devto', ['c++']), { tag: 'cpp', localTags: [] })
   assert.deepEqual(articleFilters('devto', ['go', 'rust']), { tag: '', localTags: ['go', 'rust'] })
   assert.deepEqual(articleFilters('freecodecamp', ['go']), { tag: '', localTags: ['go'] })
-  assert.deepEqual(articleFilters('lobsters', ['go']), { tag: '', localTags: [] })
+  assert.deepEqual(articleFilters('sentry', ['go']), { tag: '', localTags: [] })
 })
 
 test('local topic priority keeps the requested order within matches and other stories', () => {

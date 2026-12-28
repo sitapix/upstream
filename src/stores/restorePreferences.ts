@@ -1,3 +1,4 @@
+import { retiredSources } from 'src/features/sources/retired'
 import type { CardSettingsType, SelectedCard, SupportedCardType } from 'src/types'
 import type { SetupDraft } from 'src/features/onboarding/types'
 import { getSafeHttpUrl } from 'src/utils/UrlUtils'
@@ -27,14 +28,19 @@ function isSettingsObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
 }
 
-function restoreDraft(draft: SetupDraft | null | undefined): SetupDraft | null {
+export function restoreDraft(draft: SetupDraft | null | undefined): SetupDraft | null {
   if (typeof draft?.focus !== 'string' || !isSettingsObject(draft.picks)) return null
   const picks = Object.fromEntries(
-    Object.entries(draft.picks).filter(([, choice]) =>
-      [choice?.sources, choice?.topics].every(
-        (values) => Array.isArray(values) && values.every((value) => typeof value === 'string')
+    Object.entries(draft.picks)
+      .filter(([, choice]) =>
+        [choice?.sources, choice?.topics].every(
+          (values) => Array.isArray(values) && values.every((value) => typeof value === 'string')
+        )
       )
-    )
+      .map(([focus, { sources, topics }]) => [
+        focus,
+        { sources: sources.filter((name) => !retiredSources.has(name)), topics },
+      ])
   )
   return { focus: draft.focus, picks }
 }

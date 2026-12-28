@@ -3,7 +3,7 @@ import type { Article, BaseEntry, Conference, Repository } from 'src/types'
 import { articleFilters, orderArticles, prioritize } from './articleSettings'
 import { feeds, feedUrl } from './endpoints'
 import { type GithubWindow, githubSearchUrl, parseGithubSearch } from './github'
-import { parseConferences, parseDevto, parseLobsters } from './json'
+import { parseConferences, parseDevto } from './json'
 import { measureGains } from './pace'
 import { parseConsole } from './console'
 import { loadHackerNews, type NewsPage } from './hackernews'
@@ -35,8 +35,6 @@ async function loadArticles(source: string, tag: string, signal: AbortSignal) {
   switch (source) {
     case 'devto':
       return parseDevto(JSON.parse(body))
-    case 'lobsters':
-      return parseLobsters(JSON.parse(body))
     case 'console':
       return parseConsole(body)
     default:

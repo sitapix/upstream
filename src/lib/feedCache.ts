@@ -1,9 +1,14 @@
 import { dehydrate, hydrate, type DehydratedState, type QueryClient } from '@tanstack/react-query'
+import { retiredSources } from 'src/features/sources/retired'
 import storage, { FEED_CACHE_KEY } from 'src/utils/LocalStateStorage'
 import { needsProtection, readRecord, writeRecord } from 'src/utils/profileStorage'
 
 const buster = 'direct-feeds-v3'
 const maxAge = 24 * 60 * 60 * 1000
+
+function currentFeed(key: readonly unknown[]) {
+  return key?.[0] === 'direct' && typeof key[1] === 'string' && !retiredSources.has(key[1])
+}
 
 function recent(timestamp: number, now: number) {
   return Number.isFinite(timestamp) && timestamp <= now && now - timestamp <= maxAge
@@ -38,7 +43,7 @@ export function persistFeedCache(client: QueryClient) {
         const state: DehydratedState = saved.clientState
         const queries = state.queries.filter(
           (q) =>
-            q.queryKey?.[0] === 'direct' &&
+            currentFeed(q.queryKey) &&
             q.state?.status === 'success' &&
             recent(q.state.dataUpdatedAt, now)
         )
@@ -67,7 +72,7 @@ export function persistFeedCache(client: QueryClient) {
     try {
       const clientState = dehydrate(client, {
         shouldDehydrateQuery: ({ queryKey, state }) =>
-          queryKey[0] === 'direct' &&
+          currentFeed(queryKey) &&
           state.data !== undefined &&
           recent(state.dataUpdatedAt, timestamp),
         shouldDehydrateMutation: () => false,

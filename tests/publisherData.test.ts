@@ -1,23 +1,21 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { parseGithubSearch } from '../src/features/sources/github'
-import { parseConferences, parseDevto, parseLobsters } from '../src/features/sources/json'
+import { parseConferences, parseDevto } from '../src/features/sources/json'
 
 const url = 'https://example.org/post'
 const title = 'First article'
 
 test('an unreadable entry cannot take a whole publisher offline', () => {
-  for (const parse of [parseDevto, parseLobsters]) {
-    const entries = parse([null, {}, { url, title: 7 }, { url, title: '  ' }, { url, title }])
-    assert.deepEqual(
-      entries.map((entry) => entry.title),
-      [title]
-    )
-    assert.deepEqual(entries[0].tags, [])
-    assert.equal(entries[0].comments_count, 0)
-    assert.equal(entries[0].points_count, 0)
-    assert.throws(() => parse({ message: 'unavailable' }), /list/i)
-  }
+  const entries = parseDevto([null, {}, { url, title: 7 }, { url, title: '  ' }, { url, title }])
+  assert.deepEqual(
+    entries.map((entry) => entry.title),
+    [title]
+  )
+  assert.deepEqual(entries[0].tags, [])
+  assert.equal(entries[0].comments_count, 0)
+  assert.equal(entries[0].points_count, 0)
+  assert.throws(() => parseDevto({ message: 'unavailable' }), /list/i)
 })
 
 test('publisher metadata is safe for tag display, sorting and links', () => {
@@ -27,10 +25,7 @@ test('publisher metadata is safe for tag display, sorting and links', () => {
   assert.deepEqual(dev.tags, ['css'])
   assert.equal(dev.description, '')
   assert.equal(dev.comments_count, 0)
-  const [story] = parseLobsters([{ title, comments_url: url, score: -1, tags: 'news' }])
-  assert.deepEqual(story.tags, [])
-  assert.equal(story.url, url)
-  assert.equal(story.points_count, -1)
+  assert.equal(dev.url, url)
 })
 
 test('a missing GitHub count cannot break rendering or qualify a repo as small', () => {

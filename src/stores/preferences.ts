@@ -10,10 +10,11 @@ import type {
   SupportedCardType,
   Theme,
 } from 'src/types'
-import { restoreCards, restorePreferences } from './restorePreferences'
+import { retiredSources } from 'src/features/sources/retired'
+import { restoreCards, restoreDraft, restorePreferences } from './restorePreferences'
 import { createSharedStore } from './sharedStore'
 import { showToast } from './ui'
-import { migratePreferences } from './upgradeSources'
+import { migratePreferences, retainedCards } from './upgradeSources'
 
 type GeneralPreferences = {
   layout: Layout
@@ -240,7 +241,21 @@ export const useUserPreferences = createSharedStore<Preferences, PreferenceEdit>
   }),
   {
     name: 'preferences_storage',
-    version: 6,
+    version: 7,
+    // A 2.3 tab may have closed after recording an edit but before saving its snapshot.
+    migrateEditsFrom: 6,
+    migrateEdit(edit) {
+      if (edit.type === 'add' && edit.kind !== 'rss' && retiredSources.has(edit.name)) return
+      if (edit.type === 'settings' && retiredSources.has(edit.card)) return
+      if (edit.type === 'onboard' && Array.isArray(edit.cards)) {
+        return { ...edit, cards: retainedCards(restoreCards(edit.cards)) }
+      }
+      if (edit.type === 'draft') {
+        const draft = restoreDraft(edit.draft)
+        return draft ? { ...edit, draft } : undefined
+      }
+      return edit
+    },
     reduce: editPreferences,
     merge: restorePreferences,
     migrate: migratePreferences,

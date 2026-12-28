@@ -34,22 +34,6 @@ export function parseDevto(posts: unknown): Article[] {
   })
 }
 
-export function parseLobsters(posts: unknown): Article[] {
-  return feedRows(posts, 'Lobsters').flatMap((post) => {
-    const comments = safeLink(post.comments_url)
-    const url = safeLink(post.url) || comments
-    const title = fieldText(post.title)
-    if (!url || !title) return []
-    return {
-      ...article('lobsters', url, title, fieldText(post.created_at)),
-      canonical_url: comments,
-      tags: tags(post.tags),
-      comments_count: integer(post.comment_count),
-      points_count: integer(post.score),
-    }
-  })
-}
-
 function conferenceDate(value: string, time: string) {
   // Date.parse silently rolls February 30 into March. Check the day before using local time.
   const date = Date.parse(value)

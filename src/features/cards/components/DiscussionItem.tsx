@@ -17,10 +17,7 @@ import { PaceBadge } from './PaceBadge'
 export const DiscussionItem = memo(function DiscussionItem({ item }: { item: Article }) {
   const compact = useCompactMode()
   const domain = new URL(item.url).hostname.replace(/^www\./, '')
-  const pointsColor =
-    item.source === 'lobsters'
-      ? '!text-[#a91916] [html[data-theme=dark]_&]:!text-[#ff8580]'
-      : '!text-[#bd4205] [html[data-theme=dark]_&]:!text-[#ff935d]'
+  const pointsColor = '!text-[#bd4205] [html[data-theme=dark]_&]:!text-[#ff935d]'
 
   return (
     <CardItemWithActions
@@ -40,7 +37,7 @@ export const DiscussionItem = memo(function DiscussionItem({ item }: { item: Art
               <span className="sr-only"> comments</span>
             </ClickableItem>
             {!!item.published_at && <PostTime timestamp={item.published_at} />}
-            {domain !== 'news.ycombinator.com' && domain !== 'lobste.rs' && (
+            {domain !== 'news.ycombinator.com' && (
               <span className="story-domain truncate" title={domain}>
                 {domain}
               </span>

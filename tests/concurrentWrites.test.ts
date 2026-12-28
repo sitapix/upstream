@@ -307,3 +307,33 @@ test('closing the first tab with only an old pending read still migrates that st
   assert.deepEqual(JSON.parse(data[name]).state.readPostIds, [readKey(id)])
   assert.equal(JSON.stringify(data).includes('example.org'), false)
 })
+
+test('a pending 2.3.1 setup and later edits cannot restore a retired publisher', async (t) => {
+  const { data, finish } = browser(t)
+  const name = useUserPreferences.storageKey
+  data[name] = JSON.stringify({ version: 6, state: { cards: [], theme: 'dark' } })
+  const edits = [
+    {
+      type: 'onboard',
+      value: 'backend',
+      tags: [],
+      cards: [
+        { name: 'datadog', type: 'supported', id: 0 },
+        { name: 'github', type: 'supported', id: 1 },
+      ],
+    },
+    { type: 'add', kind: 'supported', name: 'logrocket' },
+    { type: 'settings', card: 'lobsters', settings: { sortBy: 'ranking' } },
+    { type: 'preference', patch: { theme: 'light' } },
+  ]
+  edits.forEach((edit, i) => {
+    data[pendingPrefix(name, 6) + i + ':edit'] = JSON.stringify(edit)
+  })
+  useUserPreferences.rehydrate()
+  await finish()
+  const updated = JSON.parse(data[name])
+  assert.equal(updated.version, useUserPreferences.version)
+  assert.deepEqual(updated.state.cards, [{ id: 0, name: 'github', type: 'supported' }])
+  assert.equal(updated.state.theme, 'light')
+  assert.doesNotMatch(JSON.stringify(data), /datadog|logrocket|lobsters/)
+})

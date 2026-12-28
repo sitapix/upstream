@@ -121,3 +121,44 @@ test('topic queries only use followed tags and fall back when My Stack is empty'
   assert.deepEqual(resolveTags(tags, 'removed', programming).queryTags, ['programming'])
   assert.equal(resolveTags([], 'myLangs', programming).selectedTag, programming)
 })
+
+test('upgrading 2.3.1 removes unavailable publishers without adding their preset replacements', () => {
+  const names = ['datadog', 'devto', 'logrocket', 'lobsters', 'github']
+  const custom = {
+    type: 'rss',
+    value: 'personal',
+    label: 'My feed',
+    feedUrl: 'https://example.org/rss',
+  }
+  const saved = {
+    cards: [
+      ...names.map((name) => ({ name, type: 'supported' })),
+      { name: 'personal', type: 'rss' },
+    ],
+    cardsSettings: Object.fromEntries(names.map((name) => [name, { sortBy: 'ranking' }])),
+    userCustomCards: [custom],
+    setupDraft: {
+      focus: 'fullstack',
+      picks: {
+        fullstack: { sources: names, topics: ['go'] },
+        backend: { sources: ['datadog'], topics: [] },
+      },
+    },
+  }
+  const result = migratePreferences(saved, 6)
+  assert.deepEqual(result.cards, [
+    { name: 'devto', id: 0, type: 'supported' },
+    { name: 'github', id: 1, type: 'supported' },
+    { name: 'personal', id: 2, type: 'rss' },
+  ])
+  assert.deepEqual(Object.keys(result.cardsSettings!), ['devto', 'github'])
+  assert.deepEqual(result.userCustomCards, [custom])
+  assert.deepEqual(result.setupDraft?.picks, {
+    fullstack: { sources: ['devto', 'github'], topics: ['go'] },
+    backend: { sources: [], topics: [] },
+  })
+  assert.deepEqual(
+    migratePreferences({ cards: [{ name: 'ai' }, { name: 'lobsters' }] }, 6).cards,
+    []
+  )
+})

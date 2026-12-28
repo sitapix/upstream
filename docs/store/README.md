@@ -47,9 +47,9 @@ Upstream is an independent open-source project based on Hackertab. It is unaffil
 
 **Suggested categories** Developer Tools on Chrome and News, RSS & Blogs on Firefox. Use English for this release.
 
-**Release notes for 2.3.1**
+**Release notes for 2.3.2**
 
-Upstream now encrypts saved settings, bookmarks, custom feeds and offline content in your browser. Read marks use codes derived from each story instead of keeping links in your read list. Existing marks carry over automatically. Choose Settings → General settings → Clear read history to start fresh without losing bookmarks or changing feeds.
+We removed three feeds that could fail to load on some networks. New Backend, DevOps and Data setups still start with five sources each. Existing dashboards keep their other sources, custom feeds and bookmarks. No replacement feeds are added automatically.
 
 ## Listing artwork
 

@@ -7,9 +7,7 @@ export const feeds: Record<string, string> = {
   openai: 'https://openai.com/news/rss.xml',
   docker: 'https://www.docker.com/feed/',
   apple: 'https://developer.apple.com/news/rss/',
-  datadog: 'https://www.datadoghq.com/blog/index.xml',
   meta: 'https://engineering.fb.com/feed/',
-  logrocket: 'https://blog.logrocket.com/feed/',
   netflix: 'https://netflixtechblog.com/feed',
   sentry: 'https://blog.sentry.io/feed.xml',
   androidweekly: 'https://androidweekly.net/rss',
@@ -17,7 +15,6 @@ export const feeds: Record<string, string> = {
   thisweekinreact: 'https://thisweekinreact.com/newsletter/rss.xml',
   cloudflare: 'https://blog.cloudflare.com/rss/',
   producthunt: 'https://www.producthunt.com/feed',
-  lobsters: 'https://lobste.rs/hottest.json',
   freecodecamp: 'https://www.freecodecamp.org/news/rss/',
   hackernoon: 'https://hackernoon.com/feed',
 }

@@ -12,10 +12,10 @@ Start with **General** for a broad mix without website permission prompts. Choos
 | --- | --- |
 | General | Hacker News, GitHub Projects, freeCodeCamp, DEV.to, Sentry Blog |
 | Frontend | DEV.to, This Week in React, GitHub Projects, freeCodeCamp, Sentry Blog |
-| Backend | DEV.to, GitHub Projects, Cloudflare Blog, Datadog Blog, Sentry Blog |
+| Backend | DEV.to, GitHub Projects, Cloudflare Blog, freeCodeCamp, Sentry Blog |
 | Mobile | DEV.to, Apple Developer News, Android Weekly, GitHub Projects, freeCodeCamp |
-| DevOps | DEV.to, Docker Blog, Datadog Blog, weekly.tf, GitHub Projects |
-| Data | DuckDB Blog, DEV.to, GitHub Projects, freeCodeCamp, Datadog Blog |
+| DevOps | DEV.to, Docker Blog, Sentry Blog, weekly.tf, GitHub Projects |
+| Data | DuckDB Blog, DEV.to, GitHub Projects, freeCodeCamp, Hacker News |
 | Security | DEV.to, Krebs on Security, Schneier on Security, GitHub Projects, Cloudflare Blog |
 | AI & ML | DEV.to, OpenAI News, GitHub Projects, Hacker News, freeCodeCamp |
 

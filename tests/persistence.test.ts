@@ -309,3 +309,30 @@ test('fresh entries cannot extend a different feed past 24 hours', (t) => {
   assert.deepEqual(restored.getQueryData(fresh), ['current'])
   assert.ok(!saved.get(FEED_CACHE_KEY)?.includes('expired'))
 })
+
+test('cache migration removes only retired publisher queries, including filtered variants', (t) => {
+  const { saved } = browserStorage(t)
+  const previous = new QueryClient()
+  for (const id of ['datadog', 'logrocket', 'lobsters', 'devto']) {
+    previous.setQueryData(['direct', id, 'go'], [id])
+  }
+  previous.setQueryData(['direct', 'rss', 'https://example.org/feed'], ['personal'])
+  saved.set(
+    FEED_CACHE_KEY,
+    JSON.stringify({
+      timestamp: Date.now(),
+      buster: 'direct-feeds-v3',
+      clientState: dehydrate(previous),
+    })
+  )
+  const current = new QueryClient()
+  persistFeedCache(current)
+  assert.deepEqual(
+    current
+      .getQueryCache()
+      .getAll()
+      .map((q) => q.state.data),
+    [['devto'], ['personal']]
+  )
+  assert.doesNotMatch(saved.get(FEED_CACHE_KEY)!, /datadog|logrocket|lobsters/)
+})

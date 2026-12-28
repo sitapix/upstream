@@ -46,7 +46,7 @@ export const loadSource = async (source: string, tag = '', signal?: AbortSignal)
   await checkSite(optionalSite(source))
   const direct =
     BUILD_TARGET === 'extension' ||
-    ['devto', 'sentry', 'datadog', 'freecodecamp', 'thisweekinreact'].includes(source)
+    ['devto', 'sentry', 'freecodecamp', 'thisweekinreact'].includes(source)
   const request = direct ? url : '/__feeds?' + new URLSearchParams({ source, tag })
   return fetchText(url, request, signal)
 }

@@ -3,13 +3,11 @@ import { lazy } from 'react'
 import { FaDev, FaFreeCodeCamp, FaMediumM } from 'react-icons/fa'
 import { FiCheckSquare, FiLock, FiShield } from 'react-icons/fi'
 import { HiSparkles, HiTicket } from 'react-icons/hi'
-import { MdRocketLaunch } from 'react-icons/md'
 import { RiOpenaiFill } from 'react-icons/ri'
 import {
   SiAndroid,
   SiApple,
   SiCloudflare,
-  SiDatadog,
   SiDocker,
   SiDuckdb,
   SiGithub,
@@ -22,7 +20,6 @@ import {
   SiYcombinator,
 } from 'react-icons/si'
 import HackernoonIcon from 'src/assets/icon_hackernoon.jpeg'
-import LobstersIcon from 'src/assets/icon_lobsters.png'
 import type { Layout, SelectedCard, SupportedCardType } from 'src/types'
 
 const CombinedFeedCard = lazy(() => import('src/features/cards/components/CombinedFeedCard'))
@@ -80,25 +77,11 @@ const sources: Omit<SupportedCardType, 'type'>[] = [
     link: 'https://developer.apple.com/news/',
   },
   {
-    value: 'datadog',
-    category: 'company-blogs',
-    label: 'Datadog Blog',
-    icon: <SiDatadog color="#632CA6" />,
-    link: 'https://www.datadoghq.com/blog/',
-  },
-  {
     value: 'meta',
     category: 'company-blogs',
     label: 'Meta Engineering',
     icon: <SiMeta color="#0866FF" />,
     link: 'https://engineering.fb.com/',
-  },
-  {
-    value: 'logrocket',
-    category: 'company-blogs',
-    label: 'LogRocket Blog',
-    icon: <MdRocketLaunch className="text-source-icon" />,
-    link: 'https://blog.logrocket.com/',
   },
   {
     value: 'netflix',
@@ -182,12 +165,6 @@ const sources: Omit<SupportedCardType, 'type'>[] = [
     icon: <SiProducthunt color="#D65736" />,
     label: 'Product Hunt',
     link: 'https://producthunt.com/',
-  },
-  {
-    value: 'lobsters',
-    icon: <img alt="lobsters" src={LobstersIcon} />,
-    label: 'Lobsters',
-    link: 'https://lobste.rs/',
   },
   {
     value: 'freecodecamp',
