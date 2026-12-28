@@ -2,6 +2,7 @@
 import { BsRssFill } from 'react-icons/bs'
 import { CardItemWithActions, CardLink, PostTime, tagLabel } from 'src/components/Elements'
 import { cardsByName } from 'src/config/supportedCards'
+import { DevMetric } from 'src/features/cards/components/ArticleItem'
 import { DiscussionStats } from 'src/features/cards/components/DiscussionItem'
 import { PaceBadge } from 'src/features/cards/components/PaceBadge'
 import {
@@ -14,13 +15,15 @@ import {
   RepoName,
   RepoStats,
 } from 'src/features/cards/components/githubCard/RepoStats'
-import { useCompactMode } from 'src/stores/preferences'
+import { useCompactMode, useUserPreferences } from 'src/stores/preferences'
 import type { FeedItemData } from 'src/types'
 
 export function FeedItem({ item, className }: { item: FeedItemData; className?: string }) {
   const compact = useCompactMode()
   const { source, rssLabel, description, published_at: date } = item
   const card = rssLabel === undefined ? cardsByName.get(source) : undefined
+  const byDate = useUserPreferences((s) => s.cardsSettings[source]?.sortBy === 'published_at')
+  const dev = source === 'devto' && rssLabel === undefined
   const discussion = source === 'hackernews' && rssLabel === undefined
   const event = 'start_date' in item && 'end_date' in item && rssLabel === undefined ? item : null
   const isRepo = 'stars_count' in item
@@ -32,6 +35,7 @@ export function FeedItem({ item, className }: { item: FeedItemData; className?: 
         {card?.icon ?? <BsRssFill />}
       </span>
       <span className="truncate">{rssLabel ?? card?.label ?? source}</span>
+      {item.topicMatch && <span className="whitespace-nowrap text-xs">· Topic match</span>}
     </span>
   )
 
@@ -47,14 +51,19 @@ export function FeedItem({ item, className }: { item: FeedItemData; className?: 
             <ConferenceMeta item={event} />
           ) : discussion ? (
             <DiscussionStats item={item} />
-          ) : compact ? (
-            byline
           ) : isRepo ? (
-            <RepoStats item={item} />
+            <>
+              <RepoStats item={item} compact={compact} />
+              {compact && byline}
+            </>
           ) : (
             <>
-              {!!date && <PostTime timestamp={date} />}
-              {(tags[0] || host) && <span className="story-topic truncate">{tags[0] || host}</span>}
+              {dev && !byDate && <DevMetric item={item} />}
+              {!!date && (!compact || byDate) && <PostTime timestamp={date} />}
+              {compact && byline}
+              {!compact && (tags[0] || host) && (
+                <span className="story-topic truncate">{tags[0] || host}</span>
+              )}
             </>
           )
         }>

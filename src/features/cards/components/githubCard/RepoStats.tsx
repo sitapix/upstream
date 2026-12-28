@@ -1,4 +1,5 @@
-import { VscStarFull } from 'react-icons/vsc'
+import { useUserPreferences } from 'src/stores/preferences'
+import { VscRepoForked, VscStarFull } from 'react-icons/vsc'
 import { CardMetaItem, ColoredLanguageItem, PostTime } from 'src/components/Elements'
 import type { Repository } from 'src/types'
 
@@ -20,16 +21,27 @@ export function repoDetails(item: Repository) {
   )
 }
 
-export function RepoStats({ item }: { item: Repository }) {
-  const { stars_count: stars, published_at: created } = item
+export function RepoStats({ item, compact = false }: { item: Repository; compact?: boolean }) {
+  const forks = useUserPreferences(
+    ({ cardsSettings: { github } }) =>
+      github?.sortBy === 'forks_count' && github.dateRange !== 'rising'
+  )
+  const count = forks ? item.forks_count : item.stars_count
   return (
     <>
-      <CardMetaItem noWrap title={repoDetails(item)} icon={<VscStarFull />}>
-        <span aria-hidden="true">{shortCount.format(stars).replace('K', 'k')}</span>
-        <span className="sr-only">{stars.toLocaleString()} stars</span>
+      <CardMetaItem
+        noWrap
+        title={repoDetails(item)}
+        icon={forks ? <VscRepoForked /> : <VscStarFull />}>
+        <span aria-hidden="true">{shortCount.format(count).replace('K', 'k')}</span>
+        <span className="sr-only">
+          {count.toLocaleString()} {forks ? 'forks' : 'stars'}
+        </span>
       </CardMetaItem>
-      {!!created && <PostTime timestamp={created} label="Created" />}
-      {item.technology && <ColoredLanguageItem language={item.technology} />}
+      {!compact && !!item.published_at && (
+        <PostTime timestamp={item.published_at} label="Created" />
+      )}
+      {!compact && item.technology && <ColoredLanguageItem language={item.technology} />}
     </>
   )
 }

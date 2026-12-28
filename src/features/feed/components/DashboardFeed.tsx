@@ -1,15 +1,18 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { FiArrowUp } from 'react-icons/fi'
 import { Modal } from 'src/components/Elements/Modal/Modal'
+import { useUserPreferences } from 'src/stores/preferences'
 import { useVisits } from 'src/stores/visits'
 import type { FeedItemData } from 'src/types'
 import { dashboardSnapshot, type DashboardSnapshot } from '../api/arrivals'
+import { dashboardFilters } from '../api/filters'
 import { useSources } from '../api/getFeed'
 import { combinedFeed } from '../api/merge'
 import { FeedItem } from './FeedItem'
 
 function useDashboardData() {
   const latest = useSources()
+  const preferences = useUserPreferences()
   const { history, remember } = useVisits()
   const previous = useRef<DashboardSnapshot | null>(null)
   const { arrivals, sources, snapshot } = dashboardSnapshot(
@@ -27,6 +30,7 @@ function useDashboardData() {
 
   return {
     ...latest,
+    ...dashboardFilters(latest.selected, preferences),
     ...combinedFeed(latest.selected, sources),
     sources,
     arrivals,

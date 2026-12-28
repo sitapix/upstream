@@ -12,11 +12,12 @@ Turn a new tab into a reading list for developer news, releases and projects. Up
 - Start with **General**, pick a developer focus or choose **Custom** to build your own list. **Everything** selects every built-in source and topic. Setup remembers your choices if you leave and come back.
 - Choose **Settings → Presets** to preview another starting point. Applying one replaces your built-in sources and topic filters. Your custom feeds, bookmarks and read history stay saved.
 - Change individual feeds in **Sources** or add a public HTTPS RSS or Atom feed. Use **Undo** to put a removed source back in its original position, or find it again under **All sources**. Some publishers need site access. You can decline and keep reading other feeds.
-- Open **Topics** to add or remove filters. **Select all** and **Clear all** work across the catalog. When you search, the controls apply only to matching topics.
+- Open **Topics** to add or remove filters. **Select all** and **Clear all** work across the catalog. The buttons show how many topics will change. Use **Undo** to restore removed topics and their filters.
 - Choose **Columns** for separate feeds or **Feed** to mix sources and skip duplicate links. Use the column counter to jump to a source, or use the left and right arrow keys to move one column at a time.
-- Drag a column by its handle, or focus the handle, press **Space**, move with **←** and **→**, then press **Space** again. The tab remembers where you were reading when you switch layouts or visit Settings.
+- Drag a column by its source icon, or focus the icon, press **Space**, move with **←** and **→**, then press **Space** again. The tab remembers where you were reading when you switch layouts or visit Settings.
+- Use the view dropdown in a GitHub or Hacker News header to choose a list. Use the sort dropdown to reorder its stories. Rising always ranks by the hourly rate. Remove a filter with the × beside its name in either layout.
 - Choose **Show new stories** to review arrivals since your last visit. The count combines matching links across sources. Opening the list keeps each story’s read status intact.
-- Press **/** on the dashboard to find stories and bookmarks. **Search all topics** broadens the search while keeping your dashboard filters. Use **↑** and **↓** to select a result, **Enter** to open it and **Esc** to close search. The query stays in your browser.
+- Press **/** on the dashboard to find stories and bookmarks. **Include default feeds** adds the default lists to your current results and leaves your dashboard unchanged. Use **↑** and **↓** to select a result, **Enter** to open it and **Esc** to close search. The query stays in your browser.
 - Opening a story marks it read. Choose **Unread** to hide read stories. Use **Settings → General settings → Clear read history** to show them all again. Bookmark a link to keep it. You can undo a removal or export bookmarks as JSON in Settings.
 - The refresh button checks active feeds. Cached results stay available during outages for up to 24 hours. Opening the original article still needs an internet connection.
 

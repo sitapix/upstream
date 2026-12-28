@@ -24,6 +24,9 @@ export type BaseEntry = {
   comments_count: number
   points_count: number
   published_at: number
+  // Presentation metadata is attached to dashboard rows only, never to the query cache.
+  relatedIds?: string[]
+  topicMatch?: boolean
   sample?: Gain
   pace?: Pace
   description?: string

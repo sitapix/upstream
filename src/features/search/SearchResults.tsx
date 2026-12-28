@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { FiArrowUpRight, FiBookmark, FiSearch } from 'react-icons/fi'
 import { cardsByName } from 'src/config/supportedCards'
-import { useGetFeed } from 'src/features/feed/api/getFeed'
+import { FeedRetry, useOnline } from 'src/components/List/FeedStatus'
+import { useDashboardFeed } from 'src/features/feed/components/DashboardFeed'
+import { sourceStories, orderedSources } from 'src/features/feed/api/merge'
+import { useSources } from 'src/features/feed/api/getFeed'
 import { useBookmarks } from 'src/stores/bookmarks'
 import { useUserPreferences } from 'src/stores/preferences'
 import { ClickableItem } from 'src/components/Elements/CardLink'
 import { tagLabel } from 'src/components/Elements/ColoredLanguagesBadge'
-import { sourceLanguage, myStack } from 'src/features/cards/hooks/useSelectedTags'
-import { articleTopic } from 'src/features/sources/articleSettings'
 import { searchFeeds } from './matches'
 
 export default function SearchResults() {
@@ -19,21 +20,27 @@ export default function SearchResults() {
   const bookmarks = useBookmarks((state) => state.userBookmarks)
   const custom = useUserPreferences((state) => state.userCustomCards)
   const [broaden, setBroaden] = useState(false)
-  const { activeUserTag, cardsSettings, userSelectedTags } = useUserPreferences()
-  const { data, isLoading, error, selected } = useGetFeed(!!query, broaden)
-  const scopes = new Set<string>()
-  for (const { value, type, label } of selected) {
-    if (type === 'rss' || !(articleTopic(value) || value === 'github' || value === 'conferences'))
-      continue
-    const language = sourceLanguage(cardsSettings[value], activeUserTag)
-    const tag =
-      language === myStack.value ? myStack : userSelectedTags.find((t) => t.value === language)
-    if (tag)
-      scopes.add(language === activeUserTag ? 'Topic · ' + tag.label : label + ' · ' + tag.label)
+  const dashboard = useDashboardFeed()
+  const { selected, sources, filters, topic, topicSources } = dashboard
+  const expand = broaden && !!query
+  const defaults = useSources(expand ? topicSources : [])
+  const online = useOnline()
+  const scopes = filters.map((filter) => filter.label)
+  if (topic) scopes.unshift('Topic · ' + topic.label)
+  const pending: string[] = []
+  const failed: string[] = []
+  for (const { value, label } of selected) {
+    const lists = [sources.get(value)]
+    if (expand && topicSources.includes(value)) lists.push(defaults.sources.get(value))
+    if (lists.some((list) => list?.isLoading || list?.pending)) pending.push(label)
+    else if (lists.some((list) => list?.error || list?.partial)) failed.push(label)
   }
+  const sites = [...new Set([...dashboard.sites, ...defaults.sites])]
+  const data = query ? [...sourceStories(selected, sources), ...dashboard.arrivals.incoming] : []
+  if (expand) data.push(...sourceStories(defaults.selected, orderedSources(defaults.sources)))
   const results = searchFeeds(
     query,
-    query ? data : [],
+    data,
     bookmarks,
     (source) =>
       cardsByName.get(source)?.label ??
@@ -69,8 +76,17 @@ export default function SearchResults() {
   if (!query && visible.length) summary = 'Recent bookmarks'
   if (query) {
     if (results.length) summary = results.length + (results.length === 1 ? ' result' : ' results')
-    else if (isLoading) summary = 'Checking your feeds…'
-    else if (error) summary = 'Feeds unavailable. No matching bookmarks.'
+    else if (pending.length && online) summary = 'Checking your feeds…'
+    else if (
+      dashboard.error &&
+      selected.length &&
+      !data.length &&
+      defaults.selected.every((card) => defaults.sources.get(card.value)?.error)
+    )
+      summary = 'Feeds unavailable. No matching bookmarks.'
+    else if (!selected.length) summary = 'No matching bookmarks. Choose sources in Settings.'
+    else if (!data.length && scopes.length)
+      summary = 'No stories match these filters. No matching bookmarks.'
     else summary = 'No matches. Try a different word.'
   }
 
@@ -94,25 +110,49 @@ export default function SearchResults() {
           }}
         />
       </label>
-      {!!scopes.size && (
+      {!!scopes.length && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 text-sm text-text-secondary">
-          <span>{broaden ? 'All topics' : [...scopes].join(' / ')}</span>
-          <button
-            type="button"
-            className="min-h-10 font-medium text-accent hover:underline"
-            onClick={() => {
-              setBroaden(!broaden)
-              setLimit(30)
-              list.current?.scrollTo(0, 0)
-              field.current?.focus()
-            }}>
-            {broaden ? 'Use dashboard topics' : 'Search all topics'}
-          </button>
+          <span>
+            {scopes.join(' / ')}
+            {broaden && topicSources.length > 0 ? ' + default feeds' : ''}
+          </span>
+          {!!topicSources.length && (
+            <button
+              type="button"
+              className="min-h-10 font-medium text-accent hover:underline"
+              onClick={() => {
+                setBroaden(!broaden)
+                setLimit(30)
+                list.current?.scrollTo(0, 0)
+                field.current?.focus()
+              }}>
+              {broaden ? 'Use dashboard topics' : 'Include default feeds'}
+            </button>
+          )}
         </div>
       )}
       <p className="mb-1 mt-4 text-sm text-text-secondary" role="status">
         {summary}
       </p>
+      {query && (!online || pending.length + failed.length > 0) && (
+        <div role="status" className="mb-2 text-sm text-text-secondary">
+          {!online ? (
+            'Offline. Searching cached stories and bookmarks.'
+          ) : (
+            <>
+              {selected.length - pending.length - failed.length} of {selected.length} sources fully
+              searched.
+              {!!pending.length && <span> Checking {pending.join(', ')}…</span>}
+              {!!failed.length && (
+                <span>
+                  {' '}
+                  Couldn’t refresh {failed.join(', ')}. <FeedRetry sites={sites} />
+                </span>
+              )}
+            </>
+          )}
+        </div>
+      )}
       <div
         ref={list}
         className="app-scrollbar -mx-2 max-h-[min(48dvh,28rem)] overflow-y-auto overscroll-contain px-1">

@@ -2,7 +2,7 @@
 import { pageToRestore, ReadingKey } from './readingPosition'
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useUserPreferences } from 'src/stores/preferences'
-import { readKey, useReadPosts } from 'src/stores/readPosts'
+import { isStoryRead, useReadPosts } from 'src/stores/readPosts'
 
 export function useHiddenPostIds(): ReadonlySet<string> | null {
   const showRead = useUserPreferences((state) => state.showReadPosts)
@@ -22,7 +22,7 @@ export function usePagedList<T extends { id: string }>(
   const read = useHiddenPostIds()
   const filtered = useMemo(() => {
     if (!items) return []
-    return read ? items.filter((item) => !read.has(readKey(item.id))) : items
+    return read ? items.filter((item) => !isStoryRead(read, item)) : items
   }, [items, read])
   const count = Math.max(requested, pageToRestore(view ?? cardKey, filtered, pageSize))
   const hasMore = count < Math.min(filtered.length, limit)

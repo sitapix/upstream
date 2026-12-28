@@ -1,5 +1,6 @@
 // Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useMemo, type ReactNode } from 'react'
+import { EmptyStories } from 'src/features/feed/components/ActiveFilters'
 import { MAX_ITEMS_PER_CARD } from 'src/config'
 import { ClickableItem } from 'src/components/Elements/CardLink'
 import { FeedProblem, NoUnread, OfflineEmpty, useOnline } from './FeedStatus'
@@ -14,20 +15,47 @@ type ListComponentPropsType<T> = {
   isLoading: boolean
   renderItem: (item: T, index: number) => ReactNode
   error?: unknown
+  source?: string
   sourceLink?: string
   limit?: number
   retry?: () => void
   sites?: string[]
 }
 
-export function ListComponent<T extends { id: string }>(props: ListComponentPropsType<T>) {
+export function ListComponent<T extends { id: string; topicMatch?: boolean }>(
+  props: ListComponentPropsType<T>
+) {
   const { items, isLoading, error, sourceLink, renderItem, limit = MAX_ITEMS_PER_CARD } = props
 
   const { visible, nextPage } = usePagedList(isLoading ? undefined : items, PAGE_SIZE, limit)
 
   // Keep the row keys at the same level so changing rankings moves existing
   // rows instead of remounting their images, actions and expanded descriptions.
-  const rows = useMemo(() => visible.map(renderItem), [visible, renderItem])
+  const rows = useMemo(() => {
+    const rendered = visible.map(renderItem)
+    if (props.source && visible[0]?.topicMatch) {
+      const boundary = visible.findIndex((item) => !item.topicMatch)
+      if (boundary > 0) {
+        rendered.splice(
+          boundary,
+          0,
+          <div
+            key="other"
+            className="bg-card-focus px-4 py-1.5 text-xs font-medium text-text-secondary">
+            {props.source === 'github' ? 'Other projects' : 'Other stories'}
+          </div>
+        )
+      }
+      rendered.unshift(
+        <div
+          key="matches"
+          className="bg-card-focus px-4 py-1.5 text-xs font-medium text-text-secondary">
+          Topic matches
+        </div>
+      )
+    }
+    return rendered
+  }, [visible, renderItem, props.source])
 
   const online = useOnline()
   if (!online && !items?.length) return <OfflineEmpty />
@@ -50,11 +78,7 @@ export function ListComponent<T extends { id: string }>(props: ListComponentProp
   }
 
   if (items?.length === 0) {
-    return (
-      <p className="m-auto p-4 text-center text-base leading-6">
-        No matches. Try another topic or filter.
-      </p>
-    )
+    return <EmptyStories source={props.source} />
   }
 
   if (items?.length && !visible.length) {

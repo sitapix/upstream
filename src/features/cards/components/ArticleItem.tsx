@@ -8,18 +8,39 @@ import {
   PostTime,
   tagLabel,
 } from 'src/components/Elements'
-import { useCompactMode } from 'src/stores/preferences'
+import { useCompactMode, useUserPreferences } from 'src/stores/preferences'
 import type { Article } from 'src/types'
 import { ArticleTitle, ProjectDescription } from './ProjectDescription'
+
+export function DevMetric({ item, compact = false }: { item: Article; compact?: boolean }) {
+  const sort = useUserPreferences((s) => s.cardsSettings.devto?.sortBy)
+  const comments = sort === 'comments_count'
+  const icon = comments ? <BiCommentDetail /> : <AiOutlineLike />
+  const count = comments ? item.comments_count : item.points_count
+  const value = (
+    <>
+      {count}
+      <span className="sr-only">{comments ? ' comments' : ' reactions'}</span>
+    </>
+  )
+  return compact ? (
+    <CardCompactCounter icon={icon} value={value} />
+  ) : (
+    <CardMetaItem noWrap icon={icon}>
+      {value}
+    </CardMetaItem>
+  )
+}
 
 type ArticleItemProps = { item: Article; rssSource?: string }
 
 export function ArticleItem({ item, rssSource }: ArticleItemProps): React.JSX.Element {
   const { source } = item
   const compact = useCompactMode()
-  const Reaction = source === 'devto' ? AiOutlineLike : undefined
+  const dev = source === 'devto'
+  const byDate = useUserPreferences((s) => s.cardsSettings[source]?.sortBy === 'published_at')
   const tags = rssSource ? [] : item.tags.filter(Boolean).map(tagLabel)
-  const showMetadata = !compact && (!!item.published_at || !!Reaction || tags.length > 0)
+  const showMetadata = (!compact || byDate) && (!!item.published_at || dev || tags.length > 0)
   return (
     <CardItemWithActions
       rssSource={rssSource}
@@ -29,12 +50,12 @@ export function ArticleItem({ item, rssSource }: ArticleItemProps): React.JSX.El
         showMetadata && (
           <>
             {!!item.published_at && <PostTime timestamp={item.published_at} />}
-            {!!tags.length && (
+            {!compact && !!tags.length && (
               <span className="story-topic truncate" title={tags.join(' · ')}>
                 {tags[0]}
               </span>
             )}
-            {Reaction && (
+            {!compact && dev && (
               <>
                 <CardMetaItem noWrap icon={<BiCommentDetail />}>
                   {item.comments_count}
@@ -42,7 +63,7 @@ export function ArticleItem({ item, rssSource }: ArticleItemProps): React.JSX.El
                     {item.comments_count === 1 ? ' comment' : ' comments'}
                   </span>
                 </CardMetaItem>
-                <CardMetaItem noWrap icon={<Reaction />}>
+                <CardMetaItem noWrap icon={<AiOutlineLike />}>
                   {item.points_count}
                   <span className="sr-only">
                     {item.points_count === 1 ? ' reaction' : ' reactions'}
@@ -54,9 +75,7 @@ export function ArticleItem({ item, rssSource }: ArticleItemProps): React.JSX.El
         )
       }>
       <ArticleTitle item={item}>
-        {compact && Reaction && (
-          <CardCompactCounter icon={<Reaction />} value={item.points_count} />
-        )}
+        {compact && !byDate && dev && <DevMetric item={item} compact />}
       </ArticleTitle>
       {!compact && (source === 'producthunt' || source === 'console') && item.description && (
         <ProjectDescription text={item.description} />

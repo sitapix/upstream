@@ -227,7 +227,9 @@ test('the combined feed follows dashboard order and only waits for selected sour
     [rss.value, { isLoading: false, data: [] }],
   ])
   assert.match(combinedFeed([], sources).error!, /Choose a source/)
-  assert.match(combinedFeed([rss], sources).error!, /No stories/)
+  assert.equal(combinedFeed([rss], sources).error, null)
+  sources.set(rss.value, { isLoading: false, error: new Error('offline') })
+  assert.match(combinedFeed([rss], sources).error!, /load your feeds/)
   assert.deepEqual(combinedFeed([rss, hn], sources), { data: [], isLoading: true, error: null })
   sources.set(rss.value, { data: [post], isLoading: false })
   const labeled = { ...post, source: rss.value, rssLabel: rss.label }

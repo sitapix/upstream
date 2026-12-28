@@ -1,4 +1,5 @@
 // Modified by the Upstream project from Hackertab (Apache-2.0).
+import { useRef } from 'react'
 import { MenuDivider, MenuItem, MenuRadioGroup } from '@szhsin/react-menu'
 import { FiChevronDown, FiLayers, FiPlus, FiEdit2 } from 'react-icons/fi'
 import type { Tag } from 'src/config/topics'
@@ -6,6 +7,7 @@ import { articleTopic } from 'src/features/sources/articleSettings'
 import { conferenceFilters } from 'src/features/sources/queries'
 import { githubFilters } from 'src/features/sources/github'
 import { sourceLanguage } from 'src/features/cards/hooks/useSelectedTags'
+import { ActiveFilters } from 'src/features/feed/components/ActiveFilters'
 import { NewStories, useDashboardFeed } from 'src/features/feed/components/DashboardFeed'
 import { useUserPreferences } from 'src/stores/preferences'
 import { useIsMobile } from 'src/providers/useIsMobile'
@@ -30,6 +32,7 @@ function mobileLabel(tag: Tag) {
 
 function Topics({ tags }: { tags: Tag[] }) {
   const mobile = useIsMobile()
+  const trigger = useRef<HTMLButtonElement>(null)
   const active = useUserPreferences((s) => s.activeUserTag)
   const select = useUserPreferences((s) => s.setActiveUserTag)
   const selected = tags.find((tag) => tag.value === active) ?? allTopics
@@ -58,6 +61,7 @@ function Topics({ tags }: { tags: Tag[] }) {
         menuButton={
           <button
             type="button"
+            ref={trigger}
             className="more-topics pressable inline-flex h-9 min-w-0 items-center gap-1 rounded-full px-2 text-sm font-medium text-text-secondary hover:bg-button-bg hover:text-text-primary pointer-coarse:h-11"
             aria-label={mobile ? labelFor(selected) + ', choose topic' : 'More topics'}>
             {mobile ? <span className="truncate">{mobileLabel(selected)}</span> : <span>More</span>}
@@ -69,7 +73,11 @@ function Topics({ tags }: { tags: Tag[] }) {
             <MenuRadioGroup
               aria-label="Topics"
               value={selected.value}
-              onRadioChange={({ value }) => select(value || null)}>
+              onRadioChange={({ value }) => {
+                select(value || null)
+                // Enter in the filter activates a result through a programmatic click.
+                requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }))
+              }}>
               {visible.map(({ label, value }) => (
                 <MenuItem
                   key={value}
@@ -164,7 +172,7 @@ export function UserTags({ children }: { children?: React.ReactNode }) {
           </a>
         )}
       </div>
-      {canFilter && <TopicScope />}
+      <ActiveFilters>{canFilter && <TopicScope />}</ActiveFilters>
     </>
   )
 }

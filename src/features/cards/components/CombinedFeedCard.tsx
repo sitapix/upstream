@@ -19,7 +19,7 @@ export default function CombinedFeedCard(props: CardPropsType) {
 
   return (
     <Card
-      toolbar={!!articles.length && <FeedNotice failed={failed} sites={sites} />}
+      toolbar={!error && <FeedNotice failed={failed} sites={sites} />}
       ref={ref}
       scrollKey={topic ?? ''}
       settingsComponent={<CardSettings meta={meta} />}

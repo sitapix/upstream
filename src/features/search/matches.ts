@@ -61,6 +61,7 @@ export function searchFeeds(
   const results = new Map<string, SearchHit>()
   for (const item of posts) {
     const { title, url, description, tags, id } = item
+    if (results.has(url)) continue
     const source = item.rssLabel ?? sourceLabel(item.source)
     const bookmark = saved.get(url)
     if (matches(title, bookmark?.title, url, source, description, ...tags)) {

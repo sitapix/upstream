@@ -11,9 +11,8 @@ import type { Article, CardPropsType, Option } from 'src/types'
 import { useLazyListLoad } from '../hooks/useLazyListLoad'
 import { useSelectedTags } from '../hooks/useSelectedTags'
 import { ArticleItem } from './ArticleItem'
-import { CardLanguagePill } from './CardLanguagePill'
-import { CardSettings, NEWEST } from './CardSettings'
-import { SourceViews } from './SourceViews'
+import { CardSettings } from './CardSettings'
+import { SourceMenu, NEWEST } from './SourceViews'
 
 const defaultOrder = { label: 'Top', value: 'ranking', description: 'Publisher order' }
 const sortOptions: Partial<Record<string, Option[]>> = {
@@ -53,20 +52,11 @@ export function ArticleCard(props: CardPropsType) {
       {...props}
       ref={ref}
       scrollKey={(globalTag ? selectedTag.value : '') + sortBy}
-      titleComponent={
-        <>
-          <span className="truncate" title={meta.label}>
-            {meta.label}
-          </span>
-          {globalTag && (
-            <CardLanguagePill source={source} fallbackTag={globalTag} selectedTag={selectedTag} />
-          )}
-        </>
-      }
       view={
         options && (
-          <SourceViews
-            label={meta.label + ' order'}
+          <SourceMenu
+            kind="sort"
+            source={meta.label}
             options={options}
             value={sortBy}
             onSelect={(sortBy) => setCardSettings(source, { sortBy })}
@@ -80,6 +70,7 @@ export function ArticleCard(props: CardPropsType) {
         items={items}
         error={error}
         retry={retry}
+        source={meta.value}
         sourceLink={meta.link}
         isLoading={!isVisible || isLoading}
         renderItem={renderItem}

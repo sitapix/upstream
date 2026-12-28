@@ -5,19 +5,18 @@ import { Card } from 'src/components/Elements'
 import { ListComponent } from 'src/components/List'
 import { githubLabels, githubViews, type GithubView } from 'src/features/sources/github'
 import { useUserPreferences } from 'src/stores/preferences'
-import type { CardPropsType, Option, Repository } from 'src/types'
+import type { CardPropsType, Repository } from 'src/types'
 import { useDashboardFeed } from 'src/features/feed/components/DashboardFeed'
 import { GLOBAL_TAG } from '../../api/getGithubRepos'
 import { useLazyListLoad } from '../../hooks/useLazyListLoad'
-import { CardLanguagePill } from '../CardLanguagePill'
 import { CardSettings } from '../CardSettings'
-import { SourceViews, RisingFilter } from '../SourceViews'
+import { SourceMenu, RisingFilter } from '../SourceViews'
 import RepoItem from './RepoItem'
 
-const ranking = { label: 'Default order', value: 'ranking' }
-const stars = { label: 'Total stars', value: 'stars_count', icon: <VscStarFull /> }
+const ranking = { label: 'Default order', short: 'Sort', value: 'ranking' }
+const stars = { label: 'Total stars', short: 'Stars', value: 'stars_count', icon: <VscStarFull /> }
 const forks = { label: 'Forks', value: 'forks_count', icon: <VscRepoForked /> }
-const sortOptions: Option[] = [ranking, stars, forks]
+const sortOptions = [ranking, stars, forks]
 
 const descriptions: Record<GithubView, string> = {
   discover: 'Popular repositories created in the last 7 and 30 days',
@@ -48,23 +47,26 @@ export default function GithubCard(props: CardPropsType) {
       {...props}
       scrollKey={view + selectedTag.value + sortBy + under1k}
       ref={ref}
-      titleComponent={
-        <>
-          GitHub{' '}
-          <CardLanguagePill
-            source={meta.value}
-            fallbackTag={GLOBAL_TAG}
-            selectedTag={selectedTag}
-          />
-        </>
-      }
+      titleComponent="GitHub"
       view={
-        <SourceViews
-          label="GitHub projects"
-          options={views}
-          value={view}
-          onSelect={(dateRange) => setCardSettings(meta.value, { dateRange })}
-        />
+        <>
+          <SourceMenu
+            kind="view"
+            source="GitHub"
+            options={views}
+            value={view}
+            onSelect={(dateRange) => setCardSettings(meta.value, { dateRange })}
+          />
+          {view !== 'rising' && (
+            <SourceMenu
+              kind="sort"
+              source="GitHub"
+              options={view === 'discover' ? sortOptions : [stars, forks]}
+              value={view !== 'discover' && sortBy === 'ranking' ? 'stars_count' : sortBy}
+              onSelect={(sortBy) => setCardSettings(meta.value, { sortBy })}
+            />
+          )}
+        </>
       }
       toolbar={
         <div className="px-4">
@@ -84,12 +86,7 @@ export default function GithubCard(props: CardPropsType) {
         </div>
       }
       settingsComponent={
-        <CardSettings
-          meta={meta}
-          globalTag={GLOBAL_TAG}
-          sortBy={sortBy}
-          language={selectedTag.value}
-          sortOptions={view === 'rising' ? undefined : sortOptions}>
+        <CardSettings meta={meta} globalTag={GLOBAL_TAG} language={selectedTag.value}>
           {!!data.length && (
             <MenuHeader>
               {data.length} repositories · {selectedTag.label}
@@ -101,6 +98,7 @@ export default function GithubCard(props: CardPropsType) {
         items={data}
         limit={data.length}
         error={error}
+        source={meta.value}
         sourceLink={meta.link}
         isLoading={!isVisible || isLoading}
         renderItem={renderItem}
