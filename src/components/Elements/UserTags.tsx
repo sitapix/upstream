@@ -3,6 +3,8 @@ import { FiChevronDown, FiLayers, FiPlus, FiEdit2 } from 'react-icons/fi'
 import type { Tag } from 'src/config/topics'
 import { articleTopic } from 'src/features/sources/articleSettings'
 import { useUserPreferences } from 'src/stores/preferences'
+import { useIsMobile } from 'src/providers/useIsMobile'
+import { ReadingControls } from 'src/components/List/FeedStatus'
 import { MENU_ITEM_CLASS, PopupMenu } from './PopupMenu'
 
 const allTopics = { label: 'All topics', value: '' }
@@ -14,8 +16,10 @@ function labelFor(tag: Tag) {
 }
 
 function Topics({ tags }: { tags: Tag[] }) {
+  const mobile = useIsMobile()
   const active = useUserPreferences((s) => s.activeUserTag)
   const select = useUserPreferences((s) => s.setActiveUserTag)
+  const showRead = useUserPreferences((s) => s.showReadPosts)
   const selected = tags.find((tag) => tag.value === active) ?? allTopics
   const favorites = tags.slice(0, 6)
   if (selected !== allTopics && !favorites.includes(selected)) favorites.splice(-1, 1, selected)
@@ -58,6 +62,15 @@ function Topics({ tags }: { tags: Tag[] }) {
           ))}
         </MenuRadioGroup>
         <MenuDivider />
+        {mobile && (
+          <MenuItem
+            className={MENU_ITEM_CLASS}
+            type="checkbox"
+            checked={!showRead}
+            onClick={() => useUserPreferences.getState().setShowReadPosts(!showRead)}>
+            Unread only
+          </MenuItem>
+        )}
         <MenuItem href="#/settings/topics" className={MENU_ITEM_CLASS}>
           <FiEdit2 /> Edit topics
         </MenuItem>
@@ -76,17 +89,18 @@ export function UserTags({ children }: { children?: React.ReactNode }) {
         type === 'supported' && (name === 'github' || name === 'conferences' || articleTopic(name))
     )
   return (
-    <div className="dashboard-bar flex shrink-0 items-center justify-between gap-2 pb-3.5 pt-0.5">
+    <div className="dashboard-bar flex shrink-0 items-center justify-between gap-2 pb-3.5 pt-1">
       {canFilter ? (
         <Topics tags={tags} />
       ) : (
         <a
           href="#/settings/topics"
-          className="icon-control inline-flex! gap-1 px-2 text-sm!"
+          className="icon-control mr-auto inline-flex! gap-1 px-2 text-sm! max-[385px]:hidden!"
           aria-label="Edit topics">
           <FiPlus /> Topics
         </a>
       )}
+      <ReadingControls />
       {children ?? (
         <a
           href="#/settings/sources"

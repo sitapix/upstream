@@ -19,7 +19,7 @@ export default function ConferencesCard(props: CardPropsType) {
     source: meta.value,
     fallbackTag: GLOBAL_TAG,
   })
-  const { data, error, isPending } = useQuery({
+  const { data, error, isPending, refetch } = useQuery({
     ...conferencesQuery(queryTags),
     enabled: isVisible,
   })
@@ -44,6 +44,7 @@ export default function ConferencesCard(props: CardPropsType) {
       <ListComponent
         items={data}
         error={error}
+        retry={() => void refetch()}
         sourceLink={meta.link}
         isLoading={isPending}
         renderItem={renderItem}

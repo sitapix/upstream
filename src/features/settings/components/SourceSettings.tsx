@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react'
 import { FaBuilding, FaEnvelope, FaRss, FaUsers } from 'react-icons/fa'
-import { FiTool } from 'react-icons/fi'
+import { FiCheck, FiTool } from 'react-icons/fi'
 import { Button, ChipsSet, ConfirmModal, Modal, showToast } from 'src/components/Elements'
 import { SettingsContentLayout } from 'src/components/Layout/SettingsContentLayout'
-import { SUPPORTED_CARDS } from 'src/config/supportedCards'
+import { matchesText } from 'src/features/search/matches'
+import { selectedSites } from 'src/features/sources/access'
+import { requestSites } from 'src/features/sources/permissions'
+import { availableCards, SUPPORTED_CARDS } from 'src/config/supportedCards'
 import { useUserPreferences } from 'src/stores/preferences'
 import type { Option } from 'src/types'
 import { CategoryButton, groupOptions, toggleCategory } from './CategoryButton'
@@ -19,12 +22,27 @@ const SOURCE_GROUPS = [
 
 export default function SourceSettings() {
   const { cards, addCard, removeCard, deleteFeed, userCustomCards, layout } = useUserPreferences()
+  const [query, setQuery] = useState('')
+  const [onlySelected, setOnlySelected] = useState(false)
   const [showAddSource, setShowAddSource] = useState(false)
   const [expandedCategories, setExpandedCategories] = useState(
     SOURCE_GROUPS.map((group) => group.value)
   )
   const [confirmDelete, setConfirmDelete] = useState<Option | null>(null)
-  const selected = new Set(cards.map((card) => card.name))
+  const selected = new Set(availableCards(cards, userCustomCards, layout).map((card) => card.value))
+
+  async function toggle(value: string, active: boolean) {
+    if (!active) return removeCard(value)
+    const feed = userCustomCards.find((card) => card.value === value)
+    const source = feed ?? SUPPORTED_CARDS.find((card) => card.value === value)
+    if (!source) return
+    try {
+      await requestSites(selectedSites([source]))
+      addCard(value, source.type)
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Could not enable this source.', 'error')
+    }
+  }
 
   const groupedSources = useMemo(() => {
     const builtins = SUPPORTED_CARDS.filter((source) => layout !== 'grid' || source.value !== 'ai')
@@ -34,15 +52,33 @@ export default function SourceSettings() {
     )
   }, [userCustomCards, layout])
 
+  const filtering = !!query.trim() || onlySelected
+  const groups = SOURCE_GROUPS.map((group) => ({
+    ...group,
+    options: (groupedSources[group.value] ?? []).filter(
+      (source) =>
+        (!onlySelected || selected.has(source.value)) &&
+        matchesText(query, source.label, source.subtitle, group.label, source.feedUrl)
+    ),
+  })).filter((group) => group.options.length > 0)
+
   return (
     <SettingsContentLayout
       title="Sources"
-      description="Choose which feeds appear on your dashboard."
+      description="Choose your feeds. Some publishers need site access."
       actions={
-        <Button className="shrink-0 whitespace-nowrap" onClick={() => setShowAddSource(true)}>
-          <FaRss aria-hidden="true" />
-          Add RSS feed
-        </Button>
+        <>
+          <Button className="shrink-0 whitespace-nowrap" onClick={() => setShowAddSource(true)}>
+            <FaRss aria-hidden="true" />
+            Add RSS feed
+          </Button>
+          <a
+            href="#/"
+            className="pressable inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-white hover:bg-[var(--control-blue-hover)] md:min-h-10">
+            <FiCheck aria-hidden="true" />
+            Done
+          </a>
+        </>
       }>
       <Modal
         showModal={showAddSource}
@@ -62,24 +98,68 @@ export default function SourceSettings() {
           setConfirmDelete(null)
         }}
       />
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          type="search"
+          className="filter-input min-w-40! flex-1"
+          placeholder="Find a source"
+          aria-label="Find a source"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <div className="segments flex" role="group" aria-label="Filter sources">
+          <button
+            type="button"
+            className="px-3 text-sm"
+            aria-pressed={!onlySelected}
+            onClick={() => setOnlySelected(false)}>
+            All sources
+          </button>
+          <button
+            type="button"
+            className="gap-1.5 px-3 text-sm"
+            aria-pressed={onlySelected}
+            onClick={() => setOnlySelected(true)}>
+            Selected <span className="tabular-nums">{selected.size}</span>
+          </button>
+        </div>
+      </div>
       <div className="flex flex-col gap-2">
-        {SOURCE_GROUPS.map(({ value: category, label, icon }) => {
-          const options = groupedSources[category]
-          if (!options) return null
-          const expanded = expandedCategories.includes(category)
+        {!groups.length && (
+          <div className="p-4 text-center text-sm text-text-secondary" role="status">
+            <p>
+              {onlySelected && !selected.size ? 'No sources selected.' : 'No matching sources.'}
+            </p>
+            <button
+              type="button"
+              className="min-h-11 font-medium text-accent hover:underline"
+              onClick={() => {
+                setOnlySelected(false)
+                setQuery('')
+              }}>
+              Show all sources
+            </button>
+          </div>
+        )}
+        {groups.map(({ value: category, label, icon, options }) => {
+          const expanded = filtering || expandedCategories.includes(category)
           const id = `source-group-${category}`
           const rss = category === 'rss'
           return (
             <div key={category} className={expanded ? 'pb-2 last:pb-0' : undefined}>
-              <CategoryButton
-                label={label}
-                icon={icon}
-                expanded={expanded}
-                controls={id}
-                onToggle={() =>
-                  setExpandedCategories((current) => toggleCategory(current, category))
-                }
-              />
+              {filtering ? (
+                <h2 className="mb-2 font-semibold">{label}</h2>
+              ) : (
+                <CategoryButton
+                  label={label}
+                  icon={icon}
+                  expanded={expanded}
+                  controls={expanded ? id : undefined}
+                  onToggle={() =>
+                    setExpandedCategories((current) => toggleCategory(current, category))
+                  }
+                />
+              )}
               {expanded && (
                 <div id={id}>
                   <ChipsSet
@@ -87,10 +167,7 @@ export default function SourceSettings() {
                     options={options}
                     selected={selected}
                     onRemove={rss ? setConfirmDelete : undefined}
-                    onChange={({ value }, active) => {
-                      if (active) addCard(value, rss ? 'rss' : 'supported')
-                      else removeCard(value)
-                    }}
+                    onChange={({ value }, active) => void toggle(value, active)}
                   />
                 </div>
               )}

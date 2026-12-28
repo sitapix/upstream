@@ -59,7 +59,9 @@ export default function ConferenceItem({ item }: { item: Conference }) {
           </CardMetaItem>
         </>
       }>
-      <CardLink link={item.url}>{item.title}</CardLink>
+      <CardLink readId={item.id} link={item.url}>
+        {item.title}
+      </CardLink>
     </CardItemWithActions>
   )
 }

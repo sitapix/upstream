@@ -4,7 +4,11 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "{78689afb-9a58-42c5-bbd3-7a059b53d1db}"
+      "id": "{78689afb-9a58-42c5-bbd3-7a059b53d1db}",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": ["websiteContent"]
+      }
     }
   }
 }

@@ -129,7 +129,7 @@ function MoveOptions({
 }
 
 export const CardSettings = memo(function CardSettings({
-  meta: { value: id, link: url },
+  meta: { value: id, label, link: url },
   sortBy,
   globalTag,
   language,
@@ -153,7 +153,7 @@ export const CardSettings = memo(function CardSettings({
           type="button"
           ref={trigger}
           className="icon-control shrink-0 md:!min-w-8"
-          aria-label={`Settings for ${id}`}
+          aria-label={`Settings for ${label}`}
           title="Source settings">
           <FiMoreHorizontal aria-hidden="true" size={19} />
         </button>

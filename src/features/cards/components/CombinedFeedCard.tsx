@@ -1,4 +1,5 @@
 import { Card } from 'src/components/Elements'
+import { FeedNotice } from 'src/components/List/FeedStatus'
 import { ListComponent } from 'src/components/List'
 import { useGetFeed } from 'src/features/feed/api/getFeed'
 import { FeedItem } from 'src/features/feed/components/FeedItem'
@@ -11,13 +12,18 @@ const renderItem = (item: FeedItemData) => <FeedItem item={item} key={item.id} /
 export default function CombinedFeedCard(props: CardPropsType) {
   const { meta } = props
   const { ref, isVisible } = useLazyListLoad()
-  const { data: articles, isLoading, error } = useGetFeed(isVisible)
+  const { data: articles, isLoading, error, failed, sites } = useGetFeed(isVisible)
 
   return (
-    <Card ref={ref} settingsComponent={<CardSettings meta={meta} />} {...props}>
+    <Card
+      toolbar={!!articles.length && <FeedNotice failed={failed} sites={sites} />}
+      ref={ref}
+      settingsComponent={<CardSettings meta={meta} />}
+      {...props}>
       <ListComponent<FeedItemData>
         items={articles}
         error={error}
+        sites={sites}
         isLoading={isLoading}
         renderItem={renderItem}
       />

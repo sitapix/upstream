@@ -76,10 +76,9 @@ export function ScrollCardsNavigator({ container, sources, dashboard }: Props) {
             <button
               type="button"
               className="pressable source-picker flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-sm font-medium hover:bg-button-bg pointer-coarse:min-h-11"
-              aria-label={paged ? 'Sources, ' + rangeLabel + ' of ' + total : 'Sources'}
               title="Jump to a source or manage sources">
               <FiLayers className="max-sm:hidden" aria-hidden="true" />
-              <span>Sources</span>
+              <span className={paged ? 'max-[460px]:sr-only' : undefined}>Sources</span>{' '}
               {paged && (
                 <span className="font-normal text-text-secondary tabular-nums">
                   {rangeLabel} of {total}

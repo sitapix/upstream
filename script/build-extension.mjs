@@ -32,6 +32,8 @@ if (browser === 'firefox') {
     'public/{logos,screenshots}/**/*',
     'index.html',
     'LICENSE',
+    'PRIVACY.md',
+    'docs/feeds.md',
     'README.md',
     '.nvmrc',
     '.prettierrc',

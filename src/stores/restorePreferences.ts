@@ -15,8 +15,8 @@ function restoreFeeds(feeds: SupportedCardType[]): SupportedCardType[] {
     // Only restore feed data. Components and other render props belong to the built-in catalog.
     const { value, label } = feed
     const restored: SupportedCardType = { value, label, feedUrl, type: 'rss' }
-    if (typeof feed.link === 'string') restored.link = feed.link
-    if (typeof feed.icon === 'string') restored.icon = feed.icon
+    const link = getSafeHttpUrl(feed.link)
+    if (link) restored.link = link
     valid.set(value, restored)
   }
   return [...valid.values()]

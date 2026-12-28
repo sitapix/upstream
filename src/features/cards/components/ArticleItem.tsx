@@ -55,7 +55,7 @@ export function ArticleItem({ item, rssSource }: ArticleItemProps): React.JSX.El
           </>
         )
       }>
-      <CardLink link={item.url}>
+      <CardLink readId={item.id} link={item.url}>
         {compact && Reaction && (
           <CardCompactCounter icon={<Reaction />} value={item.points_count} />
         )}

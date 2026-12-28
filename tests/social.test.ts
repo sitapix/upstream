@@ -290,11 +290,11 @@ test('GitHub requests are bounded and include quieter networks', () => {
   assert.ok(batches.every((b) => b.length <= 8 && b.join(' ').length <= 245))
 })
 
-test('Threads profile input is limited to handles and the extension permits the public endpoints', () => {
+test('Threads profile input is limited to handles and public APIs need no host grants', () => {
   assert.equal(threadsUsername(' @Abc.123@threads.net '), 'abc.123')
   for (const input of ['@foo@elsewhere.org', '../abc', 'abc/test', '@', 'a'.repeat(31)])
     assert.equal(threadsUsername(input), '')
   const manifest = JSON.parse(readFileSync('public/base.manifest.json', 'utf8'))
   for (const host of ['mastodon.social', 'public.api.bsky.app', 'api.github.com'])
-    assert.ok(manifest.host_permissions.includes('https://' + host + '/*'))
+    assert.ok(!manifest.host_permissions.includes('https://' + host + '/*'))
 })

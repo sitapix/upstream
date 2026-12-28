@@ -4,7 +4,7 @@ export const Brand = ({ linked = true }: { linked?: boolean }) => {
   const wordmark = (
     <span className="brand">
       <img className="brand-tile" src="/logos/logoVector.svg" width="32" height="32" alt="" />
-      {appName}
+      <span>{appName}</span>
     </span>
   )
 
@@ -21,13 +21,12 @@ export const Brand = ({ linked = true }: { linked?: boolean }) => {
 export const SkipLink = () => (
   <a
     className="skip-link"
-    href="#top"
+    href="#content"
     onClick={(event) => {
       event.preventDefault()
       const target = document.getElementById('top') || document.getElementById('content')
       target?.focus()
-    }}
-  >
+    }}>
     Skip to content
   </a>
 )

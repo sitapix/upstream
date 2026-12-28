@@ -1,3 +1,3 @@
-chrome.action?.onClicked.addListener(function () {
-  chrome.tabs.create({ url: 'index.html', selected: true })
+chrome.action.onClicked.addListener(() => {
+  chrome.tabs.create({ url: chrome.runtime.getURL('index.html'), active: true })
 })

@@ -6,7 +6,9 @@ import { type GithubWindow, githubSearchUrl, parseGithubSearch } from './github'
 import { parseConferences, parseDevto, parseLobsters } from './json'
 import { measureGains } from './pace'
 import { parseHackerNews, parseHashnode, parseSyndication, parseTrending } from './parsers'
-import { customFeedUrl, fetchText, loadSource, requestFeedAccess } from './transport'
+import { sitePattern } from './access'
+import { checkSite, requestSites } from './permissions'
+import { customFeedUrl, fetchText, loadSource } from './transport'
 
 function unique<T extends { id: string }>(items: T[]) {
   return [...new Map(items.map((item) => [item.id, item])).values()]
@@ -84,13 +86,19 @@ async function getCustomFeed({ href: url }: URL, signal?: AbortSignal) {
 }
 
 export function rssQuery(url: string) {
-  return query(['rss', url], async () => (await getCustomFeed(customFeedUrl(url))).items)
+  return query(['rss', url], async () => {
+    const feed = customFeedUrl(url)
+    await checkSite(sitePattern(feed))
+    return (await getCustomFeed(feed)).items
+  })
 }
 
 export async function addCustomFeed(url: URL, signal: AbortSignal) {
-  await requestFeedAccess(url)
+  await requestSites([sitePattern(url)])
   signal.throwIfAborted()
   const { items, title, link } = await getCustomFeed(url, signal)
+  signal.throwIfAborted()
+  if (!items.length) throw new Error('This feed has no readable entries yet.')
   queryClient.setQueryData(rssQuery(url.href).queryKey, items)
   return { feedUrl: url.href, label: title, link }
 }

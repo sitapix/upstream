@@ -31,8 +31,8 @@ export function SocialSources({ tech }: { tech: boolean }): React.JSX.Element {
       <section>
         <h2 className="mb-2 text-base font-semibold tracking-tight">Threads profiles</h2>
         <p className="mt-1 text-text-secondary">
-          Only public posts shared to the fediverse and visible on mastodon.social are available.
-          Changes stay in this browser.
+          Upstream sends the handle to mastodon.social to find public posts, then checks that
+          profile by ID. Your list stays in this browser.
         </p>
         <div className="mt-2 flex flex-wrap gap-1.5">
           {profiles.map(({ handle }) => (

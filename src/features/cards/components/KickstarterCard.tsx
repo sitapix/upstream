@@ -141,7 +141,7 @@ const CampaignItem = memo(function CampaignItem({ item, now, view }: CampaignIte
           </CardMetaItem>
         </>
       }>
-      <CardLink link={item.url} className="items-start gap-2.5">
+      <CardLink readId={item.id} link={item.url} className="items-start gap-2.5">
         <span className="min-w-0 flex-1" title={item.description}>
           {item.title}
         </span>

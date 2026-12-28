@@ -56,7 +56,7 @@ test('new projects use a rolling date and an encoded language on the public GitH
   assert.equal(url.searchParams.get('per_page'), '20')
   assert.doesNotMatch(githubSearchUrl(), /language/)
   const manifest = JSON.parse(readFileSync('public/base.manifest.json', 'utf8'))
-  assert.ok(manifest.host_permissions.includes(url.origin + '/*'))
+  assert.ok(!manifest.host_permissions.includes(url.origin + '/*'), 'Use the public CORS API')
 })
 
 test('new project results have creation dates and total stars without invented gains', () => {

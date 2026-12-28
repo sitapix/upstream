@@ -1,5 +1,9 @@
 import { useRef, useState } from 'react'
 import { FiArrowRight, FiChevronDown, FiChevronUp } from 'react-icons/fi'
+import { Privacy } from 'src/components/Elements/Privacy'
+import { showToast } from 'src/stores/ui'
+import { selectedSites } from 'src/features/sources/access'
+import { requestSites } from 'src/features/sources/permissions'
 import { SUPPORTED_CARDS } from 'src/config/supportedCards'
 import { useUserPreferences } from 'src/stores/preferences'
 import { createPresets } from '../../presets'
@@ -57,7 +61,18 @@ export function HelloTab(): React.JSX.Element {
     })
   }
 
-  function openDashboard() {
+  const [opening, setOpening] = useState(false)
+  const canOpen = selected.some((source) => source.value !== 'ai')
+
+  async function openDashboard() {
+    if (!canOpen || opening) return
+    setOpening(true)
+    try {
+      await requestSites(selectedSites(selected))
+    } catch (error) {
+      // Keep the selection. A declined site can be enabled from its column later.
+      showToast(error instanceof Error ? error.message : 'Some feeds need site access.', 'error')
+    }
     completeOnboarding(
       focus,
       selected.map(({ value }, id) => ({ name: value, id, type: 'supported' }))
@@ -69,14 +84,19 @@ export function HelloTab(): React.JSX.Element {
       <div className="setup-grid">
         <div className="hero__text">
           <h1>Set up your new tab</h1>
-          <p className="hero__lead">Choose a focus to see suggested sources.</p>
+          <p className="hero__lead">Pick a focus, then choose your news and project feeds.</p>
           <div role="group" aria-label="Developer focus" className="focus-grid">
             {presets.map((role) => (
               <button
                 type="button"
                 key={role.value}
                 aria-pressed={focus === role}
-                onClick={() => setFocus(role)}>
+                onClick={() => {
+                  if (focus === role) return
+                  setFocus(role)
+                  setEdge('start')
+                  sourceList.current?.scrollTo({ top: 0, behavior: 'instant' })
+                }}>
                 <role.icon aria-hidden="true" />
                 {role.title}
               </button>
@@ -84,7 +104,7 @@ export function HelloTab(): React.JSX.Element {
           </div>
         </div>
         <div className="hero__media">
-          <div className="source-picker" role="group" aria-labelledby="setup-sources">
+          <div className="setup-picker" role="group" aria-labelledby="setup-sources">
             <div className="source-picker-head">
               <span id="setup-sources">Your sources</span>
               {focus.sources.length > 5 && (
@@ -107,9 +127,7 @@ export function HelloTab(): React.JSX.Element {
                   </button>
                 </div>
               )}
-              <span role="status">
-                {selected.length ? selected.length + ' selected' : 'Select at least one'}
-              </span>
+              <span role="status">{canOpen ? selected.length + ' selected' : 'Choose a feed'}</span>
             </div>
             <div
               className="setup-sources app-scrollbar"
@@ -152,13 +170,18 @@ export function HelloTab(): React.JSX.Element {
             </div>
           </div>
         </div>
-        <button
-          type="button"
-          className="setup-submit"
-          disabled={!selected.length}
-          onClick={openDashboard}>
-          Open dashboard <FiArrowRight aria-hidden="true" />
-        </button>
+        <div className="setup-finish">
+          <button
+            type="button"
+            className="setup-submit"
+            disabled={!canOpen || opening}
+            onClick={openDashboard}>
+            {opening ? 'Opening…' : 'Open dashboard'} <FiArrowRight aria-hidden="true" />
+          </button>
+          <div className="mt-3 text-[0.8125rem] leading-relaxed text-text-secondary">
+            Upstream checks your feeds directly with publishers. <Privacy />
+          </div>
+        </div>
       </div>
     </div>
   )

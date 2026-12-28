@@ -36,8 +36,8 @@
     }
   ],
   "start_url": "/",
-  "background_color": "#0c0c0e",
+  "background_color": "#0e1015",
   "display": "standalone",
   "scope": "/",
-  "theme_color": "#0c0c0e"
+  "theme_color": "#0e1015"
 }

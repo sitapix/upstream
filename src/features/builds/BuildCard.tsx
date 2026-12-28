@@ -13,6 +13,8 @@ import { ListComponent } from 'src/components/List'
 import { CardSettings } from 'src/features/cards/components/CardSettings'
 import { ProjectDescription, ProjectImage } from 'src/features/cards/components/ProjectDescription'
 import { useLazyListLoad } from 'src/features/cards/hooks/useLazyListLoad'
+import { selectedSites } from 'src/features/sources/access'
+import { requestSites } from 'src/features/sources/permissions'
 import { articlesQuery } from 'src/features/sources/queries'
 import { useCompactMode, useUserPreferences } from 'src/stores/preferences'
 import type { Article, CardPropsType } from 'src/types'
@@ -30,7 +32,7 @@ function BuildItem({ item }: { item: Article }): React.JSX.Element {
   const compact = useCompactMode()
   return (
     <CardItemWithActions item={item} metadata={!compact && buildMetadata(item)}>
-      <CardLink link={item.url} className="block!">
+      <CardLink readId={item.id} link={item.url} className="block!">
         {!compact && item.image_url && <ProjectImage src={item.image_url} />}
         {item.title}
       </CardLink>
@@ -53,7 +55,18 @@ function DashboardToggle({ meta }: Pick<CardPropsType, 'meta'>) {
       aria-label={action}
       aria-pressed={selected}
       className="icon-control aria-pressed:!text-accent"
-      onClick={() => {
+      onClick={async () => {
+        if (!selected) {
+          try {
+            await requestSites(selectedSites([meta]))
+          } catch (error) {
+            showToast(
+              error instanceof Error ? error.message : 'Could not add this source.',
+              'error'
+            )
+            return
+          }
+        }
         const { addCard, removeCard } = useUserPreferences.getState()
         if (selected) removeCard(meta.value)
         else addCard(meta.value, 'supported')
@@ -67,7 +80,7 @@ function DashboardToggle({ meta }: Pick<CardPropsType, 'meta'>) {
 export default function BuildCard({ preview, ...props }: CardPropsType & { preview?: boolean }) {
   const { meta } = props
   const { ref, isVisible } = useLazyListLoad()
-  const { data, error, isPending } = useQuery({
+  const { data, error, isPending, refetch } = useQuery({
     ...articlesQuery(meta.value, {}),
     enabled: isVisible,
   })
@@ -88,6 +101,7 @@ export default function BuildCard({ preview, ...props }: CardPropsType & { previ
         items={data}
         limit={data?.length}
         error={error}
+        retry={() => void refetch()}
         sourceLink={meta.link}
         isLoading={isPending}
         renderItem={renderItem}

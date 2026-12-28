@@ -1,4 +1,6 @@
 import { BUILD_TARGET } from 'src/config'
+import { optionalSite } from './access'
+import { checkSite } from './permissions'
 import { buildPublishers, feedUrl, readFeed } from './endpoints'
 
 export const fetchText = async (
@@ -35,8 +37,14 @@ export const fetchText = async (
   }
 }
 
-export const loadSource = (source: string, tag = '', range = 'daily', signal?: AbortSignal) => {
+export const loadSource = async (
+  source: string,
+  tag = '',
+  range = 'daily',
+  signal?: AbortSignal
+) => {
   const url = feedUrl(source, tag, range)
+  await checkSite(optionalSite(source))
   const direct =
     BUILD_TARGET === 'extension' ||
     Object.hasOwn(buildPublishers, source) ||
@@ -57,15 +65,4 @@ export const customFeedUrl = (input: string) => {
   }
   url.hash = ''
   return url
-}
-
-// Only the extension build requests access to a user-supplied feed host.
-declare const chrome: {
-  permissions: { request(options: { origins: string[] }): Promise<boolean> }
-}
-
-export const requestFeedAccess = async (url: URL) => {
-  if (BUILD_TARGET !== 'extension') return
-  const granted = await chrome.permissions.request({ origins: ['https://' + url.hostname + '/*'] })
-  if (!granted) throw new Error('Allow access to ' + url.hostname + ' to read this feed.')
 }

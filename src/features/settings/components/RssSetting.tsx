@@ -58,7 +58,8 @@ export function RssSetting({ active, onAdded }: RssSettingProps): React.JSX.Elem
   return (
     <form ref={form} onSubmit={addFeed} className="flex flex-col gap-3">
       <label htmlFor={inputId} className="text-sm text-text-secondary">
-        Enter the HTTPS address of an RSS or Atom feed.
+        Use a public HTTPS feed. Upstream will request access to that site and check the address now
+        and on refresh. Avoid links with private tokens.
       </label>
       <input
         id={inputId}

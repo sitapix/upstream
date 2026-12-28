@@ -40,20 +40,6 @@ const BuildCard = lazy(() => import('src/features/builds/BuildCard'))
 
 export const BUILD_CARDS: SupportedCardType[] = [
   {
-    value: 'handmade',
-    label: 'Handmade Network',
-    subtitle: 'Featured software',
-    icon: <FiBox color="#e98939" />,
-    link: feeds.handmade,
-  },
-  {
-    value: 'hackaday',
-    label: 'Hackaday.io',
-    subtitle: 'Featured hardware',
-    icon: <SiHackaday className="text-source-icon" />,
-    link: feeds.hackaday,
-  },
-  {
     value: 'terminaltrove',
     label: 'Terminal Trove',
     subtitle: 'Terminal tools',
@@ -66,6 +52,20 @@ export const BUILD_CARDS: SupportedCardType[] = [
     subtitle: 'Hardware announcements',
     icon: <FiCpu color="#e36459" />,
     link: 'https://www.crowdsupply.com/prelaunch',
+  },
+  {
+    value: 'handmade',
+    label: 'Handmade Network',
+    subtitle: 'Featured software',
+    icon: <FiBox color="#e98939" />,
+    link: feeds.handmade,
+  },
+  {
+    value: 'hackaday',
+    label: 'Hackaday.io',
+    subtitle: 'Featured hardware',
+    icon: <SiHackaday className="text-source-icon" />,
+    link: feeds.hackaday,
   },
   {
     value: 'console',

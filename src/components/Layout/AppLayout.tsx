@@ -6,6 +6,7 @@ import { useUserPreferences } from 'src/stores/preferences'
 import { useReadPosts } from 'src/stores/readPosts'
 import { syncLocalStores } from 'src/utils/LocalStateStorage'
 import { applyThemePreference } from 'src/utils/ThemeUtils'
+import { OfflineNotice } from 'src/components/List/FeedStatus'
 import { Header } from './Header'
 
 export function AppLayout({ pathname, children }: { pathname: string; children: React.ReactNode }) {
@@ -33,6 +34,7 @@ export function AppLayout({ pathname, children }: { pathname: string; children: 
     <div className="flex h-dvh flex-col overflow-hidden">
       <div className="flex min-h-0 w-full max-w-[3000px] flex-1 flex-col text-text-primary xl:mx-auto [@media(min-width:1800px)]:max-w-[1800px] [@media(min-width:2048px)]:max-w-[3000px]">
         {!settingUp && <Header pathname={pathname} />}
+        {!settingUp && !pathname.startsWith('/settings') && <OfflineNotice />}
         <div id="content" tabIndex={-1} className="min-h-0 flex-1">
           <React.Suspense fallback={loading}>{ready ? children : loading}</React.Suspense>
         </div>

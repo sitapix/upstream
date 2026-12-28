@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { relativeTime } from '../src/utils/relativeTime'
 import { articleFilters, orderArticles, prioritize } from '../src/features/sources/articleSettings'
+import { optionalSite, selectedSites, sitePattern } from '../src/features/sources/access'
 import { feedUrl, feeds, MAX_BYTES, readFeed } from '../src/features/sources/endpoints'
 import { parseConferences, parseDevto, parseLobsters } from '../src/features/sources/json'
 import {
@@ -28,21 +29,56 @@ test('the web helper accepts only configured sources, tags and time ranges', () 
   assert.equal(feedUrl('github', 'c#', 'monthly'), 'https://github.com/trending/c%23?since=monthly')
 })
 
-test('extension host permissions match only the built-in publishers and APIs', () => {
+test('site access is limited to core sources and specific publishers chosen by the user', () => {
   const manifest = JSON.parse(readFileSync('public/base.manifest.json', 'utf8'))
-  const expected = new Set([
-    'https://api.github.com/*',
-    'https://raw.githubusercontent.com/*',
-    'https://mastodon.social/*',
-    'https://public.api.bsky.app/*',
-    new URL(feedUrl('kickstarter-launches', '1')).origin + '/*',
+  const core = ['hackernews', 'github', 'kickstarter', 'producthunt']
+  const expected = [...core.map((id) => feedUrl(id)), feedUrl('kickstarter-launches', '1')].map(
+    (url) => new URL(url).origin + '/*'
+  )
+  assert.deepEqual(manifest.host_permissions.toSorted(), expected.toSorted())
+  assert.deepEqual(manifest.optional_host_permissions, ['https://*/*'])
+  const cors = new Set([
+    'terminaltrove',
+    'crowdsupply',
+    'devto',
+    'freecodecamp',
+    'datadog',
+    'sentry',
+    'thisweekinreact',
+    'weeklytf',
   ])
   for (const id of [...Object.keys(feeds), 'medium', 'github', 'devto']) {
     const url = new URL(feedUrl(id))
     assert.equal(url.protocol, 'https:')
-    expected.add(url.origin + '/*')
+    const site = url.origin + '/*'
+    assert.equal(optionalSite(id), cors.has(id) || expected.includes(site) ? undefined : site)
   }
-  assert.deepEqual(new Set(manifest.host_permissions), expected)
+  assert.deepEqual(
+    selectedSites([
+      { value: 'devto', type: 'supported' },
+      { value: 'github', type: 'supported' },
+      { value: 'apple', type: 'supported' },
+      { value: 'rss:test', type: 'rss', feedUrl: 'https://example.org/feed?abc=123' },
+      { value: 'rss:more', type: 'rss', feedUrl: 'https://example.org/more' },
+    ]),
+    ['https://developer.apple.com/*', 'https://example.org/*']
+  )
+})
+
+test('custom feed addresses can never request a wildcard host grant', () => {
+  for (const value of [
+    'https://*/',
+    'https://*.example.org/rss',
+    'https://%2a/feed',
+    'http://example.org/',
+    'https://user@example.org/',
+  ]) {
+    assert.throws(() => sitePattern(new URL(value)))
+  }
+  assert.equal(
+    sitePattern(new URL('https://feeds.example.org/rss?filter=*')),
+    'https://feeds.example.org/*'
+  )
 })
 
 test('the response size limit also applies without a content-length header', async () => {

@@ -1,7 +1,7 @@
 import { type ComponentProps, useState } from 'react'
 import { FiBookmark } from 'react-icons/fi'
 import type { BookmarkedPost } from 'src/features/bookmarks/types'
-import { useBookmarks } from 'src/stores/bookmarks'
+import { removeBookmark, useBookmarks } from 'src/stores/bookmarks'
 import { useReadPosts } from 'src/stores/readPosts'
 import type { BaseEntry } from 'src/types'
 import { classes } from 'src/utils/classes'
@@ -39,8 +39,9 @@ export function CardItemWithActions({
   // Portaled menus are not descendants for CSS hover/focus selectors.
   const [actionMenuOpen, setActionMenuOpen] = useState(false)
 
+  const url = getSafeHttpUrl(item.url)
   const isBookmarked = useBookmarks(
-    (state) => !renderAction && state.userBookmarks.some((bookmark) => bookmark.url === item.url)
+    (state) => !renderAction && state.userBookmarks.some((bookmark) => bookmark.url === url)
   )
   const isRead = useReadPosts((state) => state.readPostIdSet.has(item.id))
   const bookmarkLabel = isBookmarked ? 'Remove bookmark' : 'Bookmark post'
@@ -48,19 +49,26 @@ export function CardItemWithActions({
   function toggleRead() {
     const { markAsUnread, markAsRead } = useReadPosts.getState()
     if (isRead) markAsUnread(item.id)
-    else markAsRead(item.id)
+    else {
+      markAsRead(item.id)
+      showToast('Marked as read', 'info', () => markAsUnread(item.id))
+    }
   }
 
   function toggleBookmark() {
-    const { bookmarkPost, unbookmarkPost } = useBookmarks.getState()
+    if (!url) return showToast('Unable to save this link', 'error')
+    const { bookmarkPost } = useBookmarks.getState()
     const post: BookmarkedPost = {
       title: item.title,
-      url: item.url,
+      url,
       source: rssSource ?? item.source,
       sourceType: rssSource === undefined ? 'supported' : 'rss',
     }
-    if (isBookmarked) unbookmarkPost(post)
-    else bookmarkPost(post)
+    if (isBookmarked) removeBookmark(post)
+    else {
+      bookmarkPost(post)
+      showToast('Saved to bookmarks')
+    }
   }
 
   async function copyLink() {
@@ -94,7 +102,7 @@ export function CardItemWithActions({
       className={classes(
         'post-row @container relative px-4 transition-colors hover:bg-card-focus',
         metadata ? 'py-3.5' : 'compact-row py-2',
-        isRead && '[&_a]:text-text-secondary',
+        isRead && 'is-read',
         containerClassName
       )}>
       {children}

@@ -1,21 +1,22 @@
 import { newBookmarks } from 'src/features/bookmarks/importBookmarks'
 import type { BookmarkedPost } from 'src/features/bookmarks/types'
 import { getSafeHttpUrl } from 'src/utils/UrlUtils'
+import { showToast } from './ui'
 import { createSharedStore } from './sharedStore'
 
 type BookmarksStore = {
   userBookmarks: BookmarkedPost[]
-  bookmarkPost: (post: BookmarkedPost) => void
+  bookmarkPost: (post: BookmarkedPost, before?: string) => void
   unbookmarkPost: (post: BookmarkedPost) => void
   importBookmarks: (data: unknown) => number
 }
 
-type Edit = { remove: string } | { add: BookmarkedPost[]; prepend: boolean }
+type Edit = { remove: string } | { add: BookmarkedPost[]; prepend: boolean; before?: string }
 
 export const useBookmarks = createSharedStore<BookmarksStore, Edit>(
   (send, get) => ({
     userBookmarks: [],
-    bookmarkPost: (post) => send({ add: [post], prepend: true }),
+    bookmarkPost: (post, before) => send({ add: [post], prepend: true, before }),
     unbookmarkPost: (post) => {
       const remove = getSafeHttpUrl(post.url)
       if (remove) send({ remove })
@@ -33,6 +34,16 @@ export const useBookmarks = createSharedStore<BookmarksStore, Edit>(
         return { userBookmarks: userBookmarks.filter((item) => item.url !== edit.remove) }
       }
       const additions = newBookmarks(edit.add, userBookmarks)
+      if (edit.before !== undefined) {
+        const index = userBookmarks.findIndex((item) => item.url === edit.before)
+        return {
+          userBookmarks: userBookmarks.toSpliced(
+            index < 0 ? userBookmarks.length : index,
+            0,
+            ...additions
+          ),
+        }
+      }
       return {
         userBookmarks: edit.prepend
           ? [...additions, ...userBookmarks]
@@ -46,3 +57,14 @@ export const useBookmarks = createSharedStore<BookmarksStore, Edit>(
     },
   }
 )
+
+export function removeBookmark(post: BookmarkedPost) {
+  const { userBookmarks, unbookmarkPost, bookmarkPost } = useBookmarks.getState()
+  const url = getSafeHttpUrl(post.url)
+  const index = userBookmarks.findIndex((entry) => entry.url === url)
+  if (index < 0) return
+  const original = userBookmarks[index]
+  const next = userBookmarks[index + 1]?.url ?? ''
+  unbookmarkPost(original)
+  showToast('Bookmark removed', 'info', () => bookmarkPost(original, next))
+}

@@ -52,7 +52,7 @@ export function ArticleCard(props: CardPropsType) {
   const query = rss
     ? rssQuery(meta.feedUrl || '')
     : articlesQuery(source, { tags: queryTags, sortBy })
-  const { data: items, error, isPending } = useQuery({ ...query, enabled: isVisible })
+  const { data: items, error, isPending, refetch } = useQuery({ ...query, enabled: isVisible })
   const renderItem = useCallback(
     (item: Article) =>
       item.source === 'lobsters' ? (
@@ -92,6 +92,7 @@ export function ArticleCard(props: CardPropsType) {
       <ListComponent
         items={items}
         error={error}
+        retry={() => void refetch()}
         sourceLink={meta.link}
         isLoading={isPending}
         renderItem={renderItem}

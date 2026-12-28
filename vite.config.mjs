@@ -62,8 +62,9 @@ function appAssets(platform) {
           ...readManifest(`${platform}.manifest.json`),
           version: pkg.version,
         }
-        files.push('background.js', ...Object.values(manifest.icons).map((src) => src.slice(1)))
+        files.push('background.js', ...Object.values(manifest.icons))
         emit('manifest.json', JSON.stringify(manifest, null, 2))
+        emit('LICENSE.txt', readFileSync(resolve(import.meta.dirname, 'LICENSE')))
       }
       for (const name of files) emit(name, readPublic(name))
     },
@@ -83,7 +84,9 @@ export default defineConfig(({ mode }) => {
     resolve: { tsconfigPaths: true },
     build: {
       outDir: `dist/${platform}`,
+      target: ['chrome123', 'firefox140', 'safari17.4'],
       copyPublicDir: false,
+      license: { fileName: 'THIRD-PARTY-LICENSES.txt' },
       sourcemap: mode === 'development',
       rolldownOptions: {
         output: {

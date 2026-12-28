@@ -1,6 +1,7 @@
 import { FiBookmark } from 'react-icons/fi'
 import { SiBluesky, SiMastodon, SiThreads } from 'react-icons/si'
-import { useBookmarks } from 'src/stores/bookmarks'
+import { showToast } from 'src/stores/ui'
+import { removeBookmark, useBookmarks } from 'src/stores/bookmarks'
 import type { Network } from './model'
 
 const icons = {
@@ -43,9 +44,9 @@ export function BookmarkButton({
   )
 
   function toggleBookmark(): void {
-    const { bookmarkPost, unbookmarkPost } = useBookmarks.getState()
-    if (saved) unbookmarkPost(saved)
-    else bookmarkPost({ title, url, source, sourceType: 'supported' })
+    if (saved) return removeBookmark(saved)
+    useBookmarks.getState().bookmarkPost({ title, url, source, sourceType: 'supported' })
+    showToast('Saved to bookmarks')
   }
 
   return (

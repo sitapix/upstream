@@ -1,49 +1,29 @@
 {
   "manifest_version": 3,
   "name": "Upstream",
-  "description": "Developer news from GitHub Trending, Hacker News, and more, all in your new tab.",
+  "description": "Turn your new tab into a developer dashboard with Hacker News, GitHub Trending, project launches and your own RSS feeds.",
   "chrome_url_overrides": {
     "newtab": "index.html"
   },
+  "action": {
+    "default_title": "Open Upstream"
+  },
+  "incognito": "not_allowed",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; connect-src 'self' https:; img-src 'self' data: https:"
+  },
   "host_permissions": [
-    "https://androidweekly.net/*",
-    "https://api.github.com/*",
-    "https://blog.cloudflare.com/*",
-    "https://blog.logrocket.com/*",
-    "https://blog.sentry.io/*",
-    "https://console.dev/*",
-    "https://dev.to/*",
-    "https://developer.apple.com/*",
-    "https://engineering.fb.com/*",
     "https://github.com/*",
-    "https://hackaday.io/*",
-    "https://hackernoon.com/*",
-    "https://handmade.network/*",
-    "https://hashnode.com/*",
     "https://kicksonar.com/*",
-    "https://lobste.rs/*",
-    "https://mastodon.social/*",
-    "https://medium.com/*",
-    "https://netflixtechblog.com/*",
     "https://news.ycombinator.com/*",
-    "https://openai.com/*",
-    "https://public.api.bsky.app/*",
-    "https://raw.githubusercontent.com/*",
-    "https://rss.beehiiv.com/*",
-    "https://thisweekinreact.com/*",
-    "https://www.datadoghq.com/*",
-    "https://www.docker.com/*",
-    "https://www.freecodecamp.org/*",
     "https://www.pledgebox.com/*",
     "https://www.producthunt.com/*"
   ],
   "icons": {
-    "16": "/logos/logo16.png",
-    "32": "/logos/logo32.png",
-    "48": "/logos/logo48.png",
-    "128": "/logos/logo128.png"
+    "16": "logos/logo16.png",
+    "32": "logos/logo32.png",
+    "48": "logos/logo48.png",
+    "128": "logos/store128.png"
   },
-  "optional_host_permissions": [
-    "https://*/*"
-  ]
+  "optional_host_permissions": ["https://*/*"]
 }

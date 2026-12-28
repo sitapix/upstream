@@ -4,6 +4,8 @@ import { Button, showToast } from 'src/components/Elements'
 import { MobileSourceNavigation } from 'src/components/Elements/MobileSourceNavigation'
 import { CardTrack } from 'src/components/Layout/CardsLayout'
 import { BUILD_CARDS } from 'src/config/supportedCards'
+import { selectedSites } from 'src/features/sources/access'
+import { requestSites } from 'src/features/sources/permissions'
 import { useIsMobile } from 'src/providers/useIsMobile'
 import { useUserPreferences } from 'src/stores/preferences'
 import BuildCard from './BuildCard'
@@ -13,12 +15,21 @@ function BuildsHeader({ controls }: { controls?: ReactNode }) {
   const missing = BUILD_CARDS.filter((source) => !cards.some((card) => card.name === source.value))
   const added = !missing.length
   return (
-    <div className="flex shrink-0 items-center gap-3 pb-3 pt-1 max-md:px-[var(--page-gutter)]">
+    <div className="flex shrink-0 items-center gap-3 py-3 max-md:px-[var(--page-gutter)]">
       <h1 className="page-title mr-auto">Builds</h1>
       <Button
         className="!rounded-full disabled:!cursor-default disabled:text-text-secondary"
         disabled={added}
-        onClick={() => {
+        onClick={async () => {
+          try {
+            await requestSites(selectedSites(missing))
+          } catch (error) {
+            showToast(
+              error instanceof Error ? error.message : 'Could not add these sources.',
+              'error'
+            )
+            return
+          }
           const { addCard } = useUserPreferences.getState()
           for (const { value } of missing) addCard(value, 'supported')
           showToast('All five sources are on your dashboard')

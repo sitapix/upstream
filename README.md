@@ -1,40 +1,61 @@
 # Upstream
 
-Read Hacker News and GitHub Trending alongside your RSS feeds. Upstream runs as an ad-free new tab page in Chrome and Firefox or as a standalone web app.
+Turn a new tab into a reading list for developer news, releases and projects. Upstream runs in Chrome, Firefox or a standalone web app. It has no ads, usage analytics, accounts or API keys.
 
-![Upstream showing DEV.to, GitHub, Kickstarter, and Medium in four columns](docs/upstream.png)
+![Upstream showing Hacker News, GitHub and Kickstarter side by side](docs/store/01-dashboard.png)
 
-Choose your feeds in **Settings → Sources**. Read them in separate columns or combine them in a single list. [How feeds and rankings work](docs/feeds.md)
+## Reading
 
-You don't need an account or API key. Your bookmarks, settings and cached feeds stay in your browser. Upstream doesn't track usage or record sessions.
+- Choose a focus on first launch. Adjust your picks in **Settings → Sources**, or add a public HTTPS RSS or Atom feed. Some publishers need site access. You can decline and keep reading other feeds.
+- Choose **Columns** for separate feeds or **Feed** to mix sources and skip duplicate links. Use **Sources** to jump between columns or the left and right arrow keys to move one column at a time.
+- Press **/** on the dashboard to find stories and bookmarks. Use **↑** and **↓** to select a result, **Enter** to open it and **Esc** to close search. The query stays in your browser.
+- Opening a story marks it read. Choose **Unread** to hide read stories. Bookmark a link to keep it. You can undo a removal or export bookmarks as JSON in Settings.
+- The refresh button checks active feeds. Cached results stay available during outages for up to 24 hours. Opening the original article still needs an internet connection.
+
+Read [how feeds and rankings work](docs/feeds.md) and the [privacy policy](PRIVACY.md) for details about local storage, publishers and network requests.
 
 ## Run from source
 
-Use [Node.js 26](.nvmrc) and [pnpm 12.29.0](package.json). If you use nvm, run `nvm use`. For an extension build, skip `pnpm dev`.
+Use [Node.js 26.15.1](https://nodejs.org/dist/v26.15.1/) and [pnpm 12.29.0](https://pnpm.io/installation). If you use nvm, run `nvm use`. For an extension build, skip `pnpm dev`.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the URL Vite prints. Run `pnpm check` for type checking, linting and offline tests.
+Open the URL Vite prints. The dev and preview servers relay a fixed set of feeds for the web app. Serving only the static files can leave some feeds unavailable. Extensions fetch directly from publishers.
 
-## Build and install
+## Build and test
 
 | Command | Output |
 | --- | --- |
+| `pnpm check` | Type checking, linting and offline tests |
 | `pnpm build:web` | `dist/web`, served locally with `pnpm preview` |
 | `pnpm build:chrome` | `dist/chrome` and `chrome_extension.zip` |
 | `pnpm build:firefox` | `dist/firefox`, `firefox_extension.zip` and `source_code.zip` |
+| `pnpm package:stores` | Run checks, build both extensions and verify the three ZIPs locally |
+| `pnpm verify:release` | Inspect the existing ZIPs, manifests, icons and bundled files |
 
-- For the web app, use Vite's dev or preview server. Some feeds won't load if you serve `dist/web` as static files.
-- In Chrome, open `chrome://extensions` and enable Developer mode. Click **Load unpacked** and select `dist/chrome`. Click Reload after rebuilding.
-- In Firefox, open `about:debugging#/runtime/this-firefox`. Click **Load Temporary Add-on** and select `dist/firefox/manifest.json`. Repeat after restarting Firefox.
+- In Chrome 123 or later, open `chrome://extensions`, enable Developer mode, click **Load unpacked** and select `dist/chrome`. Click Reload after rebuilding.
+- In Firefox 142 or later, open `about:debugging#/runtime/this-firefox`. Click **Load Temporary Add-on** and select `dist/firefox/manifest.json`. Repeat after restarting Firefox.
 
-If another extension controls new tabs, disable it before testing Upstream.
+Open a new tab. If another extension controls new tabs, disable it in the test profile first. The Upstream toolbar button also opens the dashboard.
 
-To reproduce the Firefox build, extract `source_code.zip` into an empty directory. From that directory, run `pnpm install --frozen-lockfile` and `pnpm build:firefox`.
+To test the built Chrome extension in an isolated Chromium profile, run `pnpm exec playwright install --no-shell chromium` once, then `pnpm test:chrome`. Set `CHROMIUM_PATH` to use an existing Playwright Chromium executable. The smoke test uses fixture responses for outage, offline and reading tests.
+
+See the [submission guide](docs/store/README.md) for listing copy, screenshots, permissions and reviewer notes.
+
+## Reproduce the Firefox package
+
+The release build uses macOS 27.4 on Apple silicon, Node.js 26.15.1 and pnpm 12.29.0. Install the Node.js version linked above and run `npm install --global pnpm@12.29.0` if needed. Extract `source_code.zip` into an empty directory. From the directory containing `package.json`, run the following commands.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build:firefox
+```
+
+The install needs access to the npm registry. The build needs no environment variables, keys, browser binaries or running server. It type-checks TypeScript, compiles React and Tailwind with Vite, combines the base and Firefox manifests with the package version, then archives `dist/firefox` as `firefox_extension.zip`. Compare its contents with the uploaded extension before signing. The source archive includes all build inputs. Store artwork is maintained separately.
 
 ## Credits and license
 
-Upstream builds on [Hackertab](https://github.com/medyo/hackertab.dev) by Mehdi Sakout and contributors. See the [Apache License, Version 2.0](LICENSE).
+Upstream builds on [Hackertab](https://github.com/medyo/hackertab.dev) by Mehdi Sakout and contributors. See the [Apache License, Version 2.0](LICENSE). Extension packages include the license and bundled dependency notices.

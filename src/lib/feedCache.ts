@@ -1,8 +1,12 @@
-import { dehydrate, hydrate, type QueryClient } from '@tanstack/react-query'
+import { dehydrate, hydrate, type DehydratedState, type QueryClient } from '@tanstack/react-query'
 import storage, { FEED_CACHE_KEY } from 'src/utils/LocalStateStorage'
 
 const buster = 'direct-feeds-v2'
 const maxAge = 24 * 60 * 60 * 1000
+
+function recent(timestamp: number, now: number) {
+  return Number.isFinite(timestamp) && timestamp <= now && now - timestamp <= maxAge
+}
 
 export function persistFeedCache(client: QueryClient) {
   let cache: Storage
@@ -12,13 +16,28 @@ export function persistFeedCache(client: QueryClient) {
     return // Storage can be disabled even when the dashboard is available.
   }
 
-  // Keep the existing on-disk format and restore before the first query runs.
+  // Opening a fresh tab must not renew unrelated feeds or persist a transient
+  // network failure in place of the last successful response.
   try {
     const raw = cache.getItem(FEED_CACHE_KEY)
     if (raw) {
       const saved = JSON.parse(raw)
-      if (saved.buster === buster && saved.timestamp && Date.now() - saved.timestamp <= maxAge) {
-        hydrate(client, saved.clientState)
+      const now = Date.now()
+      if (saved.buster === buster && recent(saved.timestamp, now)) {
+        const state: DehydratedState = saved.clientState
+        const queries = state.queries.filter(
+          (q) =>
+            q.queryKey?.[0] === 'direct' &&
+            q.state?.status === 'success' &&
+            recent(q.state.dataUpdatedAt, now)
+        )
+        hydrate(client, { queries, mutations: [] })
+        if (queries.length !== state.queries.length) {
+          cache.setItem(
+            FEED_CACHE_KEY,
+            JSON.stringify({ ...saved, clientState: { queries, mutations: [] } })
+          )
+        }
       } else {
         storage.removeItem(FEED_CACHE_KEY)
       }
@@ -35,15 +54,29 @@ export function persistFeedCache(client: QueryClient) {
     const timestamp = Date.now()
     nextWrite = timestamp + 1000
     try {
-      const snapshot = { buster, timestamp, clientState: dehydrate(client) }
-      cache.setItem(FEED_CACHE_KEY, JSON.stringify(snapshot))
+      const clientState = dehydrate(client, {
+        shouldDehydrateQuery: ({ queryKey, state }) =>
+          queryKey[0] === 'direct' &&
+          state.data !== undefined &&
+          recent(state.dataUpdatedAt, timestamp),
+        shouldDehydrateMutation: () => false,
+      })
+      for (const { state } of clientState.queries) {
+        // Dehydration returns copies of query state. Only cache the data, never errors or pending retries.
+        state.status = 'success'
+        state.fetchStatus = 'idle'
+        state.error = null
+        state.fetchFailureReason = null
+        state.fetchFailureCount = 0
+      }
+      cache.setItem(FEED_CACHE_KEY, JSON.stringify({ buster, timestamp, clientState }))
     } catch {
       // Feed data is disposable. A full or disabled store still allows in-memory queries.
     }
   }
 
-  client.getQueryCache().subscribe(({ type }) => {
-    if (timer || (type !== 'added' && type !== 'updated' && type !== 'removed')) return
+  client.getQueryCache().subscribe((event) => {
+    if (timer || event.type !== 'updated' || event.action.type !== 'success') return
     timer = setTimeout(save, Math.max(0, nextWrite - Date.now()))
   })
 }

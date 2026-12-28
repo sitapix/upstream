@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { MAX_ITEMS_PER_CARD } from 'src/config'
 import { ClickableItem } from 'src/components/Elements/CardLink'
+import { FeedProblem, NoUnread, OfflineEmpty, useOnline } from './FeedStatus'
 import { Placeholder } from './Placeholder'
 import { usePagedList } from './usePagedList'
 
@@ -14,6 +15,8 @@ type ListComponentPropsType<T> = {
   error?: unknown
   sourceLink?: string
   limit?: number
+  retry?: () => void
+  sites?: string[]
 }
 
 export function ListComponent<T extends { id: string }>(props: ListComponentPropsType<T>) {
@@ -25,13 +28,15 @@ export function ListComponent<T extends { id: string }>(props: ListComponentProp
   // rows instead of remounting their images, actions and expanded descriptions.
   const rows = useMemo(() => visible.map(renderItem), [visible, renderItem])
 
+  const online = useOnline()
+  if (!online && !items?.length) return <OfflineEmpty />
   if (isLoading) {
     return Array.from({ length: 7 }, (_, i) => <Placeholder key={i} />)
   }
   if (error && !items?.length) {
     return (
       <div className="m-auto p-4 text-center text-sm leading-6 text-text-secondary">
-        <p>{error instanceof Error ? error.message : String(error)}</p>
+        <FeedProblem error={error} retry={props.retry} sites={props.sites} />
         {sourceLink && (
           <ClickableItem
             className="mt-2 inline-block text-text-primary underline"
@@ -52,15 +57,17 @@ export function ListComponent<T extends { id: string }>(props: ListComponentProp
   }
 
   if (items?.length && !visible.length) {
-    return (
-      <p role="status" className="m-auto p-4 text-center text-sm text-text-secondary">
-        No unread posts.
-      </p>
-    )
+    return <NoUnread />
   }
 
   return (
     <>
+      {online && !!error && (
+        <div className="px-4 pt-2 text-sm text-text-secondary">
+          Showing saved stories.{' '}
+          <FeedProblem error={error} retry={props.retry} sites={props.sites} />
+        </div>
+      )}
       {rows}
       {nextPage && <div ref={nextPage} aria-hidden="true" className="h-px" />}
     </>

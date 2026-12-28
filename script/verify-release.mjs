@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { unzipSync } from 'fflate'
+import pkg from '../package.json' with { type: 'json' }
+
+function readZip(path) {
+  const files = unzipSync(readFileSync(path))
+  for (const name of Object.keys(files)) {
+    assert.doesNotMatch(
+      name,
+      /(^|\/)(\.\.|\.env[^/]*|node_modules|\.git|\.DS_Store)(\/|$)|\.map$|^\/|\\/
+    )
+  }
+  return (file) => {
+    assert.ok(files[file]?.length, path + ' missing ' + file)
+    return Buffer.from(files[file])
+  }
+}
+
+function checkIcon(bytes, size) {
+  assert.equal(bytes.toString('ascii', 1, 4), 'PNG')
+  assert.equal(bytes.readUInt32BE(16), size)
+  assert.equal(bytes.readUInt32BE(20), size)
+}
+
+const source = readZip('source_code.zip')
+for (const path of [
+  '.nvmrc',
+  'README.md',
+  'LICENSE',
+  'PRIVACY.md',
+  'package.json',
+  'pnpm-lock.yaml',
+  'index.html',
+  'vite.config.mjs',
+  'tsconfig.json',
+  'script/build-extension.mjs',
+  'public/base.manifest.json',
+  'public/firefox.manifest.json',
+  'src/index.tsx',
+]) {
+  assert.deepEqual(source(path), readFileSync(path), 'Outdated review source file ' + path)
+}
+
+for (const platform of ['chrome', 'firefox']) {
+  const read = readZip(platform + '_extension.zip')
+  const manifest = JSON.parse(read('manifest.json').toString())
+  assert.equal(manifest.manifest_version, 3)
+  assert.equal(manifest.version, pkg.version)
+  assert.ok(manifest.description.length <= 132)
+  assert.deepEqual(manifest.chrome_url_overrides, { newtab: 'index.html' })
+  assert.deepEqual(manifest.permissions ?? [], [])
+  assert.deepEqual(manifest.optional_host_permissions, ['https://*/*'])
+  for (const origin of manifest.host_permissions) assert.match(origin, /^https:\/\/[a-z\d.-]+\/\*$/)
+  assert.match(manifest.content_security_policy.extension_pages, /^script-src 'self';/)
+  for (const size of [16, 32, 48, 128]) checkIcon(read(manifest.icons[size]), size)
+  const html = read('index.html').toString()
+  assert.ok(html.includes('<title>New Tab</title>'))
+  assert.match(html, /<script type="module"/)
+  for (const [, url] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
+    assert.match(url, /^\/(?!\/)/)
+    read(url.slice(1))
+  }
+  read('LICENSE.txt')
+  read('THIRD-PARTY-LICENSES.txt')
+  assert.deepEqual(read('background.js'), source('public/background.js'))
+  const gecko = manifest.browser_specific_settings?.gecko
+  if (platform === 'firefox') {
+    assert.deepEqual(manifest.background, { scripts: ['background.js'] })
+    assert.ok(gecko.id)
+    assert.deepEqual(gecko.data_collection_permissions.required, ['websiteContent'])
+  } else {
+    assert.deepEqual(manifest.background, { service_worker: 'background.js' })
+    assert.equal(gecko, undefined)
+  }
+  console.log('Verified ' + platform + ' ' + manifest.version)
+}
+console.log('Verified review source archive')

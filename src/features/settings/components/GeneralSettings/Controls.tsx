@@ -45,7 +45,7 @@ export function SettingsChoices<T extends string | number>({
       <div
         role="radiogroup"
         aria-label={title}
-        className="segments inline-flex w-full flex-wrap @lg:w-auto @lg:min-w-66">
+        className="segments inline-flex w-full flex-wrap @lg:w-auto @lg:min-w-68">
         {options.map((option) => (
           <label
             key={option.value}

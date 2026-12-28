@@ -10,7 +10,7 @@ const layouts = [
   { value: 'cards', label: 'Columns', icon: <FiColumns /> },
   { value: 'grid', label: 'Combined feed', icon: <FiGrid /> },
 ] as const
-const columns = [3, 4, 5, 6].map((value) => ({ value, label: String(value) }))
+const columns = [1, 2, 3, 4, 5, 6].map((value) => ({ value, label: String(value) }))
 const themes = [
   { value: 'light', label: 'Light', icon: <FiSun /> },
   { value: 'dark', label: 'Dark', icon: <FiMoon /> },

@@ -1,4 +1,5 @@
 import { FiBookmark, FiColumns, FiGrid, FiSettings } from 'react-icons/fi'
+import { SearchButton } from 'src/features/search/SearchButton'
 import { useIsMobile } from 'src/providers/useIsMobile'
 import { useUserPreferences } from 'src/stores/preferences'
 import { Brand, SkipLink } from './Brand'
@@ -25,17 +26,18 @@ export function Header({ pathname }: { pathname: string }): React.JSX.Element {
       <SkipLink />
       {mobile && <MobileNavigation current={pathname} />}
       <Brand />
-      <nav aria-label="Workspace" className="workspace-nav hidden items-center gap-0.5 md:flex">
+      <nav aria-label="Workspace" className="workspace-nav hidden items-center gap-1 md:flex">
         {destinations.map(({ path, label }) => (
           <a
             key={path}
             href={'#' + path}
             aria-current={pathname === path ? 'page' : undefined}
-            className="pressable inline-flex min-h-9 items-center rounded-full px-3 text-sm font-medium text-text-secondary hover:bg-button-bg hover:text-text-primary pointer-coarse:min-h-11">
+            className="pressable inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-medium text-text-secondary hover:bg-button-bg hover:text-text-primary pointer-coarse:min-h-11">
             {label}
           </a>
         ))}
       </nav>
+      {pathname === '/' && <SearchButton />}
       <div className="workspace-tools ml-auto flex items-center">
         {pathname === '/' && (
           <div className="segments mr-1 flex md:mr-3" role="group" aria-label="Dashboard layout">
@@ -65,7 +67,7 @@ export function Header({ pathname }: { pathname: string }): React.JSX.Element {
         <a
           href="#/settings/general"
           aria-current={pathname === '/settings/general' ? 'page' : undefined}
-          className="icon-control max-[420px]:hidden!"
+          className="icon-control max-[460px]:hidden!"
           aria-label="Settings"
           title="Settings">
           <FiSettings />

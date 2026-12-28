@@ -48,7 +48,7 @@ export function FeedItem({ item, className }: { item: FeedItemData; className?: 
         }>
         {!compact && <div className="mb-2 flex">{byline}</div>}
         <div className="flow-root flex-1">
-          <CardLink link={item.url} className="block!">
+          <CardLink readId={item.id} link={item.url} className="block!">
             {image && !compact && <ProjectImage src={image} />}
             {isRepo ? <RepoName title={item.title} /> : item.title}
           </CardLink>

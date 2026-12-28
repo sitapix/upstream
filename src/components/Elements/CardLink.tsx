@@ -1,9 +1,11 @@
+import { useReadPosts } from 'src/stores/readPosts'
 import { useUserPreferences } from 'src/stores/preferences'
 import { classes } from 'src/utils/classes'
 import { getSafeHttpUrl } from 'src/utils/UrlUtils'
 
 type ClickableItemProps = {
   link: string
+  readId?: string
   className?: string
   title?: string
   children: React.ReactNode
@@ -11,14 +13,24 @@ type ClickableItemProps = {
 
 export function ClickableItem({
   link,
+  readId,
   className,
   title,
   children,
 }: ClickableItemProps): React.JSX.Element {
   const openLinksNewTab = useUserPreferences((state) => state.openLinksNewTab)
+  const href = getSafeHttpUrl(link) ?? undefined
+  function markOpened() {
+    if (readId && href && !useReadPosts.getState().readPostIdSet.has(readId))
+      useReadPosts.getState().markAsRead(readId)
+  }
   return (
     <a
-      href={getSafeHttpUrl(link) ?? undefined}
+      href={href}
+      onClick={markOpened}
+      onAuxClick={(event) => {
+        if (event.button === 1) markOpened()
+      }}
       title={title}
       className={className}
       target={openLinksNewTab ? '_blank' : '_self'}

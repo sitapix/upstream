@@ -9,7 +9,8 @@ export const MENU_CLASS = 'source-menu text-text-primary!'
 export function PopupMenu(props: MenuProps) {
   return (
     <Menu
-      portal
+      portal={{ target: document.getElementById('menus') }}
+      unmountOnClose
       transition
       align="end"
       gap={5}

@@ -19,3 +19,6 @@ jobs:
       - run: pnpm build:web
       - run: pnpm build:chrome
       - run: pnpm build:firefox
+      - run: pnpm verify:release
+      - run: pnpm exec playwright install --with-deps --no-shell chromium
+      - run: pnpm test:chrome

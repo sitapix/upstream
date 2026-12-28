@@ -1,12 +1,14 @@
 # Feed sources and rankings
 
-Choose **Feed** to alternate between sources and skip duplicate links. Most active feeds refresh every 15 minutes.
+Choose **Feed** to alternate between sources and skip duplicate links. Most active feeds refresh every 15 minutes. Use **Refresh feeds** to check the active sources sooner. If a request fails, **Try again** retries it. If site access is missing, **Allow access** requests permission for the listed sites.
+
+Press **/** to search selected feeds and bookmarks, including read posts. Words can match different parts of a result, such as a title and a domain. Search uses the current topics and source filters. Opening search can load selected feeds that have not appeared on screen yet. Your search text stays local.
 
 Pick a topic in **Settings → Topics** to filter DEV.to and Medium. On Hashnode and freeCodeCamp, matches appear first.
 
 ## Add an RSS or Atom feed
 
-Paste a public HTTPS URL into **Settings → Sources → Add RSS feed**.
+Paste a public HTTPS URL into **Settings → Sources → Add RSS feed**. Avoid private addresses or links containing tokens. Use **Selected** to review the feeds on your dashboard and **Done** to return to it.
 
 Grant the extension [access to the feed's host](https://developer.chrome.com/docs/extensions/develop/concepts/network-requests). It fetches feeds without credentials. In the web app, the publisher must allow cross-origin requests.
 

@@ -14,7 +14,7 @@ function RepoItem({ item }: { item: Repository }): React.JSX.Element {
       item={item}
       details={repoDetails(item)}
       metadata={!compact && <RepoStats item={item} />}>
-      <CardLink link={item.url}>
+      <CardLink readId={item.id} link={item.url}>
         <RepoName title={item.title} />
       </CardLink>
       {item.pace && <PaceBadge pace={item.pace} unit="stars" />}

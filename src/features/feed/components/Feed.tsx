@@ -1,4 +1,11 @@
 import { usePagedList } from 'src/components/List/usePagedList'
+import {
+  FeedNotice,
+  FeedRetry,
+  NoUnread,
+  OfflineEmpty,
+  useOnline,
+} from 'src/components/List/FeedStatus'
 import { Placeholder } from 'src/components/List/Placeholder'
 import { useGetFeed } from '../api/getFeed'
 import { FeedItem } from './FeedItem'
@@ -8,10 +15,25 @@ const FEED_LAYOUT_CLASS =
 const FEED_ITEM_CLASS = 'min-w-0 overflow-hidden rounded-2xl border border-card-border bg-card-bg'
 
 export default function Feed() {
-  const { data: feed, isLoading, error } = useGetFeed()
+  const { data: feed, isLoading, error, failed, sites } = useGetFeed()
+  const online = useOnline()
   const { visible, nextPage } = usePagedList(feed, 21)
 
-  if (error) return <p className="p-6 text-center">{error}</p>
+  if (!online && !feed.length) return <OfflineEmpty />
+  if (error)
+    return (
+      <div role="status" className="m-auto p-6 text-center">
+        <p>
+          {sites.length
+            ? 'Allow access to read ' + sites.map((site) => new URL(site).hostname).join(', ') + '.'
+            : error}
+        </p>
+        {failed.length > 0 && <FeedRetry sites={sites} />}
+        <a href="#/settings/sources" className="block py-2 font-medium text-accent hover:underline">
+          Manage sources
+        </a>
+      </div>
+    )
   if (isLoading) {
     return (
       <div className={`${FEED_LAYOUT_CLASS} overflow-hidden`}>
@@ -24,20 +46,19 @@ export default function Feed() {
     )
   }
 
-  if (!visible.length) {
-    return (
-      <p role="status" className="m-auto p-4 text-text-secondary">
-        No unread posts.
-      </p>
-    )
-  }
-
   return (
-    <div className={`${FEED_LAYOUT_CLASS} app-scrollbar min-h-0 overflow-auto`}>
-      {visible.map((article) => (
-        <FeedItem item={article} key={article.id} className={FEED_ITEM_CLASS} />
-      ))}
-      {nextPage && <div ref={nextPage} aria-hidden="true" className="col-span-full h-px" />}
-    </div>
+    <>
+      <FeedNotice failed={failed} sites={sites} />
+      {!visible.length ? (
+        <NoUnread />
+      ) : (
+        <div className={`${FEED_LAYOUT_CLASS} app-scrollbar min-h-0 overflow-auto`}>
+          {visible.map((article) => (
+            <FeedItem item={article} key={article.id} className={FEED_ITEM_CLASS} />
+          ))}
+          {nextPage && <div ref={nextPage} aria-hidden="true" className="col-span-full h-px" />}
+        </div>
+      )}
+    </>
   )
 }

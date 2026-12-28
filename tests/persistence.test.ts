@@ -236,3 +236,55 @@ test('a successful retry replaces a previous import error immediately', async (t
   showToast('Imported 1 bookmark')
   assert.deepEqual(useUiStore.getState().notice, { message: 'Imported 1 bookmark', error: false })
 })
+
+test('a failed refresh does not discard a cached result or persist its error', async (t) => {
+  const { saved } = browserStorage(t)
+  const now = Date.now()
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now })
+  const client = new QueryClient()
+  const queryKey = ['direct', 'hackernews']
+  const stories = [{ id: 'cached' }]
+  persistFeedCache(client)
+  client.setQueryData(queryKey, stories)
+  t.mock.timers.tick(0)
+  await assert.rejects(
+    client.fetchQuery({
+      queryKey,
+      queryFn: async () => {
+        throw new Error('Unavailable')
+      },
+      retry: false,
+    })
+  )
+  client.setQueryData(['direct', 'other'], ['another story'])
+  t.mock.timers.tick(1000)
+  assert.equal(client.getQueryState(queryKey)?.status, 'error')
+  const restored = new QueryClient()
+  persistFeedCache(restored)
+  assert.deepEqual(restored.getQueryData(queryKey), stories)
+  assert.equal(restored.getQueryState(queryKey)?.status, 'success')
+  assert.equal(restored.getQueryState(queryKey)?.dataUpdatedAt, now)
+  assert.ok(!saved.get(FEED_CACHE_KEY)?.includes('Unavailable'))
+})
+
+test('fresh entries cannot extend a different feed past 24 hours', (t) => {
+  const { saved } = browserStorage(t)
+  const client = new QueryClient()
+  const old = ['direct', 'old']
+  const fresh = ['direct', 'new']
+  client.setQueryData(old, ['expired'], { updatedAt: Date.now() - 86_400_001 })
+  client.setQueryData(fresh, ['current'])
+  saved.set(
+    FEED_CACHE_KEY,
+    JSON.stringify({
+      buster: 'direct-feeds-v2',
+      timestamp: Date.now(),
+      clientState: dehydrate(client),
+    })
+  )
+  const restored = new QueryClient()
+  persistFeedCache(restored)
+  assert.equal(restored.getQueryData(old), undefined)
+  assert.deepEqual(restored.getQueryData(fresh), ['current'])
+  assert.ok(!saved.get(FEED_CACHE_KEY)?.includes('expired'))
+})
