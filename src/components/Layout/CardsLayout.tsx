@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { lazy, useLayoutEffect, useState } from 'react'
 import { useIsMobile } from 'src/providers/useIsMobile'
 import { useUserPreferences } from 'src/stores/preferences'

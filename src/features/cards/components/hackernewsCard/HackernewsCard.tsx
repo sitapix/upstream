@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { BiCommentDetail } from 'react-icons/bi'
 import { VscTriangleUp } from 'react-icons/vsc'
 import { Card } from 'src/components/Elements'

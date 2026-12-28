@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useQuery } from '@tanstack/react-query'
 import { Card } from 'src/components/Elements'
 import { ListComponent } from 'src/components/List'

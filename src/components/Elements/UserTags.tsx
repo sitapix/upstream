@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { MenuDivider, MenuItem, MenuRadioGroup } from '@szhsin/react-menu'
 import { FiChevronDown, FiLayers, FiPlus, FiEdit2 } from 'react-icons/fi'
 import type { Tag } from 'src/config/topics'

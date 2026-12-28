@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useEffect, useId, useRef } from 'react'
 import { ArticleCard } from 'src/features/cards/components/ArticleCard'
 import { type ColumnDrag, ColumnMoveContext } from 'src/providers/ColumnMoveContext'

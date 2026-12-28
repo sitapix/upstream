@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react'
 import { Spinner, showToast } from 'src/components/Elements'
 import { addCustomFeed } from 'src/features/sources/queries'

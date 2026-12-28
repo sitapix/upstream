@@ -1,3 +1,7 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
+import { useState } from 'react'
+import { ConfirmModal } from 'src/components/Elements/Modal/ConfirmModal'
+import { useReadPosts } from 'src/stores/readPosts'
 import { FiColumns, FiGrid, FiMonitor, FiMoon, FiSun } from 'react-icons/fi'
 import { Footer } from 'src/components/Layout/Footer'
 import { SettingsContentLayout } from 'src/components/Layout/SettingsContentLayout'
@@ -19,6 +23,8 @@ const themes = [
 
 export default function GeneralSettings(): React.JSX.Element {
   const mobile = useIsMobile()
+  const hasHistory = useReadPosts((state) => state.readPostIds.length > 0)
+  const [confirmClear, setConfirmClear] = useState(false)
   const preferences = useUserPreferences()
 
   return (
@@ -66,6 +72,29 @@ export default function GeneralSettings(): React.JSX.Element {
           checked={preferences.listingMode === 'compact'}
           onChange={(checked) => preferences.setListingMode(checked ? 'compact' : 'normal')}
         />
+        <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+          <div>
+            Reading history
+            <p className="mt-0.5 text-xs text-text-secondary">
+              {hasHistory ? 'Read marks stay in this browser.' : 'No stories marked as read.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={!hasHistory}
+            onClick={() => setConfirmClear(true)}
+            className="pressable min-h-11 rounded-full bg-button-bg px-5 text-sm font-medium hover:bg-button-bg-hover disabled:opacity-50">
+            Clear read history
+          </button>
+          <ConfirmModal
+            showModal={confirmClear}
+            title="Clear read history?"
+            confirmLabel="Clear history"
+            description="All stories will appear unread again in this browser. Your bookmarks and feeds will stay in place."
+            onClose={() => setConfirmClear(false)}
+            onConfirm={() => useReadPosts.getState().clearHistory()}
+          />
+        </div>
       </section>
       <Footer />
     </SettingsContentLayout>

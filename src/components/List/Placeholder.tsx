@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 export const Placeholder = () => {
   return (
     <div className="animate-pulse snap-start px-4 pb-6 pt-4">

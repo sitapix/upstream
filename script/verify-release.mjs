@@ -28,6 +28,7 @@ for (const path of [
   '.nvmrc',
   'README.md',
   'LICENSE',
+  'NOTICE',
   'PRIVACY.md',
   'package.json',
   'pnpm-lock.yaml',
@@ -38,14 +39,22 @@ for (const path of [
   'public/base.manifest.json',
   'public/firefox.manifest.json',
   'src/index.tsx',
+  'src/utils/profileStorage.ts',
+  'src/stores/readPosts.ts',
 ]) {
   assert.deepEqual(source(path), readFileSync(path), 'Outdated review source file ' + path)
 }
 
+const base = JSON.parse(source('public/base.manifest.json').toString())
+assert.equal(base.name, JSON.parse(source('public/web_manifest.json').toString()).name)
+assert.ok(base.name.length <= 45)
 for (const platform of ['chrome', 'firefox']) {
   const read = readZip(platform + '_extension.zip')
   const manifest = JSON.parse(read('manifest.json').toString())
   assert.equal(manifest.manifest_version, 3)
+  assert.equal(manifest.name, base.name)
+  assert.equal(manifest.description, base.description)
+  assert.equal(manifest._comment, undefined)
   assert.equal(manifest.version, pkg.version)
   assert.ok(manifest.description.length <= 132)
   assert.deepEqual(manifest.chrome_url_overrides, { newtab: 'index.html' })
@@ -69,8 +78,10 @@ for (const platform of ['chrome', 'firefox']) {
     assert.match(url, /^\/(?!\/)/)
     read(url.slice(1))
   }
-  read('LICENSE.txt')
-  read('THIRD-PARTY-LICENSES.txt')
+  assert.deepEqual(read('LICENSE.txt'), source('LICENSE'))
+  assert.deepEqual(read('NOTICE.txt'), source('NOTICE'))
+  const licenses = read('THIRD-PARTY-LICENSES.txt').toString()
+  assert.ok(licenses.includes('@noble/ciphers') && licenses.includes('@noble/hashes'))
   assert.deepEqual(read('background.js'), source('public/background.js'))
   const gecko = manifest.browser_specific_settings?.gecko
   if (platform === 'firefox') {
@@ -88,7 +99,8 @@ console.log('Verified review source archive')
 if (existsSync('docs/store/README.md')) {
   const assets = readZip('store_assets.zip')
   const listing = assets('docs/store/README.md').toString()
-  const base = JSON.parse(source('public/base.manifest.json').toString())
+  assert.ok(listing.includes(base.name))
+  assert.deepEqual(assets('NOTICE'), source('NOTICE'))
   assert.equal(listing, readFileSync('docs/store/README.md', 'utf8'))
   assert.ok(
     listing.includes(base.description) && listing.includes('Release notes for ' + pkg.version)

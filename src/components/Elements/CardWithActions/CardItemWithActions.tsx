@@ -1,8 +1,9 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { type ComponentProps, useState } from 'react'
 import { FiBookmark } from 'react-icons/fi'
 import type { BookmarkedPost } from 'src/features/bookmarks/types'
 import { removeBookmark, useBookmarks } from 'src/stores/bookmarks'
-import { useReadPosts } from 'src/stores/readPosts'
+import { readKey, useReadPosts } from 'src/stores/readPosts'
 import type { BaseEntry } from 'src/types'
 import { classes } from 'src/utils/classes'
 import { getSafeHttpUrl } from 'src/utils/UrlUtils'
@@ -43,7 +44,7 @@ export function CardItemWithActions({
   const isBookmarked = useBookmarks(
     (state) => !renderAction && state.userBookmarks.some((bookmark) => bookmark.url === url)
   )
-  const isRead = useReadPosts((state) => state.readPostIdSet.has(item.id))
+  const isRead = useReadPosts((state) => state.readPostIdSet.has(readKey(item.id)))
   const bookmarkLabel = isBookmarked ? 'Remove bookmark' : 'Bookmark post'
 
   function toggleRead() {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test, { type TestContext } from 'node:test'
 import { useBookmarks } from '../src/stores/bookmarks'
 import { useUserPreferences } from '../src/stores/preferences'
-import { useReadPosts } from '../src/stores/readPosts'
+import { readKey, useReadPosts } from '../src/stores/readPosts'
 import { createSharedStore } from '../src/stores/sharedStore'
 import { useUiStore } from '../src/stores/ui'
 import { pendingPrefix } from '../src/utils/LocalStateStorage'
@@ -148,8 +148,11 @@ test('bookmark removals and unread marks survive a different tab adding new entr
   useReadPosts.getState().markAsRead('c')
   await finish()
   assert.deepEqual(JSON.parse(data.bookmarks_storage).state.userBookmarks, [b, c])
-  assert.deepEqual(JSON.parse(data.read_post_ids_storage).state.readPostIds, ['b', 'c'])
-  assert.deepEqual([...useReadPosts.getState().readPostIdSet], ['b', 'c'])
+  assert.deepEqual(
+    JSON.parse(data.read_post_ids_storage).state.readPostIds,
+    ['b', 'c'].map(readKey)
+  )
+  assert.deepEqual([...useReadPosts.getState().readPostIdSet], ['b', 'c'].map(readKey))
 })
 
 test('settings, sources and drag targets merge by field and source identity', async (t) => {
@@ -257,4 +260,50 @@ test('a blocked edit is retried alongside new changes without replacing another 
   first.getState().increment()
   await finish()
   assert.equal(JSON.parse(data.counter).state.count, 3)
+})
+
+test('read history upgrades old snapshots and interrupted edits once, retaining no article URLs', async (t) => {
+  const { data, finish, waiting } = browser(t)
+  const name = useReadPosts.storageKey
+  const saved = 'devto:https://example.org/a?query=private'
+  const old = 'github:https://example.org/b'
+  const added = 'rss:https://example.org/c'
+  const applied = pendingPrefix(name, 1) + '1:applied'
+  data[name] = JSON.stringify({
+    state: { readPostIds: [saved, old] },
+    version: 1,
+    applied: [applied],
+  })
+  data[applied] = JSON.stringify({ id: saved, read: false })
+  data[pendingPrefix(name, 0) + '2:a'] = JSON.stringify({ id: old, read: false })
+  data[pendingPrefix(name, 1) + '3:b'] = JSON.stringify({ id: added, read: true })
+  data[pendingPrefix(name, 1) + '4:c'] = JSON.stringify({
+    id: 'reddit:https://example.org',
+    read: true,
+  })
+  useReadPosts.rehydrate()
+  assert.deepEqual(useReadPosts.getState().readPostIds, [saved, added].map(readKey))
+  assert.equal(waiting.length, 1)
+  await finish()
+  assert.equal(JSON.parse(data[name]).version, 2)
+  assert.ok(!JSON.stringify(data).includes('example.org'))
+  assert.equal(Object.keys(data).filter((key) => key.includes(':pending:')).length, 0)
+  useReadPosts.rehydrate()
+  assert.deepEqual(useReadPosts.getState().readPostIds, [saved, added].map(readKey))
+  useReadPosts.getState().clearHistory()
+  useReadPosts.getState().markAsRead(old)
+  assert.ok(!JSON.stringify(data).includes('example.org'))
+  await finish()
+  assert.deepEqual(JSON.parse(data[name]).state.readPostIds, [readKey(old)])
+})
+
+test('closing the first tab with only an old pending read still migrates that story', async (t) => {
+  const { data, finish } = browser(t)
+  const name = useReadPosts.storageKey
+  const id = 'devto:https://example.org/a'
+  data[pendingPrefix(name, 1) + '1:closed'] = JSON.stringify({ id, read: true })
+  useReadPosts.rehydrate()
+  await finish()
+  assert.deepEqual(JSON.parse(data[name]).state.readPostIds, [readKey(id)])
+  assert.equal(JSON.stringify(data).includes('example.org'), false)
 })

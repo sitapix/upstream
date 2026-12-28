@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { FiChevronDown } from 'react-icons/fi'
 import { PopupMenu } from 'src/components/Elements/PopupMenu'
 import type { Tag } from 'src/config/topics'

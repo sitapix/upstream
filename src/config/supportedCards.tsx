@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { lazy } from 'react'
 import { FaDev, FaFreeCodeCamp, FaMediumM } from 'react-icons/fa'
 import { FiCheckSquare, FiLock, FiShield } from 'react-icons/fi'

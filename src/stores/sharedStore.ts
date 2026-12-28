@@ -1,4 +1,6 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import storage, { pendingPrefix, readJSON, withStorageLock } from 'src/utils/LocalStateStorage'
+import { needsProtection } from 'src/utils/profileStorage'
 import { createStore } from './store'
 import { showToast } from './ui'
 
@@ -7,6 +9,7 @@ type Options<State, Change> = {
   version?: number
   merge: (saved: unknown, current: State) => State
   migrate?: (saved: unknown, version: number) => Partial<State>
+  migrateEdit?: (change: Change) => Change | undefined
   partialize?: (state: State) => Partial<State>
   reduce: (state: State, change: Change) => Partial<State>
 }
@@ -21,10 +24,10 @@ function inBrowser(): boolean {
   return typeof window !== 'undefined' && !!window.navigator
 }
 
-function pendingKeys(prefix: string): string[] {
+function pendingKeys(prefix: string, legacyPrefixes: string[]): string[] {
   try {
     return Object.keys(window.localStorage)
-      .filter((key) => key.startsWith(prefix))
+      .filter((key) => key.startsWith(prefix) || legacyPrefixes.some((p) => key.startsWith(p)))
       .sort()
   } catch {
     return []
@@ -42,10 +45,14 @@ export function createSharedStore<State extends object, Change>(
     version = 0,
     merge,
     migrate,
+    migrateEdit,
     partialize = (state: State) => state,
     reduce,
   } = options
   const prefix = pendingPrefix(name, version)
+  const legacyPrefixes = migrateEdit
+    ? Array.from({ length: version }, (_, v) => pendingPrefix(name, v))
+    : []
   const unsaved = new Map<string, Change>()
   const initial: State = init(send, () => store.getState())
   const store = createStore(initial)
@@ -55,20 +62,29 @@ export function createSharedStore<State extends object, Change>(
   function read() {
     // List edits before reading the snapshot. If another tab consolidated them
     // in between, the snapshot includes their IDs and we won't replay them twice.
-    const keys = pendingKeys(prefix)
+    const keys = pendingKeys(prefix, legacyPrefixes)
     const edits = new Map<string, Change>()
     for (const key of keys) {
       // A subsequent edit must sort after every edit already visible to this tab.
-      const time = Number(key.slice(prefix.length).split(':', 1)[0])
+      const time = Number(key.split(':').at(-2))
       if (Number.isSafeInteger(time)) sequence = Math.max(sequence, time)
-      const change = readJSON<Change>(key)
-      if (change) edits.set(key, change)
+      const record = readJSON<Change>(key)
+      if (record) {
+        const change = migrateEdit && !key.startsWith(prefix) ? migrateEdit(record) : record
+        if (change !== undefined) edits.set(key, change)
+      }
     }
     const saved = readJSON<SavedState<State>>(name)
     if (Array.isArray(saved?.applied)) {
       for (const key of saved.applied) edits.delete(key)
     }
-    return { state: saved?.state, previous: saved?.version ?? version, edits, keys }
+    return {
+      state: saved?.state,
+      previous: saved?.version ?? (saved ? 0 : version),
+      edits,
+      keys,
+      plaintext: !!saved && needsProtection(name),
+    }
   }
 
   function apply(state: State, edits: Map<string, Change>) {
@@ -92,7 +108,7 @@ export function createSharedStore<State extends object, Change>(
     // Read again inside the lock. Never publish a snapshot captured by the caller.
     const snapshot = read()
     const { previous, keys } = snapshot
-    if (previous > version || (!keys.length && previous === version)) return
+    if (previous > version || (!keys.length && previous === version && !snapshot.plaintext)) return
     const value = JSON.stringify({
       state: partialize(restore(snapshot, initial)),
       version,
@@ -158,7 +174,7 @@ export function createSharedStore<State extends object, Change>(
       return
     }
     store.setState(next)
-    if (keys.length || (previous < version && migrate)) {
+    if (keys.length || snapshot.plaintext || (previous < version && migrate)) {
       if (inBrowser()) schedule()
       else saveSnapshot()
     }

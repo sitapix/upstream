@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useRef, useState } from 'react'
 import { FiHome, FiMenu, FiX } from 'react-icons/fi'
 import { settingsPages } from 'src/routes/settings'

@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useMemo, type ReactNode } from 'react'
 import { MAX_ITEMS_PER_CARD } from 'src/config'
 import { ClickableItem } from 'src/components/Elements/CardLink'

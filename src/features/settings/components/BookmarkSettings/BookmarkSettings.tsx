@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useRef, useState } from 'react'
 import { BsRssFill } from 'react-icons/bs'
 import { BiBookmarkMinus } from 'react-icons/bi'

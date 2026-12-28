@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { topics } from 'src/config/topics'
 
 const LANGUAGE_COLORS: Record<string, string> = {

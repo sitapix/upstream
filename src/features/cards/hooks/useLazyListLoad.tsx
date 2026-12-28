@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useLayoutEffect, useRef, useState } from 'react'
 
 export function useLazyListLoad() {

@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useState } from 'react'
 import { AiFillMobile } from 'react-icons/ai'
 import { BsFillGearFill, BsFillShieldLockFill } from 'react-icons/bs'

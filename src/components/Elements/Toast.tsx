@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useEffect, useState } from 'react'
 import { FiAlertCircle, FiCheckCircle, FiCornerUpLeft } from 'react-icons/fi'
 import { useUiStore } from 'src/stores/ui'

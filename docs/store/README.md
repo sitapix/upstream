@@ -16,7 +16,7 @@ Run `pnpm package:stores` in the checkout to prepare the extensions, reviewer so
 
 ## Listing copy for both stores
 
-**Name** Upstream
+**Name** Upstream – Developer News in Your New Tab
 
 **Summary**
 
@@ -33,20 +33,23 @@ Start with General, or pick Frontend, Backend, Mobile, DevOps, Data, Security or
 - Search topics, select the ones you care about and change them anytime. Remove a feed and undo the change in one click.
 - Preview another preset in Settings. Switching keeps your custom feeds, saved links and reading history.
 - Press / to search your feeds and bookmarks by title, topic or domain. Use the arrow keys to pick a result and Enter to open it.
-- Save links for later, hide stories you’ve read and export your bookmarks. Recent feed results stay available during outages.
+- Save links for later and export your bookmarks. Read recent headlines offline when a publisher is unavailable.
+- Open a story to mark it as read. Choose Unread to hide stories you’ve opened. You can clear read history anytime in General settings.
 - Reorder columns, adjust reading density and switch between light, dark and system themes.
 
 No sign-in, ads or analytics. Your address bar and default search engine stay the same.
 
-Search runs locally. Your setup choices, settings, saved links and read status stay in this browser. Upstream requests public feeds from your selected publishers and APIs, including topic or language filters and public story IDs when needed. Some sources and custom feeds ask for optional site access. You can decline and keep reading other feeds. Choosing an online calendar sends the public event details to that service.
+Search stays in your browser. Upstream encrypts your settings, bookmarks and cached feeds in this profile. To remember what you’ve read, it keeps up to 5,000 encrypted story codes locally. Upstream never reads your browser history or sends your read list anywhere.
+
+Upstream requests public feeds directly from your chosen publishers and APIs. Requests can include topic or language filters, custom feed addresses and public story IDs. Some sources and custom feeds ask for optional site access. You can decline and keep reading other feeds. Choosing an online calendar sends the public event details to that service.
 
 Upstream is an independent open-source project based on Hackertab. It is unaffiliated with the publishers it displays.
 
 **Suggested categories** Developer Tools on Chrome and News, RSS & Blogs on Firefox. Use English for this release.
 
-**Release notes for 2.3.0**
+**Release notes for 2.3.1**
 
-Each developer focus now starts with a different set of feeds. Build a dashboard from scratch with Custom or choose Everything and narrow it down. Setup remembers unfinished choices. Preview another preset in Settings, undo source removals and manage topics in bulk. New feeds include DuckDB Blog, Krebs on Security and Schneier on Security. Existing dashboards keep their selections.
+Upstream now encrypts saved settings, bookmarks, custom feeds and offline content in your browser. Read marks use codes derived from each story instead of keeping links in your read list. Existing marks carry over automatically. Choose Settings → General settings → Clear read history to start fresh without losing bookmarks or changing feeds.
 
 ## Listing artwork
 
@@ -78,7 +81,17 @@ Replace the new tab with a customizable reading dashboard for developer news, pr
 
 **Remote code** No. Scripts, styles, parsers and the new tab page ship in the ZIP. Remote inputs consist of JSON, RSS and Atom data. Upstream displays text and links, ignores remote images and never executes publisher code.
 
-**Data usage** Review the [Chrome privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) against the [policy](https://github.com/sitapix/upstream/blob/main/PRIVACY.md). Disclose website content, including public headlines, identifiers and links. The extension passes public story IDs back to the Hacker News API. Requests for selected feeds may include topics, programming languages, time ranges and user-supplied feed addresses. Online calendar links pass public event details to the chosen provider. The extension does not transmit local search text, reading history or saved links. It has no analytics or advertising service. Review the Limited Use certifications in the live form.
+**Data usage**
+
+Review the live [Chrome privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) against the [published policy](https://github.com/sitapix/upstream/blob/main/PRIVACY.md). [Google includes local handling](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq) in its disclosure requirements. Account for the following categories even when information stays on the device.
+
+| Category | Scope |
+| --- | --- |
+| Website content | Public feed titles, excerpts, links and IDs, user-supplied feed addresses, cached results and saved links. Requests can include a chosen topic, language or time range. Hacker News receives public story IDs. An online calendar receives public event details only when chosen. |
+| User activity | Opening a story in the dashboard or marking it read updates local read status. Upstream does not track other clicks, keystrokes or activity on websites. |
+| Web history | Limited to stories opened or marked read in Upstream. It processes the story link locally and keeps up to 5,000 encrypted hashes for read status. It has no access to the browser’s history database. |
+
+Search text, the bookmark list and read marks stay local. Upstream has no analytics, advertising or developer-operated collection service. Review the Limited Use certifications and confirm these explanations match the current form before submitting.
 
 ## Firefox and reviewer notes
 
@@ -88,7 +101,9 @@ Submit for desktop Firefox 142 or newer. The manifest declares `websiteContent` 
 
 No login or API key is needed. Open a new tab, choose Custom and check a feed. Reload the tab to verify the draft. Switch to General and choose Open dashboard. Switch between Columns and Feed. Save a link and press / to find it. Remove a source from its column menu and choose Undo. In Topics, try Select all, Clear all and search. Under Settings → Presets, preview a different selection and cancel the confirmation to keep the dashboard.
 
-Choose Sources, search for Lobsters and select it. Decline access to verify other feeds still work. Select it again, allow access and choose Done to read it. Adding a custom RSS or Atom feed requests access to its host and validates the address.
+In Columns, choose Sources and search for Krebs on Security. Select it and decline access. The source stays off and the other feeds remain available. Select it again, allow access and choose Done. Open the column counter (Jump to source) and choose Krebs on Security to bring its column into view. Adding a custom RSS or Atom feed requests access to its host and validates the address.
+
+Open a story and return to the dashboard. Choose Unread to hide it. Go to Settings → General settings → Clear read history and confirm. The story reappears and saved bookmarks remain. Read status stays local. When upgrading, the add-on converts older URL-based IDs to SHA-256 hashes. Local records use AES-256-GCM with a key derived from a non-exportable Web Crypto key in this profile’s IndexedDB. The browser can restore the same data across tabs and restarts.
 
 The included source README explains how to reproduce the minified Vite build with Node.js 26.15.1 and pnpm 12.29.0. Run `pnpm install --frozen-lockfile`, then `pnpm build:firefox`. Compare `dist/firefox` with the uploaded package. See [Mozilla's source submission instructions](https://extensionworkshop.com/documentation/publish/source-code-submission/).
 

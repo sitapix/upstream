@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useDeferredValue, useEffect, useSyncExternalStore } from 'react'
 import { App } from 'src/App'
 import { AppLayout } from 'src/components/Layout/AppLayout'

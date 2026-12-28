@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { MenuDivider, MenuHeader, MenuItem } from '@szhsin/react-menu'
 import { FiCheck, FiCopy, FiMoreHorizontal } from 'react-icons/fi'
 import { MENU_ITEM_CLASS, PopupMenu } from '../PopupMenu'

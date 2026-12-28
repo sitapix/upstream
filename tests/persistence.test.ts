@@ -4,7 +4,7 @@ import { dehydrate, QueryClient } from '@tanstack/react-query'
 import { persistFeedCache } from '../src/lib/feedCache'
 import { useBookmarks } from '../src/stores/bookmarks'
 import { useUserPreferences } from '../src/stores/preferences'
-import { useReadPosts } from '../src/stores/readPosts'
+import { readKey, useReadPosts } from '../src/stores/readPosts'
 import { restorePreferences } from '../src/stores/restorePreferences'
 import { showToast, useUiStore } from '../src/stores/ui'
 import localStateStore, { FEED_CACHE_KEY, syncLocalStores } from '../src/utils/LocalStateStorage'
@@ -133,10 +133,14 @@ test('a tab sees the new read lookup in the same notification as the IDs', (t) =
   const notified: string[][] = []
   t.after(useReadPosts.subscribe((state) => notified.push([...state.readPostIdSet])))
   const key = 'read_post_ids_storage'
-  fromOtherTab(key, { readPostIds: [null, 'a', 'a'] }, useReadPosts.version)
-  assert.deepEqual(notified, [['a']])
+  fromOtherTab(
+    key,
+    { readPostIds: [null, 'malformed', readKey('a'), readKey('a')] },
+    useReadPosts.version
+  )
+  assert.deepEqual(notified, [[readKey('a')]])
   useReadPosts.getState().markAsRead('b')
-  assert.deepEqual(JSON.parse(saved.get(key)!).state.readPostIds, ['a', 'b'])
+  assert.deepEqual(JSON.parse(saved.get(key)!).state.readPostIds, ['a', 'b'].map(readKey))
   stop()
   fromOtherTab(key, { readPostIds: [] }, useReadPosts.version)
   assert.equal(notified.length, 2)

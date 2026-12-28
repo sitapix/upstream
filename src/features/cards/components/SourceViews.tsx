@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { MenuItem, MenuRadioGroup } from '@szhsin/react-menu'
 import { FiChevronDown } from 'react-icons/fi'
 import { MENU_ITEM_CLASS, PopupMenu } from 'src/components/Elements/PopupMenu'

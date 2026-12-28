@@ -1,4 +1,5 @@
 {
+  "_comment": "Modified by the Upstream project from Hackertab (Apache-2.0).",
   "minimum_chrome_version": "123",
   "background": {
     "service_worker": "background.js"

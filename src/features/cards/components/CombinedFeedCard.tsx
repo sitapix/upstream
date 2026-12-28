@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { Card } from 'src/components/Elements'
 import { FeedNotice } from 'src/components/List/FeedStatus'
 import { ListComponent } from 'src/components/List'

@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 export type SelectedCard = {
   id: number
   name: string

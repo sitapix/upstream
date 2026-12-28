@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { MenuItem } from '@szhsin/react-menu'
 import { IoIosPin } from 'react-icons/io'
 import { LiaCalendarPlus } from 'react-icons/lia'

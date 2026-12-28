@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { newBookmarks } from 'src/features/bookmarks/importBookmarks'
 import type { BookmarkedPost } from 'src/features/bookmarks/types'
 import { getSafeHttpUrl } from 'src/utils/UrlUtils'

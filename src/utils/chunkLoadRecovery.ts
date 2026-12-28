@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 const RELOAD_STORAGE_KEY = 'upstream:chunk-load-reload'
 
 export const isChunkLoadError = (error: unknown): boolean => {

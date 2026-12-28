@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import type { ReactNode } from 'react'
 
 type ToggleProps = {

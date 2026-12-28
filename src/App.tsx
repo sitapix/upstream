@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { lazy, useMemo } from 'react'
 import { UserTags } from 'src/components/Elements/UserTags'
 import { CardsLayout } from 'src/components/Layout/CardsLayout'

@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { QueryClient } from '@tanstack/react-query'
 import { persistFeedCache } from './feedCache'
 

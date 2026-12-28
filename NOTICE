@@ -1,0 +1,17 @@
+Upstream – Developer News in Your New Tab
+Modified by the Upstream project from Hackertab, version 2.0.2.
+Hackertab copyright 2021 Mehdi Sakout and contributors.
+https://github.com/medyo/hackertab.dev
+
+Upstream changes the dashboard, onboarding, feed sources, local storage,
+permissions, settings, search and build process. Its bundled JavaScript,
+styles, HTML and browser manifests include these changes.
+
+The Upstream project also changed the inherited build and packaging
+configuration, including .nvmrc, .prettierrc, package.json, tsconfig.json,
+vite.config.mjs and the source manifests in public/. Upstream supplies
+replacement icons and screenshots.
+
+See the Apache License, Version 2.0, in LICENSE (LICENSE.txt in the browser
+packages). Bundled dependencies have their own license terms, reproduced
+in THIRD-PARTY-LICENSES.txt in each browser package.

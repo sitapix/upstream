@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import React from 'react'
 import { Spinner } from 'src/components/Elements/Spinner'
 import { Toast } from 'src/components/Elements/Toast'

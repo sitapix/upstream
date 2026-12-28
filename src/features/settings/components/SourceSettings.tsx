@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useMemo, useState } from 'react'
 import { FaBuilding, FaEnvelope, FaRss, FaUsers } from 'react-icons/fa'
 import { FiCheck } from 'react-icons/fi'

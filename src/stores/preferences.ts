@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { addTopics, type Tag } from 'src/config/topics'
 import type { SetupDraft } from 'src/features/onboarding/types'
 import { articleTopic } from 'src/features/sources/articleSettings'

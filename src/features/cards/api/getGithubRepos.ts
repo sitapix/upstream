@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useQueries } from '@tanstack/react-query'
 import { prioritize } from 'src/features/sources/articleSettings'
 import {

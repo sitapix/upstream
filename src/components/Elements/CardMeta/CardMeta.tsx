@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { classes } from 'src/utils/classes'
 import { relativeTime } from 'src/utils/relativeTime'
 

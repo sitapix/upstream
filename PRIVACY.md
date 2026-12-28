@@ -1,14 +1,22 @@
 # Upstream privacy policy
 
-Updated December 28, 2026 for Upstream 2.3.0 on Chrome and Firefox.
+Updated December 28, 2026 for Upstream 2.3.1 on Chrome and Firefox.
 
 Upstream replaces your new tab with a reading dashboard. It has no account system, advertising, analytics or developer-operated data collection service. The developer does not receive your reading activity, sell your data or use it for profiling. Upstream uses information only to provide the features described here. Its use of information complies with the Chrome Web Store User Data Policy, including the Limited Use requirements.
 
 ## What stays in your browser
 
-Upstream saves unfinished setup choices in this browser profile so you can return later. When you open your first dashboard, Upstream saves the sources and topics you chose and clears the drafts. It also stores your settings, custom feed URLs, saved stories and up to 5,000 read story IDs in this profile. It caches recent feed results so they can load quickly and remain available offline. It discards results older than 24 hours the next time it loads or writes the cache.
+Upstream saves your setup choices as you go. When you open the dashboard, your chosen sources and topics replace the draft. It keeps your settings, custom feed addresses and bookmarks in the same browser profile. A bookmark includes the article title, link and source.
 
-Search runs locally. Upstream does not send your search text, bookmarks or read status to publishers. It does not inspect your browser history, browser bookmarks, open tabs or the contents of pages you visit.
+When you open a story in Upstream or mark it as read, Upstream converts its identifier, which can include the source and link, into a fixed-length code called a hash. The read list keeps up to 5,000 of these codes so you can hide stories you have read. The codes contain no readable article URLs or query strings. Each new read mark beyond the limit replaces the oldest one. The marks stay until you remove them, clear the list or uninstall the extension.
+
+The feed cache contains recent headlines, links and other public feed details for faster loading and offline reading. When Upstream loads or saves the cache, it discards results older than 24 hours. Bookmarks and read marks have their own controls and do not expire with the cache.
+
+Upstream encrypts settings, drafts, custom feeds, bookmarks, read marks, pending changes and cached results on your device using AES-256-GCM. Your browser profile holds the key. Anyone who can use your unlocked profile can still open Upstream and view your dashboard. Upstream also saves the theme separately without encryption to set the page color immediately.
+
+On upgrade, Upstream converts older read identifiers, which could include article URLs and query strings, into hashes. It encrypts existing records locally as they are migrated. If the browser cannot access the key, new changes stay in the current tab.
+
+Search runs locally. Upstream does not send your search text, bookmark list or read status to publishers or the developer. It does not inspect your browser history, browser bookmarks, open tabs or the contents of pages you visit.
 
 ## What publishers receive
 
@@ -26,7 +34,9 @@ Opening a story or other external link visits that site in your browser. The sit
 
 ## Your controls
 
-Use Settings to change sources and topics, apply another preset, delete custom feeds and manage bookmarks. Previewing presets and searching the source catalog or topic list happen locally. Removing a source stops future refreshes for it. Revoke optional site permissions in your browser's extension settings. Uninstalling Upstream removes its local extension data. Exported bookmarks and downloaded calendar files remain on your device until you delete them.
+Choose Settings → General settings → Clear read history to remove all read marks without affecting your bookmarks. You can also mark individual stories unread.
+
+Use Settings to change sources and topics, apply another preset, delete custom feeds and manage bookmarks. Previewing presets and searching the source catalog or topic list happen locally. Removing a source stops future refreshes for it. Revoke optional site permissions in your browser's extension settings. Uninstalling Upstream removes its local extension data. Exported bookmarks and downloaded calendar files are ordinary, unencrypted files. They remain on your device until you delete them.
 
 ## Contact
 

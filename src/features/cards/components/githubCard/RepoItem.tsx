@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { memo } from 'react'
 import { CardItemWithActions, CardLink } from 'src/components/Elements'
 import { useCompactMode } from 'src/stores/preferences'

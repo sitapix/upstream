@@ -1,4 +1,5 @@
-import { useReadPosts } from 'src/stores/readPosts'
+// Modified by the Upstream project from Hackertab (Apache-2.0).
+import { readKey, useReadPosts } from 'src/stores/readPosts'
 import { useUserPreferences } from 'src/stores/preferences'
 import { classes } from 'src/utils/classes'
 import { getSafeHttpUrl } from 'src/utils/UrlUtils'
@@ -21,7 +22,7 @@ export function ClickableItem({
   const openLinksNewTab = useUserPreferences((state) => state.openLinksNewTab)
   const href = getSafeHttpUrl(link) ?? undefined
   function markOpened() {
-    if (readId && href && !useReadPosts.getState().readPostIdSet.has(readId))
+    if (readId && href && !useReadPosts.getState().readPostIdSet.has(readKey(readId)))
       useReadPosts.getState().markAsRead(readId)
   }
   return (

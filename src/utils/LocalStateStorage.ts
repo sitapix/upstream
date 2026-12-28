@@ -1,7 +1,8 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { showToast } from 'src/stores/ui'
+import { FEED_CACHE_KEY, readRecord, removeRecord, writeRecord } from './profileStorage'
 
-// Keep the existing TanStack cache key across upgrades.
-export const FEED_CACHE_KEY = 'REACT_QUERY_OFFLINE_CACHE'
+export { FEED_CACHE_KEY }
 
 type LocalStore = {
   storageKey: string
@@ -77,7 +78,7 @@ export async function withStorageLock(name: string, save: () => void): Promise<v
 const localStateStore = {
   getItem: (name: string) => {
     try {
-      return window.localStorage.getItem(name) || null
+      return readRecord(name) || null
     } catch {
       return null
     }
@@ -89,14 +90,14 @@ const localStateStore = {
   ) => {
     if (typeof window === 'undefined') return false
     try {
-      window.localStorage.setItem(name, value)
+      writeRecord(name, value)
       return true
     } catch (error) {
       // Make room for user data by discarding only the regenerable feed cache.
       if (error instanceof DOMException && error.name === 'QuotaExceededError') {
         try {
-          window.localStorage.removeItem(FEED_CACHE_KEY)
-          window.localStorage.setItem(name, value)
+          removeRecord(FEED_CACHE_KEY)
+          writeRecord(name, value)
           return true
         } catch {
           // The browser may still have too little space for the new value.
@@ -108,7 +109,7 @@ const localStateStore = {
   },
   removeItem: (name: string) => {
     try {
-      window.localStorage.removeItem(name)
+      removeRecord(name)
     } catch {
       // Storage may be disabled by the browser.
     }

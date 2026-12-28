@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { MenuDivider, MenuItem } from '@szhsin/react-menu'
 import { useLayoutEffect, useState } from 'react'
 import { FiChevronDown, FiChevronLeft, FiChevronRight, FiLayers, FiSliders } from 'react-icons/fi'

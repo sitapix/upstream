@@ -1,4 +1,5 @@
 {
+  "_comment": "Modified by the Upstream project from Hackertab (Apache-2.0).",
   "background": {
     "scripts": ["background.js"]
   },

@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 type SettingsContentLayoutProps = {
   title: string
   description: string

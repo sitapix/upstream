@@ -19,7 +19,7 @@ try {
   const errors = []
   const posts = Array.from({ length: 12 }, (_, i) => ({
     title: 'Local article ' + (i + 1),
-    url: 'https://example.org/post/' + i,
+    url: 'https://example.org/post/' + i + '?topic=test-local',
     description: 'Testing offline reading',
     tag_list: ['webdev'],
   }))
@@ -50,8 +50,28 @@ try {
   await topicSearch.fill('SQL')
   await button('Select matches').click()
   await button('Done').click()
+  // Simulate an upgrade with an interrupted edit from the previous release.
+  await page.evaluate((posts) => {
+    localStorage.read_post_ids_storage = JSON.stringify({
+      state: { readPostIds: ['devto:' + posts[0].url] },
+      version: 1,
+    })
+    localStorage['read_post_ids_storage:pending:1:1:closed'] = JSON.stringify({
+      id: 'devto:' + posts[0].url,
+      read: false,
+    })
+    localStorage['read_post_ids_storage:pending:1:2:closed'] = JSON.stringify({
+      id: 'devto:' + posts[2].url,
+      read: true,
+    })
+  }, posts)
   await page.reload()
   await button('Custom').waitFor()
+  await page.waitForFunction(
+    () =>
+      localStorage.read_post_ids_storage?.startsWith('up1.') &&
+      !Object.keys(localStorage).some((key) => key.includes(':pending:1:'))
+  )
   assert.equal(await button('Custom').getAttribute('aria-pressed'), 'true')
   assert.ok(await box(/DuckDB/).isChecked())
   await page.getByText('SQL, PostgreSQL', { exact: true }).waitFor()
@@ -112,7 +132,9 @@ try {
   await button('Open dashboard').click()
   await page.getByText(/HTTP 503/).waitFor()
   await page.waitForFunction(
-    () => JSON.parse(localStorage.preferences_storage).state.setupDraft === null
+    () =>
+      localStorage.preferences_storage?.startsWith('up1.') &&
+      !Object.keys(localStorage).some((key) => key.startsWith('preferences_storage:pending:'))
   )
   await button('Try again').click()
   const story = page.getByRole('link', { name: 'Local article 1', exact: true })
@@ -138,6 +160,8 @@ try {
   assert.equal(await page.evaluate(() => document.activeElement.tagName), 'A')
   await page.keyboard.press('Escape')
   await button('Unread').click()
+  await link('Local article 3').waitFor({ state: 'hidden' })
+  await story.waitFor()
   const opened = context.waitForEvent('page')
   await story.click()
   const article = await opened
@@ -154,12 +178,41 @@ try {
   await button('Combined feed').click()
   await story.waitFor()
   await page.waitForFunction(() =>
-    localStorage.getItem('REACT_QUERY_OFFLINE_CACHE')?.includes('Local article 1')
+    [
+      'preferences_storage',
+      'bookmarks_storage',
+      'read_post_ids_storage',
+      'REACT_QUERY_OFFLINE_CACHE',
+    ].every((name) => localStorage.getItem(name)?.startsWith('up1.'))
+  )
+  assert.doesNotMatch(
+    await page.evaluate(() => JSON.stringify(localStorage)),
+    /test-local|example\.org|Local article|unique-local-query/
   )
   await context.setOffline(true)
   await page.reload()
   await page.getByText(/Offline\. Saved stories/).waitFor()
   await story.waitFor()
+  await button('Unread').click()
+  await story.waitFor({ state: 'hidden' })
+  await link('Local article 3').waitFor({ state: 'hidden' })
+  await link('Local article 4').waitFor()
+  const settings = await context.newPage()
+  await settings.goto(page.url().split('#')[0] + '#/settings/general')
+  const clear = settings.getByRole('button', { name: 'Clear read history' })
+  await clear.click()
+  await settings.getByRole('button', { name: 'Cancel' }).click()
+  assert.ok(await clear.isEnabled())
+  await clear.click()
+  await settings.getByRole('button', { name: 'Clear history', exact: true }).click()
+  await story.waitFor()
+  await link('Local article 3').waitFor()
+  assert.ok(await clear.isDisabled())
+  await settings.close()
+  await button('Unread').click()
+  await link('Bookmarks').click()
+  await button('Remove Local article 1 from bookmarks').waitFor()
+  await link('Dashboard').click()
   await context.setOffline(false)
   await page.getByText(/Offline\. Saved stories/).waitFor({ state: 'hidden' })
   await button('Columns').click()
@@ -295,6 +348,31 @@ try {
   assert.deepEqual(await page.evaluate(() => window.requestedSites), [
     'https://www.producthunt.com/*',
   ])
+  // Only this disposable profile is used. Losing the browser key must never
+  // overwrite or downgrade an existing profile, even after another edit.
+  await page.waitForFunction(
+    () => !Object.keys(localStorage).some((key) => key.includes(':pending:'))
+  )
+  const records = () =>
+    page.evaluate(() =>
+      Object.fromEntries(Object.entries(localStorage).filter(([key]) => key.includes('_storage')))
+    )
+  const saved = await records()
+  assert.ok(saved.preferences_storage && saved.bookmarks_storage && saved.read_post_ids_storage)
+  await page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const request = indexedDB.deleteDatabase('upstream-profile')
+        request.onerror = () => reject(request.error)
+        request.onblocked = () => reject(new Error('Key database was left open'))
+        request.onsuccess = () => resolve()
+      })
+  )
+  await page.reload()
+  await page.getByText(/Could not unlock saved data/).waitFor()
+  await button('Frontend').click()
+  assert.equal(await button('Frontend').getAttribute('aria-pressed'), 'true')
+  assert.deepEqual(await records(), saved)
   assert.deepEqual(errors, [])
   console.log('Chrome smoke test passed')
 } finally {

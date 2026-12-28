@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useState } from 'react'
 import { FiArrowRight, FiCheck } from 'react-icons/fi'
 import { Button, Modal, showToast } from 'src/components/Elements'
@@ -160,7 +161,8 @@ export function HelloTab({ editing = false }: { editing?: boolean }) {
               ? 'Your browser may ask for access to ' +
                 sites.length +
                 (sites.length === 1 ? ' site.' : ' sites.')
-              : 'Upstream checks your feeds directly with publishers.'}{' '}
+              : 'Feeds load directly from publishers.'}{' '}
+          {!editing && 'Upstream remembers which stories you open only in this browser. '}
           <Privacy />
         </div>
       </div>

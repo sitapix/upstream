@@ -1,5 +1,6 @@
 import { dehydrate, hydrate, type DehydratedState, type QueryClient } from '@tanstack/react-query'
 import storage, { FEED_CACHE_KEY } from 'src/utils/LocalStateStorage'
+import { needsProtection, readRecord, writeRecord } from 'src/utils/profileStorage'
 
 const buster = 'direct-feeds-v3'
 const maxAge = 24 * 60 * 60 * 1000
@@ -29,7 +30,7 @@ export function persistFeedCache(client: QueryClient) {
   // Opening a fresh tab must not renew unrelated feeds or persist a transient
   // network failure in place of the last successful response.
   try {
-    const raw = cache.getItem(FEED_CACHE_KEY)
+    const raw = readRecord(FEED_CACHE_KEY)
     if (raw) {
       const saved = JSON.parse(raw)
       const now = Date.now()
@@ -42,8 +43,8 @@ export function persistFeedCache(client: QueryClient) {
             recent(q.state.dataUpdatedAt, now)
         )
         hydrate(client, { queries, mutations: [] })
-        if (queries.length !== state.queries.length) {
-          cache.setItem(
+        if (queries.length !== state.queries.length || needsProtection(FEED_CACHE_KEY)) {
+          writeRecord(
             FEED_CACHE_KEY,
             JSON.stringify({ ...saved, clientState: { queries, mutations: [] } })
           )
@@ -79,7 +80,7 @@ export function persistFeedCache(client: QueryClient) {
         state.fetchFailureReason = null
         state.fetchFailureCount = 0
       }
-      cache.setItem(FEED_CACHE_KEY, JSON.stringify({ buster, timestamp, clientState }))
+      writeRecord(FEED_CACHE_KEY, JSON.stringify({ buster, timestamp, clientState }))
     } catch {
       // Feed data is disposable. A full or disabled store still allows in-memory queries.
     }

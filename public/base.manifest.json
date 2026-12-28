@@ -1,6 +1,7 @@
 {
+  "_comment": "Modified by the Upstream project from Hackertab (Apache-2.0).",
   "manifest_version": 3,
-  "name": "Upstream",
+  "name": "Upstream – Developer News in Your New Tab",
   "description": "Make your new tab a developer dashboard with Hacker News, GitHub projects, engineering blogs and your own RSS feeds.",
   "chrome_url_overrides": {
     "newtab": "index.html"

@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { FiBookmark, FiColumns, FiGrid, FiSettings } from 'react-icons/fi'
 import { SearchButton } from 'src/features/search/SearchButton'
 import { useIsMobile } from 'src/providers/useIsMobile'

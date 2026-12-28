@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { ArticleCard } from 'src/features/cards/components/ArticleCard'
 import type { SupportedCardType } from 'src/types'
 

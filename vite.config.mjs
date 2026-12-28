@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
@@ -11,7 +12,10 @@ function readPublic(file) {
 }
 
 function readManifest(file) {
-  return JSON.parse(readPublic(file))
+  const manifest = JSON.parse(readPublic(file))
+  // Keep modification notices in the source and NOTICE.txt, outside browser manifest schemas.
+  delete manifest._comment
+  return manifest
 }
 
 // Emit each platform's assets directly into its output. Parallel builds never share a manifest.
@@ -23,7 +27,7 @@ function appAssets(platform) {
       if (!web) return [{ tag: 'title', children: 'New Tab' }]
       const description = 'Follow developer news and new projects from your favorite sources.'
       return [
-        { tag: 'title', children: 'Upstream — Developer news in your new tab' },
+        { tag: 'title', children: readManifest('web_manifest.json').name },
         {
           tag: 'link',
           attrs: {
@@ -47,12 +51,12 @@ function appAssets(platform) {
       const files = ['startup.js', 'logos/logoVector.svg']
       if (web) {
         const manifest = readManifest('web_manifest.json')
+        emit('web_manifest.json', JSON.stringify(manifest, null, 2))
         files.push(
           'favicon.ico',
           'logos/logo192.png',
           'logos/logo512.png',
           'robots.txt',
-          'web_manifest.json',
           ...manifest.screenshots.map(({ src }) => src.slice(1))
         )
       } else {
@@ -63,6 +67,7 @@ function appAssets(platform) {
         }
         files.push('background.js', ...Object.values(manifest.icons))
         emit('manifest.json', JSON.stringify(manifest, null, 2))
+        emit('NOTICE.txt', readFileSync(resolve(import.meta.dirname, 'NOTICE')))
         emit('LICENSE.txt', readFileSync(resolve(import.meta.dirname, 'LICENSE')))
       }
       for (const name of files) emit(name, readPublic(name))

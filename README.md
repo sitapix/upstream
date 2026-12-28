@@ -15,10 +15,10 @@ Turn a new tab into a reading list for developer news, releases and projects. Up
 - Open **Topics** to add or remove filters. **Select all** and **Clear all** work across the catalog. When you search, the controls apply only to matching topics.
 - Choose **Columns** for separate feeds or **Feed** to mix sources and skip duplicate links. Use the column counter to jump to a source, or use the left and right arrow keys to move one column at a time.
 - Press **/** on the dashboard to find stories and bookmarks. Use **↑** and **↓** to select a result, **Enter** to open it and **Esc** to close search. The query stays in your browser.
-- Opening a story marks it read. Choose **Unread** to hide read stories. Bookmark a link to keep it. You can undo a removal or export bookmarks as JSON in Settings.
+- Opening a story marks it read. Choose **Unread** to hide read stories. Use **Settings → General settings → Clear read history** to show them all again. Bookmark a link to keep it. You can undo a removal or export bookmarks as JSON in Settings.
 - The refresh button checks active feeds. Cached results stay available during outages for up to 24 hours. Opening the original article still needs an internet connection.
 
-The default selection needs no website permissions. Upstream loads public APIs and RSS or Atom feeds from the sources you choose. It keeps searches local and displays stories without remote images.
+The default selection needs no website permissions. Upstream loads public APIs and RSS or Atom feeds from the sources you choose. It keeps searches local and displays stories without remote images. Upstream encrypts your settings, saved links, read marks and offline cache in this browser profile. The read list holds up to 5,000 story hashes.
 
 Read [how feeds and rankings work](docs/feeds.md) and the [privacy policy](PRIVACY.md) for details about local storage, publishers and network requests.
 
@@ -31,7 +31,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the URL Vite prints. The dev and preview servers relay a fixed set of feeds for the web app. Serving only the static files can leave some feeds unavailable. Extensions fetch directly from publishers.
+Open the localhost URL Vite prints. For a hosted web app, use HTTPS so Web Crypto can unlock local storage. The dev and preview servers relay a fixed set of feeds for the web app. Serving only the static files can leave some feeds unavailable. Extensions fetch directly from publishers.
 
 ## Build and test
 
@@ -49,7 +49,7 @@ Open the URL Vite prints. The dev and preview servers relay a fixed set of feeds
 
 Open a new tab. If another extension controls new tabs, disable it in the test profile first. The Upstream toolbar button also opens the dashboard.
 
-To test the built Chrome extension in an isolated Chromium profile, run `pnpm exec playwright install --no-shell chromium` once, then `pnpm test:chrome`. Set `CHROMIUM_PATH` to use an existing Playwright Chromium executable. The smoke test covers setup drafts, preset changes, topic selection, source removal and undo, publisher requests, optional permissions, error recovery, offline reading, search and bookmarks with fixture responses. It also verifies that a headline containing HTML appears as literal text and that the extension blocks raw HTML assignments to standard and custom elements.
+To test the built Chrome extension in an isolated Chromium profile, run `pnpm exec playwright install --no-shell chromium` once, then `pnpm test:chrome`. Set `CHROMIUM_PATH` to use an existing Playwright Chromium executable. The smoke test covers setup drafts, preset changes, topic selection, source removal and undo, publisher requests, optional permissions, error recovery, encrypted storage, read-history migration, clearing read marks across tabs, offline reading, search and bookmarks with fixture responses. It also verifies that a headline containing HTML appears as literal text and that the extension blocks raw HTML assignments to standard and custom elements.
 
 See the [submission guide](docs/store/README.md) for listing copy, screenshots, permissions and reviewer notes.
 
@@ -66,4 +66,4 @@ The install needs access to the npm registry. The build needs no environment var
 
 ## Credits and license
 
-Upstream builds on [Hackertab](https://github.com/medyo/hackertab.dev) by Mehdi Sakout and contributors. See the [Apache License, Version 2.0](LICENSE). Extension packages include the license and bundled dependency notices.
+Upstream is a modified version of [Hackertab](https://github.com/medyo/hackertab.dev) by Mehdi Sakout and contributors. Both extension packages include the [Apache License, Version 2.0](LICENSE), a [notice of changes](NOTICE) and the bundled dependency licenses.

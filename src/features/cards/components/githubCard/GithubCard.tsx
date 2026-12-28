@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { MenuHeader } from '@szhsin/react-menu'
 import { VscRepoForked, VscStarFull } from 'react-icons/vsc'
 import { Card } from 'src/components/Elements'

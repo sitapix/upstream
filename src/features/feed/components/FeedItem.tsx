@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { BsRssFill } from 'react-icons/bs'
 import { CardItemWithActions, CardLink, PostTime, tagLabel } from 'src/components/Elements'
 import { cardsByName } from 'src/config/supportedCards'

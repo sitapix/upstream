@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useId, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { FiX } from 'react-icons/fi'
 import { classes } from 'src/utils/classes'

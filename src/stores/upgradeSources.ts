@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import type { Tag } from 'src/config/topics'
 import type { UserPreferencesState } from './preferences'
 import { restoreCards } from './restorePreferences'
@@ -13,12 +14,8 @@ const retired = new Set([
   'hashnode',
 ])
 
-export function upgradeReadHistory(saved: unknown) {
-  const ids = (saved as { readPostIds?: unknown } | undefined)?.readPostIds
-  if (!Array.isArray(ids)) return {}
-  return {
-    readPostIds: ids.filter((id) => typeof id === 'string' && !retired.has(id.split(':', 1)[0])),
-  }
+export function retainedStoryId(id: unknown): id is string {
+  return typeof id === 'string' && !retired.has(id.split(':', 1)[0])
 }
 
 // Retain custom feeds, even when their names match former built-in sources.

@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { FiCheck } from 'react-icons/fi'
 import { IoIosClose } from 'react-icons/io'
 import type { Option } from 'src/types'

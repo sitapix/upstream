@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { FiMoon, FiSun } from 'react-icons/fi'
 import { Brand, SkipLink } from 'src/components/Layout/Brand'
 import { useUserPreferences } from 'src/stores/preferences'

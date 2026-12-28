@@ -1,3 +1,4 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { Modal } from './Modal'
 
 type ConfirmModalProps = {
@@ -5,6 +6,7 @@ type ConfirmModalProps = {
   title: string
   description: string
   onClose: () => void
+  confirmLabel?: string
   onConfirm: () => void
 }
 
@@ -13,6 +15,7 @@ export function ConfirmModal({
   title,
   description,
   onClose,
+  confirmLabel = 'Delete',
   onConfirm,
 }: ConfirmModalProps) {
   return (
@@ -29,7 +32,7 @@ export function ConfirmModal({
           type="submit"
           onClick={onConfirm}
           className="pressable min-h-11 rounded-full bg-red-700 px-5 text-sm font-semibold text-white hover:bg-red-800">
-          Delete
+          {confirmLabel}
         </button>
       </form>
     </Modal>

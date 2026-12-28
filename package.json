@@ -1,6 +1,7 @@
 {
+  "_comment": "Modified by the Upstream project from Hackertab (Apache-2.0).",
   "name": "upstream",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "private": false,
   "type": "module",
   "packageManager": "pnpm@12.29.0",
@@ -24,6 +25,8 @@
     "build:firefox": "pnpm typecheck && node script/build-extension.mjs firefox"
   },
   "dependencies": {
+    "@noble/ciphers": "2.5.0",
+    "@noble/hashes": "2.5.1",
     "@szhsin/react-menu": "^4.5.3",
     "@tanstack/react-query": "^5.108.7",
     "domhandler": "^6.0.1",

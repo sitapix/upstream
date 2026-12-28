@@ -1,6 +1,7 @@
+// Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useUserPreferences } from 'src/stores/preferences'
-import { useReadPosts } from 'src/stores/readPosts'
+import { readKey, useReadPosts } from 'src/stores/readPosts'
 
 export function useHiddenPostIds(): ReadonlySet<string> | null {
   const showRead = useUserPreferences((state) => state.showReadPosts)
@@ -18,7 +19,7 @@ export function usePagedList<T extends { id: string }>(
   const read = useHiddenPostIds()
   const filtered = useMemo(() => {
     if (!items) return []
-    return read ? items.filter((item) => !read.has(item.id)) : items
+    return read ? items.filter((item) => !read.has(readKey(item.id))) : items
   }, [items, read])
   const hasMore = count < Math.min(filtered.length, limit)
   const visible = useMemo(() => filtered.slice(0, Math.min(count, limit)), [filtered, count, limit])
