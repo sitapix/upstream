@@ -5,7 +5,6 @@ import { ListComponent } from 'src/components/List'
 import type { CardPropsType, Conference } from 'src/types'
 import { useLazyListLoad } from '../../hooks/useLazyListLoad'
 import { useSelectedTags } from '../../hooks/useSelectedTags'
-import { CardLanguagePill } from '../CardLanguagePill'
 import { CardSettings } from '../CardSettings'
 import ConferenceItem from './ConferenceItem'
 
@@ -26,16 +25,6 @@ export default function ConferencesCard(props: CardPropsType) {
       ref={ref}
       scrollKey={selectedTag.value}
       {...props}
-      titleComponent={
-        <>
-          <span className="truncate">{meta.label}</span>
-          <CardLanguagePill
-            source={meta.value}
-            fallbackTag={GLOBAL_TAG}
-            selectedTag={selectedTag}
-          />
-        </>
-      }
       settingsComponent={
         <CardSettings meta={meta} globalTag={GLOBAL_TAG} language={selectedTag.value} />
       }>
@@ -43,6 +32,7 @@ export default function ConferencesCard(props: CardPropsType) {
         items={data as Conference[] | undefined}
         error={error}
         retry={retry}
+        source={meta.value}
         sourceLink={meta.link}
         isLoading={!isVisible || isLoading}
         renderItem={renderItem}

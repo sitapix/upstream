@@ -1,6 +1,5 @@
 import { queryClient } from 'src/lib/react-query'
-import type { Article, BaseEntry, Conference, Repository } from 'src/types'
-import { articleFilters, orderArticles, prioritize } from './articleSettings'
+import type { BaseEntry, Conference, Repository } from 'src/types'
 import { feeds, feedUrl } from './endpoints'
 import { type GithubWindow, githubSearchUrl, parseGithubSearch } from './github'
 import { parseConferences, parseDevto } from './json'
@@ -42,15 +41,8 @@ async function loadArticles(source: string, tag: string, signal: AbortSignal) {
   }
 }
 
-type ArticleOptions = { tags?: string[]; sortBy?: string }
-
-export function articlesQuery(source: string, { tags = [], sortBy }: ArticleOptions) {
-  const { tag, localTags } = articleFilters(source, tags)
-  // Cache one copy per publisher request. Topic and sort changes can reuse it.
-  return {
-    ...query([source, tag], (signal) => loadArticles(source, tag, signal)),
-    select: (items: Article[]) => prioritize(orderArticles(items, sortBy), localTags),
-  }
+export function articlesQuery(source: string, tag: string) {
+  return query([source, tag], (signal) => loadArticles(source, tag, signal))
 }
 
 export function hackerNewsQuery(page: NewsPage) {

@@ -24,9 +24,16 @@ function cardIcon({ type, icon }: CardPropsType['meta']): React.ReactNode {
 
 function ColumnHandle({ meta }: CardPropsType) {
   const move = useContext(ColumnMoveContext)
-  if (!move || move.sources.length < 2) return null
-  const index = move.sources.findIndex((card) => card.value === meta.value)
-  if (index < 0) return null
+  const icon = (
+    <span
+      aria-hidden="true"
+      data-source={meta.value}
+      className="flex size-[1.3125rem] shrink-0 items-center [&_img]:size-full [&_img]:rounded-md [&_svg]:size-full">
+      {cardIcon(meta)}
+    </span>
+  )
+  const index = move?.sources.findIndex((card) => card.value === meta.value) ?? -1
+  if (!move || move.sources.length < 2 || index < 0) return icon
   return (
     <button
       type="button"
@@ -47,7 +54,8 @@ function ColumnHandle({ meta }: CardPropsType) {
         if (event.detail) return
         move.start(index, () => button.focus())
       }}>
-      <MdOutlineDragIndicator aria-hidden="true" />
+      {icon}
+      <MdOutlineDragIndicator className="drag-icon" aria-hidden="true" />
     </button>
   )
 }
@@ -69,12 +77,6 @@ export function Card({
       className="card-shell flex snap-start flex-col overflow-hidden bg-card-bg rounded-2xl border border-card-border">
       <div className="source-heading flex min-h-14 shrink-0 items-center gap-2 pr-2 pl-4">
         <ColumnHandle meta={meta} />
-        <span
-          aria-hidden="true"
-          data-source={meta.value}
-          className="flex size-[1.3125rem] shrink-0 items-center [&_img]:size-full [&_img]:rounded-md [&_svg]:size-full">
-          {cardIcon(meta)}
-        </span>
         <div className="section-title flex min-w-0 flex-1 items-center gap-1.5 text-card-header-fg">
           {titleComponent || (
             <span className="truncate" title={meta.label}>

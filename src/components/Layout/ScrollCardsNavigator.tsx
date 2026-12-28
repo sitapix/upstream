@@ -49,7 +49,26 @@ export function ScrollCardsNavigator({ container, sources }: Props) {
         )
       )
         return
-      scrollCard(container, e.key === 'ArrowLeft' ? -1 : 1)
+      if (container.querySelector('[data-moving]')) return
+      const columns = Array.from(
+        container.querySelectorAll<HTMLElement>(':scope > [data-card-wrapper]')
+      )
+      const target = e.target instanceof Element ? e.target : null
+      const current = columns.findIndex((column) => column.contains(target))
+      if (current < 0 && target !== document.body && target !== container) return
+      const { step, gap } = cardStep(container)
+      if (!step) return
+      e.preventDefault()
+      const direction = e.key === 'ArrowLeft' ? -1 : 1
+      const first = Math.round(container.scrollLeft / step)
+      const visible = Math.max(1, Math.round((container.clientWidth + gap) / step))
+      const next = (current < 0 ? first : current) + direction
+      const destination = columns[next]
+      if (!destination) return
+      // Move the track and focus together, even for rapidly repeated keys.
+      const start = Math.max(next - visible + 1, Math.min(next, first + direction))
+      container.scrollTo({ left: columns[start].offsetLeft, behavior: 'instant' })
+      destination.focus({ preventScroll: true })
     }
     update()
     const observer = new ResizeObserver(update)
@@ -107,12 +126,15 @@ export function ScrollCardsNavigator({ container, sources }: Props) {
                     const card = container?.querySelectorAll<HTMLElement>(
                       ':scope > [data-card-wrapper]'
                     )[index]
-                    card?.scrollIntoView({
-                      block: 'nearest',
-                      inline: 'nearest',
-                      behavior: behavior(),
+                    // Let the menu restore its trigger before focusing the destination.
+                    requestAnimationFrame(() => {
+                      card?.scrollIntoView({
+                        block: 'nearest',
+                        inline: 'nearest',
+                        behavior: 'instant',
+                      })
+                      card?.focus({ preventScroll: true })
                     })
-                    card?.focus({ preventScroll: true })
                   }}>
                   <span className="truncate">{source.label}</span>
                   {index >= start && index < end && (

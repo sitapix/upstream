@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { articleSort, orderArticles } from 'src/features/sources/articleSettings'
+import { articleSort } from 'src/features/sources/articleSettings'
 import { isProjectPost, rankRising } from 'src/features/sources/pace'
 import { hackerNewsQuery } from 'src/features/sources/queries'
 import { useUserPreferences } from 'src/stores/preferences'
@@ -19,7 +19,7 @@ export function useGetHackerNews(enabled: boolean) {
     isFetching,
   } = useQuery({ ...hackerNewsQuery(page), enabled })
   const sortBy = articleSort(settings?.sortBy)
-  const ranked = view === 'rising' ? rankRising(items) : orderArticles(items, sortBy)
+  const ranked = view === 'rising' ? rankRising(items) : items
   const data = view === 'rising' && projectsOnly ? ranked.filter(isProjectPost) : ranked
   return {
     scope: ['hackernews', view, view === 'rising' && projectsOnly],
@@ -29,6 +29,7 @@ export function useGetHackerNews(enabled: boolean) {
     error,
     view,
     sortBy,
+    order: { sortBy: view === 'rising' ? undefined : sortBy },
     projectsOnly,
   }
 }

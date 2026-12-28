@@ -47,6 +47,7 @@ type UserPreferencesStoreActions = {
   removeCard: (name: string, label?: string) => void
   addFeed: (feed: SupportedCardType) => void
   deleteFeed: (name: string) => void
+  clearFilters: (cards: string[], options?: FilterReset) => void
   setActiveUserTag: (tag: string | null) => void
   followTag: (tag: Tag) => void
   unfollowTag: (tag: Tag) => void
@@ -74,6 +75,16 @@ function clearCardTopics(
   return settings
 }
 
+export type FilterKind = 'language' | 'view' | 'rising'
+
+type FilterReset = { kind?: FilterKind; keepViews?: boolean }
+
+type TopicUndo = {
+  removed: { tag: Tag; index: number }[]
+  active: string | null
+  languages: { card: string; language?: string; languageForTopic?: string; after?: string }[]
+}
+
 type Preferences = UserPreferencesState & UserPreferencesStoreActions
 type PreferenceEdit =
   | { type: 'preference'; patch: Partial<GeneralPreferences> }
@@ -87,6 +98,8 @@ type PreferenceEdit =
   | { type: 'remove'; name: string; deleteFeed?: boolean }
   | { type: 'move'; source: string; target: string; after: boolean }
   | { type: 'settings'; card: string; settings: CardSettingsType }
+  | ({ type: 'clearFilters'; cards: string[] } & FilterReset)
+  | ({ type: 'restoreTopics' } & TopicUndo)
   | { type: 'topic'; tag: string | null }
   | { type: 'follow'; tag: Tag }
   | { type: 'unfollow'; value: string }
@@ -143,6 +156,49 @@ function editPreferences(
           [edit.card]: next,
         },
       }
+    }
+    case 'clearFilters': {
+      const cardsSettings = { ...state.cardsSettings }
+      for (const name of edit.cards) {
+        const settings = { ...cardsSettings[name] }
+        if (!edit.kind || edit.kind === 'language') {
+          delete settings.language
+          delete settings.languageForTopic
+        }
+        if ((!edit.kind && !edit.keepViews) || edit.kind === 'view') {
+          delete settings.hnView
+          delete settings.dateRange
+        }
+        if (!edit.kind || edit.kind === 'rising') {
+          delete settings.projectsOnly
+          delete settings.under1k
+        }
+        if (Object.keys(settings).length) cardsSettings[name] = settings
+        else delete cardsSettings[name]
+      }
+      return { cardsSettings, activeUserTag: edit.kind ? state.activeUserTag : null }
+    }
+    case 'restoreTopics': {
+      // Replay just what removal changed, retaining later selections and other settings.
+      const userSelectedTags = [...state.userSelectedTags]
+      const selected = new Set(userSelectedTags.map((tag) => tag.value))
+      for (const { tag, index } of edit.removed) {
+        if (!selected.has(tag.value)) userSelectedTags.splice(index, 0, tag)
+        selected.add(tag.value)
+      }
+      const activeUserTag = state.activeUserTag ?? edit.active
+      const cardsSettings = { ...state.cardsSettings }
+      for (const { card, language, languageForTopic, after } of edit.languages) {
+        const current = cardsSettings[card]
+        if (current?.language !== after || current?.languageForTopic || language === undefined)
+          continue
+        cardsSettings[card] = {
+          ...current,
+          language,
+          ...(languageForTopic === activeUserTag && { languageForTopic }),
+        }
+      }
+      return { userSelectedTags, activeUserTag, cardsSettings }
     }
     case 'topic': {
       const cardsSettings = { ...state.cardsSettings }
@@ -246,6 +302,7 @@ export const useUserPreferences = createSharedStore<Preferences, PreferenceEdit>
     deleteFeed: (name) => send({ type: 'remove', name, deleteFeed: true }),
     completeOnboarding: ({ value, tags, language }, cards) =>
       send({ type: 'onboard', value, tags, language, cards }),
+    clearFilters: (cards, options) => send({ type: 'clearFilters', cards, ...options }),
     setActiveUserTag: (tag) => send({ type: 'topic', tag }),
     setCardSettings: (card, settings) => send({ type: 'settings', card, settings }),
     updateCardOrder: (prev, next) => {
@@ -255,7 +312,30 @@ export const useUserPreferences = createSharedStore<Preferences, PreferenceEdit>
     },
     followTag: (tag) => send({ type: 'follow', tag }),
     unfollowTag: ({ value }) => send({ type: 'unfollow', value }),
-    updateTopics: (tags, follow) => send({ type: 'topics', tags, follow }),
+    updateTopics: (tags, follow) => {
+      const before = get()
+      send({ type: 'topics', tags, follow })
+      if (follow) return
+      const after = get()
+      const remaining = new Set(after.userSelectedTags.map((tag) => tag.value))
+      const removed = before.userSelectedTags.flatMap((tag, index) =>
+        remaining.has(tag.value) ? [] : [{ tag, index }]
+      )
+      if (!removed.length) return
+      const active = before.activeUserTag !== after.activeUserTag ? before.activeUserTag : null
+      const languages = Object.entries(before.cardsSettings).flatMap(
+        ([card, { language, languageForTopic }]) => {
+          const next = after.cardsSettings[card]
+          if (language === next?.language && languageForTopic === next?.languageForTopic) return []
+          return [{ card, language, languageForTopic, after: next?.language }]
+        }
+      )
+      const message =
+        removed.length === 1
+          ? removed[0].tag.label + ' removed'
+          : removed.length + ' topics removed'
+      showToast(message, 'info', () => send({ type: 'restoreTopics', removed, active, languages }))
+    },
     saveSetupDraft: (draft) => send({ type: 'draft', draft }),
   }),
   {

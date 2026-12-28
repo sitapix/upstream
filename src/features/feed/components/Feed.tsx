@@ -10,6 +10,7 @@ import {
   useOnline,
 } from 'src/components/List/FeedStatus'
 import { Placeholder } from 'src/components/List/Placeholder'
+import { EmptyStories } from './ActiveFilters'
 import { useDashboardFeed } from './DashboardFeed'
 import { FeedItem } from './FeedItem'
 
@@ -54,7 +55,9 @@ export default function Feed() {
   return (
     <>
       <FeedNotice failed={failed} sites={sites} />
-      {!visible.length ? (
+      {!feed.length ? (
+        <EmptyStories />
+      ) : !visible.length ? (
         <NoUnread />
       ) : (
         <div

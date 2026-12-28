@@ -205,6 +205,7 @@ export function HelloTab({ editing = false }: { editing?: boolean }) {
           wide>
           <TopicPicker
             tags={tags}
+            restoreDraft={(restored) => update({ topics: restored.map((tag) => tag.value) })}
             focus={focus.value}
             onChange={(changes, follow) => {
               const removed = new Set(changes.map((tag) => tag.value))

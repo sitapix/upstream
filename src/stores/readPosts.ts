@@ -13,6 +13,13 @@ export function readKey(id: string) {
   return bytesToHex(sha256(encoder.encode(id)))
 }
 
+export function isStoryRead(
+  read: ReadonlySet<string>,
+  item: { id: string; relatedIds?: string[] }
+) {
+  return read.has(readKey(item.id)) || !!item.relatedIds?.some((id) => read.has(readKey(id)))
+}
+
 type ReadPostsStore = {
   readPostIds: string[]
   readPostIdSet: Set<string>

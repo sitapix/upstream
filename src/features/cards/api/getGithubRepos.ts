@@ -1,6 +1,5 @@
 // Modified by the Upstream project from Hackertab (Apache-2.0).
 import { useQueries } from '@tanstack/react-query'
-import { prioritize } from 'src/features/sources/articleSettings'
 import {
   discoverRepos,
   githubFilters,
@@ -37,8 +36,6 @@ export function useGetGithubRepos(enabled: boolean, allTopics = false) {
       : discoverRepos(groups)
   const sort = cardSettings?.sortBy
   const sortBy = sort === 'stars_count' || sort === 'forks_count' ? sort : 'ranking'
-  if (view !== 'rising' && sortBy !== 'ranking')
-    data.sort((a, b) => (b[sortBy] || 0) - (a[sortBy] || 0))
 
   const pending = results.some((result) => result.isLoading)
   const batching = useInitialBatch(data.length > 0 && pending)
@@ -54,9 +51,15 @@ export function useGetGithubRepos(enabled: boolean, allTopics = false) {
     under1k,
     view,
     sortBy,
-    data: prioritize(data, localTags),
+    order: { sortBy: view === 'rising' ? undefined : sortBy, localTags },
+    data,
+    pending,
+    partial: unavailable.length > 0,
     isLoading,
     unavailable,
-    error: isLoading || data.length ? null : results.find((result) => result.error)?.error,
+    error:
+      unavailable.length === lists.length && !data.length
+        ? results.find((result) => result.error)?.error
+        : null,
   }
 }

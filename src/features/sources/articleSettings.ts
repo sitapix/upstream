@@ -50,7 +50,7 @@ export function articleFilters(
   return { tag: '', localTags: topics }
 }
 
-export function prioritize<T extends BaseEntry>(items: T[], tags: string[]) {
+export function prioritize<T extends BaseEntry>(items: T[], tags: string[], markMatches = false) {
   if (!tags.length) return items
   const terms = [...new Set(tags.flatMap((tag) => [tag, topic(tag)]))].map((tag) => ' ' + tag + ' ')
   const matches: T[] = []
@@ -64,5 +64,7 @@ export function prioritize<T extends BaseEntry>(items: T[], tags: string[]) {
     if (terms.some((term) => phrase.includes(term))) matches.push(item)
     else rest.push(item)
   }
+  if (markMatches && rest.length)
+    return matches.map((item): T => ({ ...item, topicMatch: true })).concat(rest)
   return matches.concat(rest)
 }

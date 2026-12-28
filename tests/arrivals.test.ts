@@ -77,6 +77,7 @@ test('the review counts duplicate links once and keeps custom feed attribution',
     update.items.map((item) => item.title),
     ['c', 'd']
   )
+  assert.equal(update.incoming.length, 3)
   assert.equal(update.items[1].source, rss.value)
   assert.equal(update.items[1].rssLabel, rss.label)
   assert.deepEqual(storyArrivals(selected, sources, mergeVisits(first, update.pending)).items, [])
@@ -93,4 +94,31 @@ test('visit history is bounded and expired cache entries cannot repeatedly trigg
   assert.deepEqual(recent[0], visits.at(-1))
   assert.deepEqual(storyArrivals([dev], feed(source(3)), recent).initialize, [])
   assert.deepEqual(mergeVisits([], [{ ...visits[0], ids: [a.url] }]), [])
+})
+
+test('changing sort reorders held rows without accepting arrivals or losing publisher order', () => {
+  const first = { ...a, comments_count: 4, published_at: 2 }
+  const second = { ...b, comments_count: 37, published_at: 1 }
+  const incoming = { ...c, comments_count: 10, published_at: 3 }
+  const sorted = (sortBy: string) =>
+    feed({ ...source(2, [incoming, first, second]), order: { sortBy } })
+  const initial = dashboardSnapshot(
+    [dev],
+    feed({ ...source(1, [first, second]), order: { sortBy: 'comments_count' } }),
+    history,
+    null
+  )
+  const top = dashboardSnapshot([dev], sorted('ranking'), history, initial.snapshot)
+  assert.deepEqual(top.sources.get('devto')?.data, [first, second])
+  const comments = dashboardSnapshot([dev], sorted('comments_count'), history, top.snapshot)
+  assert.deepEqual(comments.sources.get('devto')?.data, [second, first])
+  const newest = dashboardSnapshot([dev], sorted('published_at'), history, comments.snapshot)
+  assert.deepEqual(newest.sources.get('devto')?.data, [first, second])
+  for (const result of [top, comments, newest]) {
+    assert.deepEqual(result.arrivals.items, [incoming])
+    assert.deepEqual(result.arrivals.pending, top.arrivals.pending)
+  }
+  const seen = mergeVisits(history, newest.arrivals.pending)
+  const opened = dashboardSnapshot([dev], sorted('comments_count'), seen, newest.snapshot)
+  assert.deepEqual(opened.sources.get('devto')?.data, [second, incoming, first])
 })

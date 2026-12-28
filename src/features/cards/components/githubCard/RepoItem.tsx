@@ -14,7 +14,7 @@ function RepoItem({ item }: { item: Repository }): React.JSX.Element {
     <CardItemWithActions
       item={item}
       details={repoDetails(item)}
-      metadata={!compact && <RepoStats item={item} />}>
+      metadata={<RepoStats item={item} compact={compact} />}>
       <CardLink readId={item.id} link={item.url}>
         <RepoName title={item.title} />
       </CardLink>

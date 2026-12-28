@@ -1,7 +1,7 @@
 import { readKey } from 'src/stores/readPosts'
 import { MAX_VISIT_SCOPES, type Visit } from 'src/stores/visits'
 import type { FeedItemData, SupportedCardType } from 'src/types'
-import { mergeFeeds, withRssSource, type FeedSource } from './merge'
+import { orderedItems, orderedSources, mergeFeeds, withRssSource, type FeedSource } from './merge'
 
 // Compare each successful publisher result independently. A slow or failed
 // publisher doesn't establish an empty baseline for its next successful load.
@@ -44,9 +44,14 @@ export function storyArrivals(
       source.data.filter((_, i) => known.has(ids[i]))
     )
     pending.push(visit)
-    groups.push(card.type === 'rss' ? withRssSource(incoming, card.value, card.label) : incoming)
+    groups.push(
+      card.type === 'rss'
+        ? withRssSource(incoming, card.value, card.label)
+        : orderedItems(incoming, source.order)
+    )
   }
-  return { initialize, pending, held, items: mergeFeeds(groups) }
+  // The review shows each URL once. Local search can still find every publisher's title.
+  return { initialize, pending, held, incoming: groups.flat(), items: mergeFeeds(groups) }
 }
 
 export type DashboardSnapshot = {
@@ -81,5 +86,6 @@ export function dashboardSnapshot(
     const data = before?.length ? before : known
     if (data.length) displayed.set(name, { ...source, data })
   }
-  return { arrivals, sources: displayed, snapshot: { complete, displayed } }
+  // Keep the publisher order in the snapshot so even a reset to Top is reversible.
+  return { arrivals, sources: orderedSources(displayed), snapshot: { complete, displayed } }
 }

@@ -4,18 +4,21 @@ import { availableCards } from 'src/config/supportedCards'
 import { useGetGithubRepos } from 'src/features/cards/api/getGithubRepos'
 import { useGetHackerNews } from 'src/features/cards/api/getHackerNews'
 import { resolveTags, sourceLanguage } from 'src/features/cards/hooks/useSelectedTags'
-import { articleTopic, globalTopic } from 'src/features/sources/articleSettings'
+import { articleFilters, articleTopic, globalTopic } from 'src/features/sources/articleSettings'
 import { SiteAccessError } from 'src/features/sources/access'
 import { articlesQuery, conferencesQuery, rssQuery } from 'src/features/sources/queries'
 import { useUserPreferences } from 'src/stores/preferences'
-import { combinedFeed, type FeedSource } from './merge'
+import type { FeedSource } from './merge'
 
-export function useSources(enabled = true, allTopics = false) {
+export function useSources(defaultsFor?: string[]) {
+  const allTopics = defaultsFor !== undefined
   const { cards, userCustomCards, cardsSettings, userSelectedTags, activeUserTag } =
     useUserPreferences()
-  const selected = availableCards(cards, userCustomCards, 'grid')
+  const selected = availableCards(cards, userCustomCards, 'grid').filter(
+    (card) => !defaultsFor || defaultsFor.includes(card.value)
+  )
   const active = (name: string) =>
-    enabled && selected.some((card) => card.type === 'supported' && card.value === name)
+    selected.some((card) => card.type === 'supported' && card.value === name)
 
   // These sources combine multiple requests. Reuse their card hooks, including ranking and filters.
   const github = useGetGithubRepos(active('github'), allTopics)
@@ -35,14 +38,12 @@ export function useSources(enabled = true, allTopics = false) {
       allTopics ? null : sourceLanguage(settings, activeUserTag),
       articleTopic(name) ?? globalTopic
     )
-    const query =
-      name === 'conferences'
-        ? conferencesQuery(queryTags)
-        : articlesQuery(name, { tags: queryTags, sortBy: settings?.sortBy })
+    const { tag, localTags } = articleFilters(name, queryTags)
+    const query = name === 'conferences' ? conferencesQuery(queryTags) : articlesQuery(name, tag)
     const scope = articleTopic(name) || name === 'conferences' ? [name, ...queryTags] : [name]
-    return { scope, query }
+    return { scope, query, order: { sortBy: settings?.sortBy, localTags } }
   })
-  const results = useQueries({ queries: requests.map(({ query }) => ({ ...query, enabled })) })
+  const results = useQueries({ queries: requests.map(({ query }) => query) })
   single.forEach((card, index) => {
     const result = results[index]
     sources.set(card.value, {
@@ -51,6 +52,7 @@ export function useSources(enabled = true, allTopics = false) {
       error: result.error,
       retry: () => void result.refetch(),
       scope: requests[index].scope,
+      order: requests[index].order,
       dataUpdatedAt: result.isFetching ? 0 : result.dataUpdatedAt,
     })
   })
@@ -58,13 +60,8 @@ export function useSources(enabled = true, allTopics = false) {
   const sites = new Set<string>()
   for (const card of selected) {
     const error = sources.get(card.value)?.error
-    if (error) failed.push(card.label)
+    if (error || sources.get(card.value)?.partial) failed.push(card.label)
     if (error instanceof SiteAccessError) sites.add(error.site)
   }
   return { selected, sources, github, hackernews, failed, sites: [...sites] }
-}
-
-export function useGetFeed(enabled: boolean, allTopics: boolean) {
-  const { selected, sources } = useSources(enabled, allTopics)
-  return { ...combinedFeed(selected, sources), selected }
 }

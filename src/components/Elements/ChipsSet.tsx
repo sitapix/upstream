@@ -63,13 +63,11 @@ export const ChipsSet = ({ options, selected, onChange, onRemove, sources }: Chi
                   </span>
                 )}
               </span>
-              {sources && (
-                <FiCheck
-                  aria-hidden="true"
-                  className={classes('ml-auto size-4 shrink-0 text-accent', !active && 'invisible')}
-                  strokeWidth={2.5}
-                />
-              )}
+              <FiCheck
+                aria-hidden="true"
+                className={classes('ml-auto size-4 shrink-0 text-accent', !active && 'invisible')}
+                strokeWidth={2.5}
+              />
             </button>
           )}
           {onRemove && (

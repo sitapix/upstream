@@ -7,7 +7,8 @@ import { IoMdSearch } from 'react-icons/io'
 import { RiDeviceFill } from 'react-icons/ri'
 import { SiBnbchain } from 'react-icons/si'
 import { ChipsSet } from 'src/components/Elements'
-import { type Tag, topics } from 'src/config/topics'
+import { matchingOptions } from 'src/utils/matchingOptions'
+import { addTopics, type Tag, topics } from 'src/config/topics'
 import { CategoryButton, groupOptions, toggleCategory } from './CategoryButton'
 
 const CATEGORY_TO_ICON: Record<string, React.ReactNode> = {
@@ -32,14 +33,17 @@ type Props = {
   tags: Tag[]
   focus: string | null
   onChange: (tags: Tag[], follow: boolean) => void
+  restoreDraft?: (tags: Tag[]) => void
 }
 
 const control =
   'min-h-10 text-sm font-medium text-accent enabled:hover:underline disabled:text-text-secondary disabled:opacity-60'
 const previewSize = 6
 
-export function TopicPicker({ tags, focus, onChange }: Props) {
+export function TopicPicker({ tags, focus, onChange, restoreDraft }: Props) {
+  const [beforeClear, setBeforeClear] = useState<Tag[] | null>(null)
   const [search, setSearch] = useState('')
+  const [related, setRelated] = useState(false)
   const [showAll, setShowAll] = useState(false)
   const [expanded, setExpanded] = useState<string[]>(
     focus && !['other', 'fullstack', 'custom'].includes(focus) ? [focus] : []
@@ -47,11 +51,14 @@ export function TopicPicker({ tags, focus, onChange }: Props) {
   const [collapsedResults, setCollapsedResults] = useState<string[]>([])
   const query = search.trim().toLowerCase()
   const selected = new Set(tags.map((tag) => tag.value))
-  const matches = topics.filter(({ value, label, category = 'other' }) =>
-    [value, label, category, categoryLabels[category]].some((text) =>
-      text?.toLowerCase().includes(query)
-    )
+  const { exact, all } = matchingOptions(topics, query, ({ category = 'other' }) =>
+    [category, categoryLabels[category]].join(' ')
   )
+  // A category search like Backend should still select the whole category.
+  const categoryQuery = query.length > 2 && topics.some((tag) => tag.category === query)
+  const hasRelated = !categoryQuery && !!exact.length && exact.length < all.length
+  const matches = hasRelated && !related ? exact : all
+  const add = matches.filter((tag) => !selected.has(tag.value))
   const groups = Object.entries(groupOptions(matches, (tag) => tag.category || 'other'))
   const remove = query ? matches.filter((tag) => selected.has(tag.value)) : tags
   const setCategories = query ? setCollapsedResults : setExpanded
@@ -66,22 +73,39 @@ export function TopicPicker({ tags, focus, onChange }: Props) {
           <button
             type="button"
             className={control}
-            disabled={matches.every((tag) => selected.has(tag.value))}
-            onClick={() => onChange(matches, true)}>
-            {query ? 'Select matches' : 'Select all'}
+            disabled={!add.length}
+            onClick={() => onChange(add, true)}>
+            {query ? 'Select matches' : 'Select all'} ({add.length})
           </button>
           <button
             type="button"
             className={control}
             disabled={!remove.length}
             onClick={() => {
+              if (restoreDraft) setBeforeClear(tags)
               onChange(remove, false)
               setShowAll(false)
             }}>
-            {query ? 'Clear matches' : 'Clear all'}
+            {query ? 'Clear matches' : 'Clear all'} ({remove.length})
           </button>
         </div>
       </div>
+      {restoreDraft && beforeClear && (
+        <div
+          role="status"
+          className="flex items-center justify-between rounded-lg bg-card-focus px-3 text-sm">
+          Topics removed
+          <button
+            type="button"
+            className={control}
+            onClick={() => {
+              restoreDraft(addTopics(beforeClear, tags))
+              setBeforeClear(null)
+            }}>
+            Undo
+          </button>
+        </div>
+      )}
       <div className="relative flex items-center">
         <IoMdSearch
           aria-hidden="true"
@@ -96,10 +120,22 @@ export function TopicPicker({ tags, focus, onChange }: Props) {
           value={search}
           onChange={(event) => {
             setSearch(event.target.value)
+            setRelated(false)
             setCollapsedResults([])
           }}
         />
       </div>
+      {hasRelated && (
+        <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm text-text-secondary">
+          <input
+            type="checkbox"
+            checked={related}
+            className="accent-primary"
+            onChange={(event) => setRelated(event.target.checked)}
+          />
+          Include related topics ({all.length - exact.length})
+        </label>
+      )}
       {!query && tags.length > 0 && (
         <div className="border-b border-card-border pb-3">
           <ChipsSet

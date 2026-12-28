@@ -6,19 +6,19 @@ import { ListComponent } from 'src/components/List'
 import { useUserPreferences } from 'src/stores/preferences'
 import type { Article, CardPropsType, Option } from 'src/types'
 import { useDashboardFeed } from 'src/features/feed/components/DashboardFeed'
+import { hnLabels } from 'src/features/feed/api/filters'
 import { hnViews } from '../../api/getHackerNews'
 import { useLazyListLoad } from '../../hooks/useLazyListLoad'
-import { CardSettings, NEWEST } from '../CardSettings'
+import { CardSettings } from '../CardSettings'
 import { DiscussionItem } from '../DiscussionItem'
-import { RisingFilter, SourceViews } from '../SourceViews'
+import { NEWEST, RisingFilter, SourceMenu } from '../SourceViews'
 
-const sortOptions: Option[] = [
-  { label: 'Hacker News order', value: 'ranking' },
-  NEWEST,
+const sortOptions: (Option & { short?: string })[] = [
+  { label: 'Hacker News order', short: 'Sort', value: 'ranking' },
+  { ...NEWEST, label: 'Newest in this list', short: 'Newest' },
   { label: 'Points', value: 'points_count', icon: <VscTriangleUp /> },
   { label: 'Comments', value: 'comments_count', icon: <BiCommentDetail /> },
 ]
-const labels = { front: 'Front page', rising: 'Rising', show: 'Show HN', newest: 'Newest' }
 const descriptions = {
   front: 'Current Hacker News front page',
   rising: 'Front page stories from the last 24 hours, ranked by points per hour',
@@ -28,7 +28,8 @@ const descriptions = {
 
 const views = hnViews.map((value) => ({
   value,
-  label: labels[value],
+  label: hnLabels[value],
+  short: value === 'newest' ? 'Latest' : undefined,
   description: descriptions[value],
 }))
 
@@ -47,13 +48,33 @@ export default function HackernewsCard(props: CardPropsType) {
       ref={ref}
       {...props}
       scrollKey={view + sortBy + projectsOnly}
+      titleComponent={
+        <>
+          <span className="hn-name">Hacker News</span>
+          <abbr className="hn-short" title="Hacker News">
+            HN
+          </abbr>
+        </>
+      }
       view={
-        <SourceViews
-          label="Hacker News stories"
-          options={views}
-          value={view}
-          onSelect={(hnView) => setCardSettings(meta.value, { hnView, sortBy: 'ranking' })}
-        />
+        <>
+          <SourceMenu
+            kind="view"
+            source="Hacker News"
+            options={views}
+            value={view}
+            onSelect={(hnView) => setCardSettings(meta.value, { hnView })}
+          />
+          {view !== 'rising' && (
+            <SourceMenu
+              kind="sort"
+              source="Hacker News"
+              options={sortOptions}
+              value={sortBy}
+              onSelect={(sortBy) => setCardSettings(meta.value, { sortBy })}
+            />
+          )}
+        </>
       }
       toolbar={
         <div className="px-4">
@@ -67,17 +88,12 @@ export default function HackernewsCard(props: CardPropsType) {
           )}
         </div>
       }
-      settingsComponent={
-        <CardSettings
-          meta={meta}
-          sortBy={sortBy}
-          sortOptions={view === 'rising' ? undefined : sortOptions}
-        />
-      }>
+      settingsComponent={<CardSettings meta={meta} />}>
       <ListComponent<Article>
         items={data}
         limit={data.length}
         error={error}
+        source={meta.value}
         sourceLink={meta.link}
         isLoading={!isVisible || isLoading}
         renderItem={renderItem}
